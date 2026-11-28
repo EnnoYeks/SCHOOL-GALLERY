@@ -44,7 +44,7 @@
     var facing = 'environment';
     var camError = null;
     var CAM_MESSAGES = {
-        NotAllowedError: ['Camera permission needed', 'Tap Try again and choose Allow when your phone asks for camera access.'],
+        NotAllowedError: ['Camera permission needed', 'Tap Try camera again and choose Allow. If nothing pops up, allow the camera for this site in your browser settings.'],
         NotFoundError: ['No camera found', "This device doesn't seem to have a camera."],
         NotReadableError: ['Camera is busy', 'Close other apps using the camera, then tap Try again.']
     };
@@ -135,42 +135,40 @@
             camError = { name: 'NotSupportedError' };
             return false;
         }
-        // Check permission state when available (helps Android)
-        try {
-            if (navigator.permissions && navigator.permissions.query) {
-                var perm = await navigator.permissions.query({ name: 'camera' });
-                if (perm.state === 'denied') {
-                    camError = { name: 'NotAllowedError' };
-                    return false;
-                }
-            }
-        } catch (e) {}
         var audio = wantsAudio();
-        // Start with simplest constraints so the permission prompt appears on mobile
+        // Issue getUserMedia immediately from the tap. Any await before this
+        // (including permissions.query) makes phones skip the prompt and fail.
         var attempts = [
-            { video: { facingMode: facing }, audio: audio },
-            { video: true, audio: audio },
-            { video: true, audio: false },
-            { video: { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: audio }
+            { video: { facingMode: { ideal: facing } }, audio: !!audio },
+            { video: true, audio: !!audio },
+            { video: true, audio: false }
         ];
-        for (var i = 0; i < attempts.length; i++) {
-            try {
-                stream = await navigator.mediaDevices.getUserMedia(attempts[i]);
-                // Attach and play immediately so the preview starts
-                var video = document.getElementById('hshsCamVideo');
-                if (video) {
-                    video.srcObject = stream;
-                    video.muted = true;
-                    video.playsInline = true;
-                    try { await video.play(); } catch (playErr) {}
+        var pending = navigator.mediaDevices.getUserMedia(attempts[0]);
+        try {
+            stream = await pending;
+            camError = null;
+        } catch (e) {
+            camError = e;
+            var blocked = e && (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError');
+            if (!blocked) {
+                for (var i = 1; i < attempts.length; i++) {
+                    try {
+                        stream = await navigator.mediaDevices.getUserMedia(attempts[i]);
+                        camError = null;
+                        break;
+                    } catch (err) {
+                        camError = err;
+                        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) break;
+                    }
                 }
-                return true;
-            } catch (e) {
-                camError = e;
-                if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') break;
             }
         }
-        return false;
+        if (!stream) return false;
+        var track = stream.getVideoTracks()[0];
+        if (track && track.applyConstraints) {
+            try { await track.applyConstraints({ facingMode: facing }); } catch (e) {}
+        }
+        return true;
     }
 
     function toggleFlash() {
