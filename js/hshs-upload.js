@@ -32,11 +32,12 @@
         }
         function shouldSkip(fnName, payload) {
           var k = keyOf(payload);
-          var now = Date.now();
           var last = lastByFunction[fnName] || { key: '', at: 0 };
-          if (k && k === last.key && (now - last.at) < 8000) return true;
-          lastByFunction[fnName] = { key: k, at: now };
-          return false;
+          return !!(k && k === last.key && (Date.now() - last.at) < 8000);
+        }
+        function rememberSuccess(fnName, payload) {
+          var k = keyOf(payload);
+          if (k) lastByFunction[fnName] = { key: k, at: Date.now() };
         }
         function withVariantKey(payload) {
           var meta = window.__hshsLastUploadMeta;
@@ -55,7 +56,16 @@
               console.warn('[HSHS] Skipped duplicate ' + fn + ' for same media');
               return Promise.resolve(null);
             }
-            return original(withVariantKey(payload));
+            var enriched = withVariantKey(payload);
+            var result = original(enriched);
+            if (result && typeof result.then === 'function') {
+              return result.then(function (value) {
+                if (value) rememberSuccess(fn, enriched);
+                return value;
+              });
+            }
+            if (result) rememberSuccess(fn, enriched);
+            return result;
           };
         });
       }
