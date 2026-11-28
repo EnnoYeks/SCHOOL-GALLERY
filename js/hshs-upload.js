@@ -98,7 +98,7 @@
       : loadScript('/js/components/loading.js?v=261126stale1');
     ready.then(function () {
       var s = document.createElement('script');
-      s.src = '/js/hshs-studio.js?v=261128cam4';
+      s.src = '/js/hshs-studio.js?v=261128cam5';
       s.async = false;
       s.onload = function () {
         window.__hshsUpload = window.__hshsUpload || {};
