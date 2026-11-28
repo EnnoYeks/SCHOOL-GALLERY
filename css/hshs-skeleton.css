@@ -340,3 +340,122 @@ body.hshs-pyramid-overlay-open .hshs-pyramid-inline{visibility:hidden}
 .hshs-pyramid-inline .hshs-pyramid-slot.is-sm .hshs-pyramid-loader{
   transform:rotateX(-20deg) scale(.08);
 }
+
+/* One complete bottom bar on every phone page */
+@media (max-width: 1024px) {
+  html .mobile-tabbar,
+  html[data-hshs-page] .mobile-tabbar,
+  html[data-hshs-page="chat"] .mobile-tabbar,
+  html[data-hshs-page="profile"] .mobile-tabbar,
+  html[data-hshs-page="home"] .mobile-tabbar {
+    display: flex !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    overflow: visible !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 2px !important;
+    padding: 6px !important;
+    box-sizing: border-box !important;
+    background: rgba(8, 16, 40, 0.94) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 22px !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45) !important;
+    z-index: 1600 !important;
+    transform: none !important;
+  }
+  body.studio-open .mobile-tabbar,
+  body.ep-body .mobile-tabbar,
+  body.hshs-auth-body .mobile-tabbar {
+    display: none !important;
+  }
+  .mobile-tabbar a,
+  .mobile-tabbar button.tab-upload {
+    flex: 1 1 0 !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    max-height: 52px !important;
+    margin: 0 !important;
+    padding: 4px 0 2px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    color: #d5def0 !important;
+    -webkit-text-fill-color: #d5def0 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    overflow: visible !important;
+  }
+  .mobile-tabbar a i,
+  .mobile-tabbar .tab-upload i {
+    font-size: 16px !important;
+    line-height: 1 !important;
+    opacity: 1 !important;
+    color: #c5d0e6 !important;
+    -webkit-text-fill-color: #c5d0e6 !important;
+    background: none !important;
+    filter: none !important;
+    transform: none !important;
+  }
+  .mobile-tabbar a[data-tab]::after {
+    content: attr(data-tab);
+    display: block;
+    font-size: 10px !important;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    text-transform: capitalize;
+    color: #c5d0e6;
+    -webkit-text-fill-color: #c5d0e6 !important;
+    line-height: 1;
+  }
+  .mobile-tabbar a.active {
+    background: rgba(124, 107, 255, 0.22) !important;
+    color: #fff !important;
+  }
+  .mobile-tabbar a.active i,
+  .mobile-tabbar a.active::after {
+    color: #fff !important;
+    -webkit-text-fill-color: #fff !important;
+  }
+  .mobile-tabbar .tab-upload-btn {
+    width: 36px !important;
+    height: 36px !important;
+    margin: 0 !important;
+    border-radius: 14px !important;
+    background: linear-gradient(135deg, #7c6bff, #49c8ff) !important;
+    box-shadow: 0 6px 14px rgba(73, 200, 255, 0.35) !important;
+    display: grid !important;
+    place-items: center !important;
+    animation: none !important;
+  }
+  .mobile-tabbar .tab-upload-btn::before {
+    content: none !important;
+    display: none !important;
+  }
+  .mobile-tabbar .tab-upload i {
+    color: #fff !important;
+    -webkit-text-fill-color: #fff !important;
+    font-size: 16px !important;
+  }
+  .mobile-tabbar .nav-indicator {
+    display: none !important;
+  }
+  body.has-mobile-shell {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
