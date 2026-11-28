@@ -309,8 +309,13 @@
           body: file,
           signal: signal
         }).then(function (put) {
-          if (!put.ok) reject(new Error("Cloudflare R2 upload failed (" + put.status + ")."));
-          else resolve();
+          if (!put.ok) {
+            put.text().then(function (text) {
+              var body = {};
+              try { body = JSON.parse(text || "{}"); } catch (e) {}
+              reject(new Error(body.error || body.message || "Cloudflare R2 upload failed (" + put.status + ")."));
+            }).catch(function () { reject(new Error("Cloudflare R2 upload failed (" + put.status + ").")); });
+          } else resolve();
         }).catch(function (err) {
           if (err && err.name === "AbortError") reject(Object.assign(new Error("Upload cancelled"), { name: "AbortError" }));
           else reject(new Error("Cloudflare R2 upload failed."));
@@ -342,8 +347,10 @@
         };
       }
       xhr.onload = function () {
-        if (xhr.status >= 200 && xhr.status < 300) finish();
-        else finish(new Error("Cloudflare R2 upload failed (" + xhr.status + ")."));
+        if (xhr.status >= 200 && xhr.status < 300) return finish();
+        var body = {};
+        try { body = JSON.parse(xhr.responseText || "{}"); } catch (e) {}
+        finish(new Error(body.error || body.message || "Cloudflare R2 upload failed (" + xhr.status + ")."));
       };
       xhr.onerror = function () { finish(new Error("Cloudflare R2 upload failed.")); };
       xhr.onabort = function () { finish(Object.assign(new Error("Upload cancelled"), { name: "AbortError" })); };
@@ -361,20 +368,26 @@
       throw new Error("Sign in with your school account before uploading.");
     }
     var idToken = await currentUser.getIdToken();
+    var normalizedType = String(contentType || "").split(";")[0].trim().toLowerCase();
     var signRes = await fetch(signTarget, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Authorization": "Bearer " + idToken
       },
-      body: JSON.stringify({ key: key, contentType: contentType, size: file && file.size }),
+      body: JSON.stringify({ key: key, contentType: normalizedType, size: file && file.size }),
       signal: signal
     });
-    if (!signRes.ok) throw new Error("Cloudflare R2 signing failed (" + signRes.status + ").");
+    if (!signRes.ok) {
+      var signText = await signRes.text().catch(function () { return ""; });
+      var signBody = {};
+      try { signBody = JSON.parse(signText || "{}"); } catch (e) {}
+      throw new Error(signBody.error || signBody.message || "Cloudflare R2 signing failed (" + signRes.status + ").");
+    }
     var signed = await signRes.json();
     var putUrl = signed.url || signed.putUrl;
     if (!putUrl) throw new Error("Cloudflare R2 did not return an upload URL.");
-    await putWithProgress(putUrl, file, contentType, onByte, signal, idToken);
+    await putWithProgress(putUrl, file, normalizedType, onByte, signal, idToken);
     return { key: key, url: publicUrl(key) };
   }
 
@@ -500,8 +513,8 @@
     var kind = options.kind || "photo";
     if (!src) throw new Error("No media source");
     emitProgress(options, { stage: "reading", percent: 4 });
-    var res = await fetch(src);
-    if (!res.ok) throw new Error("Could not read the file for upload");
+    var res = await fetch(src, { signal: options.signal });
+    if (!res.ok) throw new Error("Could not read the selected media (" + res.status + ").");
     var blob = await res.blob();
     var file = new File([blob], "capture." + (kind === "video" ? "webm" : "jpg"), {
       type: blob.type || (kind === "video" ? "video/webm" : "image/jpeg")
@@ -515,8 +528,9 @@
     var kind = (file.type && file.type.indexOf("video") === 0) ? "video" : "photo";
     checkSize(file, kind);
     var dims = await mediaSize(file);
+    var normalizedType = String(file.type || "").split(";")[0].trim().toLowerCase();
     var allowed = kind === "video" ? ["video/mp4", "video/webm"] : ["image/jpeg", "image/png", "image/webp"];
-    if (allowed.indexOf(file.type) === -1) throw new Error("Unsupported file type");
+    if (allowed.indexOf(normalizedType) === -1) throw new Error("Unsupported file type: " + (file.type || "unknown"));
     var token = await (g.auth && g.auth.currentUser ? g.auth.currentUser.getIdToken() : Promise.reject(new Error("Not signed in")));
     var base = workerBase();
     emitProgress(options, { stage: "signing", percent: 8 });
@@ -524,7 +538,7 @@
       var xhr = new XMLHttpRequest();
       xhr.open("PUT", base + "/admin/upload");
       xhr.setRequestHeader("Authorization", "Bearer " + token);
-      xhr.setRequestHeader("Content-Type", file.type);
+      xhr.setRequestHeader("Content-Type", normalizedType);
       if (options.signal) {
         if (options.signal.aborted) { reject(Object.assign(new Error("Upload cancelled"), { name: "AbortError" })); return; }
         options.signal.addEventListener("abort", function () { try { xhr.abort(); } catch (e) {} });
@@ -540,7 +554,7 @@
         var body = {};
         try { body = JSON.parse(xhr.responseText || "{}"); } catch (e) {}
         if (xhr.status >= 200 && xhr.status < 300) resolve(body);
-        else reject(new Error(body.error || "Upload failed"));
+        else reject(new Error(body.error || body.message || "Admin upload failed (" + xhr.status + ")."));
       };
       xhr.onerror = function () { reject(new Error("Upload failed")); };
       xhr.onabort = function () { reject(Object.assign(new Error("Upload cancelled"), { name: "AbortError" })); };
