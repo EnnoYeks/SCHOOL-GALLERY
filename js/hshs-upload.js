@@ -26,16 +26,18 @@
       if (!db) return false;
       if (!db.__oneRecord) {
         db.__oneRecord = true;
-        var last = { key: '', at: 0 };
+        var lastByFunction = {};
         function keyOf(payload) {
           return String((payload && (payload.mediaKey || payload.media_key || payload.imageUrl || payload.image)) || '');
         }
-        function shouldSkip(payload) {
+        function shouldSkip(fnName, payload) {
           var k = keyOf(payload);
-          var now = Date.now();
-          if (k && k === last.key && (now - last.at) < 8000) return true;
-          last = { key: k, at: now };
-          return false;
+          var last = lastByFunction[fnName] || { key: '', at: 0 };
+          return !!(k && k === last.key && (Date.now() - last.at) < 8000);
+        }
+        function rememberSuccess(fnName, payload) {
+          var k = keyOf(payload);
+          if (k) lastByFunction[fnName] = { key: k, at: Date.now() };
         }
         function withVariantKey(payload) {
           var meta = window.__hshsLastUploadMeta;
@@ -50,11 +52,20 @@
           if (typeof db[fn] !== 'function') return;
           var original = db[fn].bind(db);
           db[fn] = function (payload) {
-            if (shouldSkip(payload)) {
+            if (shouldSkip(fn, payload)) {
               console.warn('[HSHS] Skipped duplicate ' + fn + ' for same media');
               return Promise.resolve(null);
             }
-            return original(withVariantKey(payload));
+            var enriched = withVariantKey(payload);
+            var result = original(enriched);
+            if (result && typeof result.then === 'function') {
+              return result.then(function (value) {
+                if (value) rememberSuccess(fn, enriched);
+                return value;
+              });
+            }
+            if (result) rememberSuccess(fn, enriched);
+            return result;
           };
         });
       }
@@ -77,7 +88,7 @@
       link.rel = 'stylesheet';
       document.head.appendChild(link);
     }
-    link.href = '/css/hshs-studio.css?v=261126stale1';
+    link.href = '/css/hshs-studio.css?v=261129uploadfix1';
   }
 
   function loadScript(src) {
@@ -98,7 +109,7 @@
       : loadScript('/js/components/loading.js?v=261126stale1');
     ready.then(function () {
       var s = document.createElement('script');
-      s.src = '/js/hshs-studio.js?v=261128cam5';
+      s.src = '/js/hshs-studio.js?v=261129uploadfix1';
       s.async = false;
       s.onload = function () {
         window.__hshsUpload = window.__hshsUpload || {};

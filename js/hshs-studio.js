@@ -70,10 +70,6 @@
         return ['gallery', 'photos'];
     }
 
-    function filterCss(id) {
-        return 'none';
-    }
-
     function soundLabel(id) {
         var s = SOUNDS.find(function (x) { return x.id === id; });
         return s ? s.label : 'Add sound';
@@ -361,8 +357,9 @@
                 return;
             }
             console.warn('[studio] upload failed', e);
-            draft.uploadError = 'Upload failed, tap to retry';
-            progress.fail('Upload failed, tap to retry', function () { publish(); });
+            var uploadError = e && e.message ? e.message : 'Upload failed';
+            draft.uploadError = uploadError;
+            progress.fail(uploadError, function () { publish(); });
             render();
             return;
         }
@@ -381,7 +378,7 @@
             mediaKey: mediaKey,
             mediaProvider: mediaProvider,
             destinations: draft.destinations.slice(),
-            filter: 'original',
+
             soundId: draft.soundId === 'none' ? undefined : draft.soundId
         };
 
@@ -408,9 +405,16 @@
             console.warn('[studio] record failed', e);
             var recordError = e && e.message ? e.message : 'Database error';
         }
+        if (recordError) {
+            var message = saved ? ('Published to at least one destination, but another save failed: ' + recordError) : ('Save failed: ' + recordError);
+            draft.uploadError = message;
+            progress.fail(message, saved ? undefined : function () { publish(); });
+            render();
+            return;
+        }
         if (!saved) {
-            draft.uploadError = recordError ? ('Save failed: ' + recordError) : 'Upload failed, tap to retry';
-            progress.fail(recordError ? ('Save failed: ' + recordError) : 'Upload failed, tap to retry', function () { publish(); });
+            draft.uploadError = 'The file reached R2, but no destination record was saved.';
+            progress.fail(draft.uploadError, function () { publish(); });
             render();
             return;
         }
@@ -439,7 +443,7 @@
             mode: mode,
             kind: preferVideo ? 'video' : 'photo',
             src: '',
-            filter: 'original',
+
             soundId: 'none',
             destinations: (opts.destinations && opts.destinations.length) ? opts.destinations.slice() : suggested(preferVideo ? 'video' : 'photo'),
             title: '',
@@ -532,7 +536,7 @@
         html += '<div class="hshs-cam-top">';
         html += '<button type="button" class="hshs-cam-icon" data-act="close" aria-label="Close"><i class="fas fa-xmark"></i></button>';
         html += '<button type="button" class="hshs-cam-sound" data-act="sounds"><i class="fas fa-music"></i> ' + soundText + '</button>';
-        if (!noCam) html += '<button type="button" class="hshs-cam-icon hshs-cam-fx" data-act="effects" aria-label="Effects"><i class="fas fa-wand-magic-sparkles"></i></button>';
+
         html += '</div>';
         html += '<div class="hshs-cam-rail' + (noCam ? ' cam-disabled' : '') + '">';
         html += '<button type="button" data-act="flip"><i class="fas fa-arrows-rotate"></i><span>Flip</span></button>';
