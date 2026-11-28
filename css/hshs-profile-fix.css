@@ -1,42 +1,11 @@
-/* Fix overlapping left navigation on profile (mobile) */
-@media (max-width: 900px) {
-  .navbar .nav-links {
+/* Phones use the bottom bar. Do not float Home/Gallery/Photos/Buzz over the cover. */
+@media (max-width: 1024px) {
+  html[data-hshs-page="profile"] .navbar .nav-links,
+  html.hshs-device-mobile .navbar .nav-links,
+  html.hshs-device-mobile[data-hshs-page="profile"] .navbar .nav-links {
     display: none !important;
   }
-  .navbar .nav-links.mobile-visible {
+  html[data-hshs-page="profile"] .mobile-tabbar {
     display: flex !important;
-    position: fixed;
-    top: 64px;
-    left: 0;
-    right: 0;
-    bottom: auto;
-    max-height: 70vh;
-    z-index: 200;
-    background: rgba(7, 20, 51, 0.96);
-    border-radius: 0 0 16px 16px;
-  }
-
-  /* Ensure profile content is full width and not pushed */
-  .pf,
-  .pf-profile-head,
-  .pf-identity,
-  .pf-names {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin-left: 0 !important;
-    padding-left: 12px !important;
-    padding-right: 12px !important;
-    box-sizing: border-box;
-  }
-
-  .pf-identity {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  .pf-ava-wrap {
-    margin-bottom: 4px;
   }
 }
