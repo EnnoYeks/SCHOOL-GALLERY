@@ -1,7 +1,7 @@
 /* HSHS Messages — full-bleed list + thread + emoji + voice (campus navy/gold) */
 html[data-hshs-page="chat"] body,
 body:has(.hshs-chat-page.msg){background:#071433!important;color:#fff}
-html[data-hshs-page="chat"] .mobile-tabbar{background:#071433!important;border-top:1px solid rgba(255,255,255,.08)!important}
+html[data-hshs-page="chat"] .mobile-tabbar{display:flex!important}
 html[data-hshs-page="chat"] .hshs-chat-banner,
 html[data-hshs-page="chat"] .hshs-side-actions,
 html[data-hshs-page="chat"] #hshsThemeSelect,
