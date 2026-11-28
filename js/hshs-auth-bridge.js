@@ -188,16 +188,60 @@
     else location.href = homeHref();
   }
 
+  function showGuestCameraNotice(onContinue, onSignIn) {
+    var existing = document.getElementById('hshsGuestCamNotice');
+    if (existing) existing.remove();
+
+    var overlay = document.createElement('div');
+    overlay.id = 'hshsGuestCamNotice';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:20000;background:rgba(7,20,51,.72);display:flex;align-items:center;justify-content:center;padding:20px;';
+
+    overlay.innerHTML =
+      '<div style="max-width:340px;width:100%;background:#0f1f44;border-radius:20px;padding:22px 20px;color:#fff;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)">' +
+        '<div style="font-size:2.2rem;margin-bottom:8px">📷</div>' +
+        '<h2 style="margin:0 0 8px;font-size:1.15rem;font-weight:800">Sign in to use the camera</h2>' +
+        '<p style="margin:0 0 18px;color:#b8c5e0;font-size:.9rem;line-height:1.4">Your posts stay linked to your HSHS account. You can still continue as a guest.</p>' +
+        '<div style="display:flex;flex-direction:column;gap:8px">' +
+          '<button type="button" id="hshsGuestSignIn" style="border:0;border-radius:12px;padding:12px;font-weight:800;background:#3b82f6;color:#fff;cursor:pointer">Sign in</button>' +
+          '<button type="button" id="hshsGuestContinue" style="border:0;border-radius:12px;padding:12px;font-weight:700;background:transparent;color:#a5b4fc;cursor:pointer">Continue as guest</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+
+    document.getElementById('hshsGuestSignIn').onclick = function () {
+      overlay.remove();
+      if (onSignIn) onSignIn();
+    };
+    document.getElementById('hshsGuestContinue').onclick = function () {
+      overlay.remove();
+      if (onContinue) onContinue();
+    };
+    overlay.addEventListener('click', function (ev) {
+      if (ev.target === overlay) overlay.remove();
+    });
+  }
+
   function gateUploadClick(e) {
     if (isRealUser()) return;
     if (sessionStorage.getItem('hshsAuthNudge') === '1') return;
     sessionStorage.setItem('hshsAuthNudge', '1');
-    var go = confirm('Sign in so your posts stay linked to your account?\n\nOK = Sign in\nCancel = Continue as guest');
-    if (go) {
-      e.preventDefault();
-      e.stopPropagation();
-      goLogin(location.pathname + location.search);
-    }
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    showGuestCameraNotice(
+      function continueAsGuest() {
+        // Allow the original click to proceed after the notice
+        var original = e.target.closest('#openUploadStudio, .tab-upload, [data-open-studio], .js-open-studio, a[href="#upload"]');
+        if (original && typeof window.__hshsOpenUpload === 'function') {
+          window.__hshsOpenUpload();
+        }
+      },
+      function signIn() {
+        goLogin(location.pathname + location.search);
+      }
+    );
   }
 
   function wireUploadGate() {
