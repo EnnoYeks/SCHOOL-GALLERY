@@ -122,44 +122,6 @@ body.studio-open .navbar{opacity:0;pointer-events:none}
   text-shadow:0 0 12px rgba(255,255,255,.4);
 }
 
-.hshs-filter-name{
-  position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);
-  font-size:28px;font-weight:800;letter-spacing:.04em;
-  text-shadow:0 2px 16px rgba(0,0,0,.7);
-  pointer-events:none;opacity:0;transition:opacity .25s;
-  z-index:5;
-}
-.hshs-filter-name.is-flash{opacity:1}
-
-.hshs-live-filters{
-  position:absolute;z-index:12;left:0;right:0;
-  bottom:calc(118px + env(safe-area-inset-bottom));
-  display:flex;gap:10px;overflow-x:auto;padding:6px 14px;
-  -webkit-overflow-scrolling:touch;scrollbar-width:none;
-  background:transparent;
-  pointer-events:auto;
-}
-.hshs-live-filters::-webkit-scrollbar{display:none}
-.hshs-live-filter{
-  flex:0 0 auto;border:0;background:transparent;color:#fff;
-  display:flex;flex-direction:column;align-items:center;gap:6px;
-  cursor:pointer;padding:0;
-}
-.hshs-live-swatch{
-  width:56px;height:56px;border-radius:50%;
-  border:2px solid rgba(255,255,255,.35);
-  background:linear-gradient(135deg,#7c3aed,#a855f7 45%,#c4b5fd 78%,#6d28d9);
-  box-shadow:0 4px 12px rgba(0,0,0,.35);
-}
-.hshs-live-filter.is-on .hshs-live-swatch{
-  border-color:#fff;border-width:3px;
-  box-shadow:0 0 0 2px rgba(255,255,255,.3),0 4px 16px rgba(0,0,0,.45);
-}
-.hshs-live-filter em{
-  font-style:normal;font-size:10px;font-weight:700;
-  max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-
 /* ===== CREATE PIN ===== */
 .hshs-create{
   position:absolute;inset:0;background:#000;
