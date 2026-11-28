@@ -66,12 +66,12 @@ export default {
       let body = {};
       try { body = await request.json(); } catch (e) { return reply({ error: "Invalid JSON" }, 400); }
       const key = String(body.key || "").replace(/^\/+/, "");
-      const contentType = String(body.contentType || "");
+      const contentType = normalizeType(body.contentType);
       const size = Number(body.size);
       if (!key || key.includes("..") || key.startsWith("admin/") || !isUserMediaKey(key)) return reply({ error: "Invalid key" }, 400);
       const isVideo = contentType === "video/mp4" || contentType === "video/webm";
       const isPhoto = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(contentType);
-      if (!isVideo && !isPhoto) return reply({ error: "Unsupported media type" }, 415);
+      if (!isVideo && !isPhoto) return reply({ error: "Unsupported media type: " + String(body.contentType || "") }, 415);
       const max = isVideo ? 104857600 : 52428800;
       if (!Number.isSafeInteger(size) || size <= 0 || size > max) return reply({ error: "Invalid or oversized upload" }, 413);
       const canWrite = await assertCanWrite(bucket, verified.uid, key);
@@ -86,21 +86,38 @@ export default {
       if (!verified.ok) return reply({ error: verified.error }, verified.status);
       const key = url.searchParams.get("key") || "";
       if (!key || key.includes("..") || key.startsWith("admin/") || !isUserMediaKey(key)) return reply({ error: "Invalid key" }, 400);
-      const contentType = request.headers.get("content-type") || "application/octet-stream";
+      const contentType = normalizeType(request.headers.get("content-type") || "application/octet-stream");
       const isVideo = contentType === "video/mp4" || contentType === "video/webm";
       const isPhoto = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(contentType);
       if (!isVideo && !isPhoto) return reply({ error: "Unsupported media type" }, 415);
       const lengthHeader = request.headers.get("content-length");
-      if (!lengthHeader || !/^\d+$/.test(lengthHeader)) return reply({ error: "Content-Length required" }, 411);
-      const declaredLen = Number(lengthHeader);
+      const declaredLen = lengthHeader && /^\d+$/.test(lengthHeader) ? Number(lengthHeader) : null;
       const expectedSize = Number(url.searchParams.get("size"));
-      const expectedType = url.searchParams.get("contentType") || "";
+      const expectedType = normalizeType(url.searchParams.get("contentType"));
       const max = isVideo ? 104857600 : 52428800;
-      if (!Number.isSafeInteger(declaredLen) || declaredLen <= 0 || declaredLen > max) return reply({ error: "Invalid or oversized upload" }, 413);
-      if (declaredLen !== expectedSize || contentType !== expectedType) return reply({ error: "Upload does not match signed request" }, 400);
+      if (!Number.isSafeInteger(expectedSize) || expectedSize <= 0 || expectedSize > max) return reply({ error: "Invalid signed size" }, 400);
+      if (lengthHeader && declaredLen === null) return reply({ error: "Invalid Content-Length" }, 400);
+      if (declaredLen !== null && (declaredLen <= 0 || declaredLen > max || declaredLen !== expectedSize)) return reply({ error: "Upload size does not match signed request" }, 413);
+      if (contentType !== expectedType) return reply({ error: "Upload type does not match signed request" }, 400);
+      if (!request.body) return reply({ error: "Upload body is missing" }, 400);
       const canWrite = await assertCanWrite(bucket, verified.uid, key);
       if (!canWrite.ok) return reply({ error: canWrite.error }, canWrite.status);
-      await bucket.put(key, request.body, { httpMetadata: { contentType }, customMetadata: { uid: verified.uid } });
+      let uploadedBytes = 0;
+      const guardedBody = request.body.pipeThrough(new TransformStream({
+        transform(chunk, controller) {
+          uploadedBytes += chunk.byteLength || 0;
+          if (uploadedBytes > max || uploadedBytes > expectedSize) throw new Error("Upload exceeded signed size");
+          controller.enqueue(chunk);
+        },
+        flush() {
+          if (uploadedBytes !== expectedSize) throw new Error("Upload size did not match signed request");
+        }
+      }));
+      try {
+        await bucket.put(key, guardedBody, { httpMetadata: { contentType }, customMetadata: { uid: verified.uid } });
+      } catch (e) {
+        return reply({ error: "R2 write failed: " + (e && e.message ? e.message : "unknown error") }, 502);
+      }
       return new Response(null, { status: 200, headers: cors(false, origin, env) });
     }
 
@@ -168,17 +185,34 @@ export default {
 
       if (url.pathname === "/admin/upload" && request.method === "PUT") {
         if (!bucket) return reply({ error: "No R2 binding" }, 500, true);
-        const contentType = request.headers.get("content-type") || "";
-        const contentLength = Number(request.headers.get("content-length") || 0);
+        const contentType = normalizeType(request.headers.get("content-type") || "");
+        const lengthHeader = request.headers.get("content-length");
+        const contentLength = lengthHeader && /^\d+$/.test(lengthHeader) ? Number(lengthHeader) : null;
         const kind = contentType.startsWith("video/") ? "video" : "photo";
         const max = kind === "video" ? 104857600 : 52428800;
-        if (!request.headers.get("content-length") || !/^\\d+$/.test(request.headers.get("content-length"))) return reply({ error: "Content-Length required" }, 411, true);
-        if (contentLength <= 0 || contentLength > max) return reply({ error: "File too large or invalid size" }, 413, true);
+        if (lengthHeader && contentLength === null) return reply({ error: "Invalid Content-Length" }, 400, true);
+        if (contentLength !== null && (!Number.isSafeInteger(contentLength) || contentLength <= 0 || contentLength > max)) return reply({ error: "File too large or invalid size" }, 413, true);
+        if (!request.body) return reply({ error: "Upload body is missing" }, 400, true);
         const allowed = kind === "video" ? ["video/mp4", "video/webm"] : ["image/jpeg", "image/png", "image/webp"];
-        if (!allowed.includes(contentType)) return reply({ error: "Unsupported type" }, 415, true);
+        if (!allowed.includes(contentType)) return reply({ error: "Unsupported type: " + String(request.headers.get("content-type") || "") }, 415, true);
         const ext = contentType.split("/")[1] || "bin";
         const key = "admin/" + uid + "/" + crypto.randomUUID() + "." + ext;
-        await bucket.put(key, request.body, { httpMetadata: { contentType }, customMetadata: { uid } });
+        let uploadedBytes = 0;
+        const guardedBody = request.body.pipeThrough(new TransformStream({
+          transform(chunk, controller) {
+            uploadedBytes += chunk.byteLength || 0;
+            if (uploadedBytes > max) throw new Error("Upload exceeded maximum size");
+            controller.enqueue(chunk);
+          },
+          flush() {
+            if (contentLength !== null && uploadedBytes !== contentLength) throw new Error("Upload length mismatch");
+          }
+        }));
+        try {
+          await bucket.put(key, guardedBody, { httpMetadata: { contentType }, customMetadata: { uid } });
+        } catch (e) {
+          return reply({ error: "R2 admin upload failed: " + (e && e.message ? e.message : "unknown error") }, 502, true);
+        }
         return reply({ key }, 200, true);
       }
 
@@ -276,6 +310,9 @@ function isAdmin(token, env) {
   const email = String(token && token.email || "").trim().toLowerCase();
   const allowEmails = String(env.ADMIN_EMAILS || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
   return !!(token && token.emailVerified === true && email && allowEmails.includes(email));
+}
+function normalizeType(value) {
+  return String(value || "").split(";")[0].trim().toLowerCase();
 }
 function isUserMediaKey(key) {
   return /^(photos|videos|profiles|thumbnails|media)\/[a-zA-Z0-9._/-]+$/.test(String(key || "")) && !String(key).includes("..");
