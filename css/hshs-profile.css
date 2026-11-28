@@ -14,8 +14,10 @@ html[data-hshs-page="profile"] .navbar .notification-icon {
   display:flex!important;
   visibility:visible!important;
 }
-html[data-hshs-page="profile"] .navbar .nav-links {
-  display:flex!important;
+@media (min-width:1025px) {
+  html[data-hshs-page="profile"] .navbar .nav-links {
+    display:flex!important;
+  }
 }
 html[data-hshs-page="profile"] .mobile-tabbar {
   display:none!important;
@@ -453,6 +455,7 @@ body:has(.pf) {
 .pf-person small { color:#94a3b8; }
 
 @media (max-width:1024px) {
+  html[data-hshs-page="profile"] .navbar .nav-links { display:none!important; }
   html[data-hshs-page="profile"] .mobile-tabbar { display:flex!important; }
   .pf { padding:8px 12px 30px; }
   .pf-cover { min-height:190px; border-radius:17px; }
