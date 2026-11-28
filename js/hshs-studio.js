@@ -378,7 +378,7 @@
             mediaKey: mediaKey,
             mediaProvider: mediaProvider,
             destinations: draft.destinations.slice(),
-            filter: 'original',
+
             soundId: draft.soundId === 'none' ? undefined : draft.soundId
         };
 
@@ -443,7 +443,7 @@
             mode: mode,
             kind: preferVideo ? 'video' : 'photo',
             src: '',
-            filter: 'original',
+
             soundId: 'none',
             destinations: (opts.destinations && opts.destinations.length) ? opts.destinations.slice() : suggested(preferVideo ? 'video' : 'photo'),
             title: '',
