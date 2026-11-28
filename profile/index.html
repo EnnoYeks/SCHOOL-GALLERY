@@ -10,9 +10,9 @@
   <link rel="stylesheet" href="/css/foundation.css?v=261002fast1">
   <link rel="stylesheet" href="/css/hshs-glass.css?v=261106glass1">
   <link rel="stylesheet" href="/css/hshs-skeleton.css?v=261126cancel1">
-  <link rel="stylesheet" href="/css/hshs-profile.css?v=261005sk1">
+  <link rel="stylesheet" href="/css/hshs-profile.css?v=261128nav1">
   <link rel="stylesheet" href="/css/hshs-profile-photo.css?v=261005sk1">
-  <link rel="stylesheet" href="/css/hshs-profile-fix.css?v=261128fix1">
+  <link rel="stylesheet" href="/css/hshs-profile-fix.css?v=261128fix2">
 </head>
 <body class="dark-mode">
   <script src="/js/core/paint.js?v=261007paint1"></script>
@@ -33,5 +33,11 @@
   <script defer src="/js/pages/profile.js?v=261004look1"></script>
   <script defer src="/js/hshs-profile-edit-link.js?v=261002fast1"></script>
   <script defer src="/js/hshs-profile-cloud.js?v=261004look1"></script>
+  <style id="hshs-profile-nav-guard">
+@media (max-width:1024px){
+  html[data-hshs-page="profile"] .navbar .nav-links,
+  html.hshs-device-mobile[data-hshs-page="profile"] .navbar .nav-links{display:none!important}
+}
+</style>
 </body>
 </html>
