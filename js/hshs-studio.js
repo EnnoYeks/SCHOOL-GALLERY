@@ -12,17 +12,6 @@
         { id: 'trending', label: 'Trending', hint: 'Rising on campus', icon: 'fa-fire', page: 'trending.html', kinds: ['photo', 'video'] }
     ];
 
-    var FILTERS = [
-        { id: 'original', label: 'Original', css: 'none' },
-        { id: 'film', label: 'Film', css: 'contrast(1.08) saturate(0.9) sepia(0.12)' },
-        { id: 'cool', label: 'Cool', css: 'saturate(1.1) hue-rotate(12deg) brightness(1.02)' },
-        { id: 'warm', label: 'Warm', css: 'sepia(0.18) saturate(1.15) brightness(1.03)' },
-        { id: 'mono', label: 'Mono', css: 'grayscale(1) contrast(1.08)' },
-        { id: 'fade', label: 'Fade', css: 'contrast(0.9) brightness(1.08) saturate(0.75)' },
-        { id: 'punch', label: 'Punch', css: 'contrast(1.2) saturate(1.35)' },
-        { id: 'night', label: 'Night', css: 'brightness(0.88) contrast(1.15) saturate(0.85) hue-rotate(-8deg)' }
-    ];
-
     var SOUNDS = [
         { id: 'none', label: 'Original', artist: 'No extra sound', url: '' },
         { id: 'courtyard', label: 'Courtyard Morning', artist: 'Campus Mix', url: 'assets/sounds/courtyard.mp3' },
@@ -82,8 +71,7 @@
     }
 
     function filterCss(id) {
-        var f = FILTERS.find(function (x) { return x.id === id; });
-        return f ? f.css : 'none';
+        return 'none';
     }
 
     function soundLabel(id) {
@@ -137,9 +125,6 @@
         }
 
         var audio = wantsAudio();
-        // Try simplest reliable constraints first, then more specific.
-        // Do not abort early on NotAllowedError — many phones fail complex
-        // constraints but succeed on plain { video: true }.
         var attempts = [
             { video: true, audio: false },
             { video: { facingMode: facing }, audio: false },
@@ -187,7 +172,6 @@
         canvas.width = video.videoWidth || 1080;
         canvas.height = video.videoHeight || 1440;
         var ctx = canvas.getContext('2d');
-        ctx.filter = filterCss(draft.filter);
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         draft.src = canvas.toDataURL('image/jpeg', 0.88);
         draft.kind = 'photo';
@@ -377,8 +361,8 @@
                 return;
             }
             console.warn('[studio] upload failed', e);
-            draft.uploadError = recordError ? ('Save failed: ' + recordError) : 'Upload failed, tap to retry';
-            progress.fail(recordError ? ('Save failed: ' + recordError) : 'Upload failed, tap to retry', function () { publish(); });
+            draft.uploadError = 'Upload failed, tap to retry';
+            progress.fail('Upload failed, tap to retry', function () { publish(); });
             render();
             return;
         }
@@ -397,7 +381,7 @@
             mediaKey: mediaKey,
             mediaProvider: mediaProvider,
             destinations: draft.destinations.slice(),
-            filter: draft.filter,
+            filter: 'original',
             soundId: draft.soundId === 'none' ? undefined : draft.soundId
         };
 
@@ -527,14 +511,6 @@
         render();
     }
 
-    function cycleFilter() {
-        var i = FILTERS.findIndex(function (f) { return f.id === draft.filter; });
-        draft.filter = FILTERS[(i + 1) % FILTERS.length].id;
-        var v = document.getElementById('hshsCamVideo');
-        if (v) v.style.filter = filterCss(draft.filter);
-        render();
-    }
-
     function renderCamera(msg) {
         var mode = draft.mode || 'photo';
         var isPhoto = mode === 'photo';
@@ -542,7 +518,7 @@
         var html = '';
         html += '<div class="hshs-cam">';
         html += '<div class="hshs-cam-stage">';
-        html += '<video id="hshsCamVideo" playsinline muted autoplay style="filter:' + filterCss(draft.filter) + '"></video>';
+        html += '<video id="hshsCamVideo" playsinline muted autoplay></video>';
         html += '<div class="hshs-cam-recbar"><i id="hshsRecProgress"></i></div>';
         if (recording) html += '<div class="hshs-cam-rectime" id="hshsRecTime">0.0s</div>';
         var noCam = !stream && !!camError;
@@ -565,7 +541,6 @@
             html += '<button type="button" data-act="duration"><i class="fas fa-hourglass-half"></i><span>' + (draft.duration || 15) + 's</span></button>';
             html += '<button type="button" data-act="speed"><i class="fas fa-gauge-high"></i><span>' + (draft.speed || 1) + 'x</span></button>';
         }
-        html += '<button type="button" data-act="filter"><i class="fas fa-circle-half-stroke"></i><span>Filters</span></button>';
         html += '<button type="button" data-act="flash"><i class="fas fa-bolt"></i><span>Flash</span></button>';
         html += '</div>';
         html += '<div class="hshs-cam-bottom">';
@@ -577,7 +552,6 @@
         } else if (!noCam) {
             html += '<button type="button" class="hshs-cam-shutter is-rec' + (recording ? ' is-on' : '') + '" data-act="record" aria-label="Record"><span></span></button>';
         }
-        if (!noCam) html += '<button type="button" class="hshs-cam-effects-btn" data-act="effects" aria-label="Effects"><i class="fas fa-sparkles"></i></button>';
         html += '</div>';
         html += '<div class="hshs-cam-modes">';
         html += '<button type="button" class="' + (mode === 'buzz' ? 'is-on' : '') + '" data-mode="buzz">Video</button>';
@@ -592,8 +566,6 @@
         if (!root || !draft) return;
         var el = root;
         if (step === 'camera') el.innerHTML = renderCamera(msg || '');
-        else if (step === 'compose') el.innerHTML = renderCompose();
-        else if (step === 'filters') el.innerHTML = renderFilters();
         else el.innerHTML = renderCamera(msg || '');
         bind();
     }
@@ -614,16 +586,6 @@
                     startCam().then(function () { render(); });
                     return;
                 }
-                if (act === 'back-cam') {
-                    draft.src = '';
-                    draft.uploaded = null;
-                    draft.uploadedSrc = null;
-                    step = 'camera';
-                    startCam().then(function () { render(); });
-                    render();
-                    return;
-                }
-                if (act === 'sheet-back') { step = 'compose'; render(); return; }
                 if (act === 'flip') {
                     facing = facing === 'environment' ? 'user' : 'environment';
                     startCam().then(function () { render(); });
@@ -632,8 +594,6 @@
                 if (act === 'timer') { cycleTimer(); return; }
                 if (act === 'duration') { cycleDuration(); return; }
                 if (act === 'speed') { cycleSpeed(); return; }
-                if (act === 'filter') { cycleFilter(); return; }
-                if (act === 'filter-sheet') { step = 'filters'; render(); return; }
                 if (act === 'flash') { toggleFlash(); return; }
                 if (act === 'snap') {
                     if (draft.timer) {
@@ -652,8 +612,6 @@
                     return;
                 }
                 if (act === 'record') { toggleRecord(); return; }
-                if (act === 'sound') { /* sound sheet would go here */ return; }
-                if (act === 'effects') { step = 'filters'; render(); return; }
             };
         });
         root.querySelectorAll('[data-mode]').forEach(function (b) {
