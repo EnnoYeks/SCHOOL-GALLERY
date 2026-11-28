@@ -20,7 +20,6 @@
 .admin-btn-primary,
 .poll-create,
 .tab-upload-btn,
-.mobile-tabbar .tab-upload,
 button[type="submit"],
 .cta-section a,
 .about-cta a {
@@ -77,14 +76,8 @@ select:focus {
   box-shadow: 0 0 0 3px rgba(73, 200, 255, .22) !important;
 }
 
-.mobile-tabbar a.active,
-.nav-link.active,
-.nav-indicator {
+.nav-link.active {
   color: #49c8ff !important;
-  background: #49c8ff !important;
-}
-.mobile-tabbar a.active {
-  background: transparent !important;
 }
 
 [data-tone="gold"],
