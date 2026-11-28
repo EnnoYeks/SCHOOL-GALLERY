@@ -52,9 +52,6 @@ body.studio-open .navbar{opacity:0;pointer-events:none}
   background:rgba(0,0,0,.35);color:#fff;display:grid;place-items:center;
   backdrop-filter:blur(8px);font-size:16px;cursor:pointer;
 }
-.hshs-cam-fx{
-  background:linear-gradient(135deg,#a855f7,#7c3aed)!important;
-}
 .hshs-cam-sound{
   border:0;border-radius:999px;padding:8px 14px;
   background:rgba(30,30,30,.7);color:#fff;font-weight:700;font-size:13px;
