@@ -146,6 +146,7 @@ class VideosPage {
         });
         this.enhanceCards();
     }
+    statsRow(v){ const i=[]; if(Number(v.likes)>0) i.push('<span><svg aria-hidden="true"><use href="#i-heart"/></svg>'+this.num(v.likes)+'</span>'); if(Number(v.views)>0) i.push('<span><svg aria-hidden="true"><use href="#i-eye"/></svg>'+this.num(v.views)+'</span>'); if(Number(v.comments)>0) i.push('<span><svg aria-hidden="true"><use href="#i-message"/></svg>'+this.num(v.comments)+'</span>'); return i.length?'<div class="media-stats">'+i.join('')+'</div>':''; }
     featCard(v, index, first) {
         const title = String(v.title || '').trim();
         const thumb = this.attr(this.safeMedia(v.thumbnailUrl || v.thumbnail_url || v.thumbnail || v.posterUrl || ''));
@@ -153,7 +154,7 @@ class VideosPage {
         const date = v.createdAt ? this.ago(v.createdAt) : '';
         const details = [author, date].filter(Boolean).join(' · ');
         const report = this.reportButton(v);
-        const stats = `<div class="media-stats"><span><svg><use href="#i-heart"/></svg> ${this.num(v.likes)}</span><span><svg><use href="#i-eye"/></svg> ${this.num(v.views)}</span><span><svg><use href="#i-message"/></svg> ${this.num(v.comments)}</span></div>`;
+        const stats = this.statsRow(v);
         return `<article class="vibe-feat is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
             ${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}${report}
             <span class="vibe-type">Vibe</span>
@@ -169,7 +170,7 @@ class VideosPage {
         const date = v.createdAt ? this.ago(v.createdAt) : '';
         const details = [author, date].filter(Boolean).join(' · ');
         const report = this.reportButton(v);
-        const stats = `<div class="media-stats"><span><svg><use href="#i-heart"/></svg> ${this.num(v.likes)}</span><span><svg><use href="#i-eye"/></svg> ${this.num(v.views)}</span><span><svg><use href="#i-message"/></svg> ${this.num(v.comments)}</span></div>`;
+        const stats = this.statsRow(v);
         return `<article class="vibe-row is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
             <div class="shot">${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}<span class="play"><svg><use href="#i-play"/></svg></span></div>
             <div class="copy"><span class="vibe-type">Vibe</span>${report}${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${stats}</div>
