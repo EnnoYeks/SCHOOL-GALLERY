@@ -8,6 +8,33 @@
   <link rel="stylesheet" href="/css/hshs-skeleton.css?v=261126cancel1">
   <link rel="stylesheet" href="/css/gallery.css?v=261124card1">
   <link rel="stylesheet" href="/css/hshs-wave.css?v=261005sk1">
+  <style>
+    .gallery-page .gallery-skel-media,
+    .gallery-page .gallery-skel-author i,
+    .gallery-page .gallery-skel-author b,
+    .gallery-page .gallery-skel-acts i {
+      position: relative; overflow: hidden;
+    }
+    .gallery-page .gallery-skel-media::after,
+    .gallery-page .gallery-skel-author i::after,
+    .gallery-page .gallery-skel-author b::after,
+    .gallery-page .gallery-skel-acts i::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.1) 48%, transparent 76%);
+      transform: translateX(-120%);
+      animation: hshs-skeleton-shimmer 1.35s ease-in-out infinite;
+    }
+    .hshs-slot-skeleton, .loading-skeleton, .home-skeleton {
+      min-height: 140px; border-radius: 16px; overflow: hidden;
+      background: rgba(255,255,255,.05); position: relative;
+    }
+    .hshs-slot-skeleton::after, .loading-skeleton::after, .home-skeleton::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.08) 48%, transparent 76%);
+      transform: translateX(-120%);
+      animation: hshs-skeleton-shimmer 1.35s ease-in-out infinite;
+    }
+  </style>
 </head>
 <body class="dark-mode">
   <script src="/js/core/paint.js?v=261007paint1"></script>
@@ -22,6 +49,7 @@
   <script defer src="/js/core/navigation-perf.js?v=261002fast1"></script>
   <script defer src="/js/mobile-shell.js?v=261125signin2"></script>
   <script defer src="/js/core/bootstrap.js?v=261126cancel1"></script>
+  <script defer src="/js/gallery-skel-fix.js?v=261129skel1"></script>
   <script defer src="/js/pages/gallery.js?v=261129reportpreview2"></script>
 </body>
 </html>
