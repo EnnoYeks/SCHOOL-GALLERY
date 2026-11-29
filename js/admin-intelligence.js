@@ -37,9 +37,18 @@ import { adminApi } from "./admin-api.js";
             </form>
             <div class="hshs-intel-answer" id="intelAnswer" aria-live="polite">AI responses are suggestions, not administrative decisions.</div>
           </section>
+          <section class="hshs-intel-card">
+            <div class="hshs-intel-card-head"><div><span>DRAFT STUDIO</span><h3>School announcement</h3></div></div>
+            <p>Generate a draft from approved facts. Review and publish it yourself.</p>
+            <form id="intelDraftForm">
+              <textarea id="intelDraftBrief" maxlength="1000" rows="3" placeholder="Describe the announcement. Do not include private student information." required></textarea>
+              <button class="hshs-intel-btn primary" type="submit">Create draft</button>
+            </form>
+            <div class="hshs-intel-answer" id="intelDraftOutput" aria-live="polite">Drafts are not published automatically.</div>
+          </section>
         </div>
         <section class="hshs-intel-card hshs-intel-history">
-          <div class="hshs-intel-card-head"><div><span>AUTOMATION LOG</span><h3>Recent reports and runs</h3></div></div>
+          <div class="hshs-intel-card-head"><div><span>AUTOMATION LOG</span><h3>Recent reports and runs</h3></div><div class="hshs-intel-actions"><button class="hshs-intel-btn" id="intelExport" type="button">Export JSON</button><button class="hshs-intel-btn" id="intelPrint" type="button">Print / PDF</button></div></div>
           <div id="intelHistory" class="hshs-intel-table"><p>Loading history…</p></div>
         </section>
         <p class="hshs-intel-footnote">AI never automatically removes content, bans accounts or takes disciplinary action. All moderation decisions remain with an authorised human administrator.</p>
@@ -58,6 +67,9 @@ import { adminApi } from "./admin-api.js";
     panel?.querySelectorAll("[data-report]").forEach(button =>
       button.addEventListener("click", () => generateReport(button.dataset.report)));
     panel?.querySelector("#intelAskForm")?.addEventListener("submit", askAssistant);
+    panel?.querySelector("#intelDraftForm")?.addEventListener("submit", draftAnnouncement);
+    panel?.querySelector("#intelExport")?.addEventListener("click", exportReports);
+    panel?.querySelector("#intelPrint")?.addEventListener("click", () => window.print());
     loadOverview();
   }
 
@@ -108,6 +120,33 @@ import { adminApi } from "./admin-api.js";
     } catch (error) {
       if (feedback) feedback.textContent = error.message || "Report generation failed.";
     } finally { busy = false; await loadOverview(); }
+  }
+
+  async function draftAnnouncement(event) {
+    event.preventDefault();
+    const input=document.getElementById("intelDraftBrief");
+    const output=document.getElementById("intelDraftOutput");
+    const brief=String(input?.value||"").trim();
+    if(!brief||!output)return;
+    output.textContent="Preparing draft…";
+    try {
+      const result=await adminApi.draftIntelligence(brief);
+      output.textContent=result.draft||"No draft returned.";
+    } catch(error) { output.textContent=error.message||"Draft generation unavailable."; }
+  }
+
+  async function exportReports() {
+    try {
+      const result=await adminApi.intelligenceReports();
+      const blob=new Blob([JSON.stringify(result.reports||[],null,2)],{type:"application/json"});
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement("a");
+      link.href=url; link.download="hshs-intelligence-reports.json"; link.click();
+      URL.revokeObjectURL(url);
+    } catch(error) {
+      const history=document.getElementById("intelHistory");
+      if(history) history.textContent="Export failed: "+error.message;
+    }
   }
 
   async function askAssistant(event) {
