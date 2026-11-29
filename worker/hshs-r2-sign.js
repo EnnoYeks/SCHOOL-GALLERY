@@ -170,6 +170,7 @@ export default {
         try { body = await request.json(); } catch (e) { return reply({ error: "Invalid JSON" }, 400, true); }
         const question = String(body.question || "").trim().slice(0, 500);
         if (!question) return reply({ error: "Enter a question" }, 400, true);
+        if (looksLikePersonalData(question)) return reply({ error: "Remove names, contact details, student IDs and private report information before asking." }, 400, true);
         if (/@|\b(?:\+?\d[\d\s().-]{7,}\d)\b/i.test(question) || /student name|private message|student record|reporter identity|phone number|email address/i.test(question)) return reply({ error: "Ask about aggregate platform operations only. Do not include student or personal information." }, 400, true);
         if (!env.AI || typeof env.AI.run !== "function") return reply({ error: "Workers AI is not configured. Reports remain available without AI." }, 503, true);
         try {
@@ -190,6 +191,7 @@ export default {
         try { body = await request.json(); } catch (e) { return reply({ error: "Invalid JSON" }, 400, true); }
         const brief = String(body.brief || "").trim().slice(0, 1000);
         if (!brief) return reply({ error: "Enter an announcement brief" }, 400, true);
+        if (looksLikePersonalData(brief)) return reply({ error: "Remove names, contact details, student IDs and private student information from the brief." }, 400, true);
         if (/@|\b(?:\+?\d[\d\s().-]{7,}\d)\b/i.test(brief) || /student name|private message|student record|phone number|email address/i.test(brief)) return reply({ error: "Remove student and personal information before requesting a draft." }, 400, true);
         if (!env.AI || typeof env.AI.run !== "function") return reply({ error: "Workers AI is not configured." }, 503, true);
         try {
@@ -416,6 +418,15 @@ export default {
 const ALLOWED = new Set(["posts", "photos", "videos"]);
 const PUBLIC_MEDIA_BASE = "https://pub-cf880c90c5ff4ca697baac59284a6024.r2.dev";
 
+
+function looksLikePersonalData(value) {
+  const text = String(value || "");
+  return /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(text) ||
+    /(?:\+?256|0)(?:7\d{8}|3\d{8})\b/.test(text) ||
+    /\b\d{9,}\b/.test(text) ||
+    /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/i.test(text) ||
+    /\b(student|learner|reporter|complainant)\s+(name|id|phone|email|address)\b/i.test(text);
+}
 
 function safeError(error) {
   const message = String(error && error.message || error || "Unknown error");
