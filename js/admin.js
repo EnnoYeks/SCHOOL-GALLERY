@@ -15,22 +15,75 @@
 
   class AdminDashboard {
     constructor() {
-      this.busy = false; this.items = []; this.official = []; this.isAdmin = false; this.authListenerBound = false; this.uploadTarget = 'posts';
+      this.busy = false; this.items = []; this.official = []; this.isAdmin = false; this.authListenerBound = false; this.authorizedUid = ''; this.initSequence = 0; this.uploadTarget = 'posts';
+      this.watchAuth();
       this.init();
     }
 
+    watchAuth() {
+      if (this.authListenerBound) return;
+      this.authListenerBound = true;
+      document.addEventListener('hshs:auth', () => {
+        const user = window.hshsAuthUser;
+        if (!user) {
+          this.initSequence++;
+          this.isAdmin = false;
+          this.authorizedUid = '';
+          this.showLock('Sign in required', 'Please sign in to access the control room.', '/login/');
+          return;
+        }
+        if (this.isAdmin && this.authorizedUid === user.uid) return;
+        this.showLock('Checking admin access', 'Verifying your account permissions…', null);
+        this.init();
+      });
+    }
+
     async init() {
+      const run = ++this.initSequence;
       const ready = await this.waitForAuth();
-      if (!ready) { this.showLock('Sign in required', 'Please sign in to access the control room.', '/login/'); return; }
-      await this.waitForAdminApi();
-      this.isAdmin = false;
+      if (run !== this.initSequence) return;
+      const user = window.hshsAuthUser;
+      if (!ready || !user || user.isAnonymous) {
+        this.isAdmin = false;
+        this.authorizedUid = '';
+        this.showLock('Sign in required', 'Please sign in to access the control room.', '/login/');
+        return;
+      }
+      if (this.isAdmin && this.authorizedUid === user.uid) {
+        const panels = $('adminPanels');
+        if (panels) panels.style.display = '';
+        const lock = $('adminLock');
+        if (lock) lock.style.display = 'none';
+        return;
+      }
+      this.showLock('Checking admin access', 'Verifying your account permissions…', null);
+      const apiReady = await this.waitForAdminApi();
+      if (run !== this.initSequence) return;
+      if (!apiReady || !window.adminApi || typeof window.adminApi.me !== 'function') {
+        this.showLock('Admin service unavailable', 'The admin verification service did not load. Refresh the page and try again.', null);
+        return;
+      }
+      let me;
       try {
-        if (!window.adminApi || typeof window.adminApi.me !== 'function') throw new Error('Admin verification service unavailable');
-        const me = await window.adminApi.me();
-        this.isAdmin = !!(me && me.admin === true);
-      } catch (e) { this.isAdmin = false; }
-      if (!this.isAdmin) { this.showLock('You do not have permission', 'This area is for admins only.', null); return; }
-      this.render(); this.bind();
+        me = await window.adminApi.me();
+      } catch (e) {
+        if (run !== this.initSequence) return;
+        this.isAdmin = false;
+        this.authorizedUid = '';
+        this.showLock('Admin access check failed', (e && e.message) || 'The server could not verify this account.', null);
+        return;
+      }
+      if (run !== this.initSequence) return;
+      if (!me || me.admin !== true) {
+        this.isAdmin = false;
+        this.authorizedUid = '';
+        this.showLock('You do not have permission', 'Your account is signed in, but the server has not approved it for admin access.', null);
+        return;
+      }
+      this.isAdmin = true;
+      this.authorizedUid = user.uid;
+      this.render();
+      this.bind();
       await Promise.all([this.loadRecentItems(), this.loadEventsList(), this.loadOfficialPosts(), this.loadReports()]);
     }
 
@@ -67,6 +120,9 @@
 
     render() {
       const panels = $('adminPanels'); if (!panels) return;
+      panels.style.display = '';
+      const lock = $('adminLock');
+      if (lock) { lock.style.display = 'none'; lock.innerHTML = ''; }
       panels.innerHTML = [
         '<header class="admin-welcome"><div><p class="admin-eyebrow">HSHS WORLD · CONTROL ROOM</p><h1>Home & content control</h1><p class="admin-muted">Upload to Gallery, pin Featured Today, and manage events.</p></div>',
         '<button class="admin-btn admin-btn-quiet" id="adminRefresh" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button></header>',
@@ -125,17 +181,6 @@
     }
 
     bind() {
-      if (!this.authListenerBound) {
-        this.authListenerBound = true;
-        document.addEventListener('hshs:auth', () => {
-          if (!window.hshsAuthUser) {
-            this.isAdmin = false;
-            this.showLock('Sign in required', 'Please sign in to access the control room.', '/login/');
-            return;
-          }
-          this.init();
-        });
-      }
       $('adminRefresh') && $('adminRefresh').addEventListener('click', () => this.init());
       $('adminReportsRefresh') && $('adminReportsRefresh').addEventListener('click', () => this.loadReports());
       $('adminReportsTab') && $('adminReportsTab').addEventListener('click', () => {
