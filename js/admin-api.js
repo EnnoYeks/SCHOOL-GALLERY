@@ -35,6 +35,9 @@ async function call(method, path, body, isJson = true) {
 
 export const adminApi = {
   async me() { return call("GET", "/admin/me"); },
+  async intelligenceOverview() { return call("GET", "/admin/intelligence/overview"); },
+  async runIntelligence(type) { return call("POST", "/admin/intelligence/run", { type }); },
+  async askIntelligence(question) { return call("POST", "/admin/intelligence/ask", { question }); },
   async listReports() { return call("GET", "/admin/reports"); },
   async updateReport(id, status) { return call("PATCH", "/admin/reports/" + encodeURIComponent(id), { status }); },
   async listPosts() { return call("GET", "/admin/posts"); },
