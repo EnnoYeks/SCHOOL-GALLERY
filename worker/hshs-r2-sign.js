@@ -472,7 +472,7 @@ async function intelligenceMetrics(env, bucket, period = null) {
   for (const [key, table] of [["posts","posts"],["photos","photos"],["videos","videos"],["open_reports","content_reports"]]) {
     try {
       const params = table === "content_reports" ? { select:"id", status:"eq.open" } : { select:"id" };
-      if (period) {
+      if (period && table !== "content_reports") {
         const endExclusive = new Date(new Date(period.end + "T00:00:00Z").getTime() + 86400000).toISOString();
         params.and = "(created_at.gte." + period.start + "T00:00:00Z,created_at.lt." + endExclusive + ")";
       }
