@@ -39,8 +39,8 @@
     };
     function wantsAudio() { return !!draft && draft.mode !== 'photo'; }
     function esc(value) {
-        return String(value == null ? '' : value).replace(/[&<>"]/g, function (c) {
-            return { '&': '&', '<': '<', '>': '>', '"': '"' }[c];
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
         });
     }
 
@@ -232,75 +232,90 @@
         render();
     }
 
+    function validateSelectedFile(file) {
+        var name = String(file && file.name || '').toLowerCase();
+        var type = String(file && file.type || '').toLowerCase().split(';')[0];
+        var video = type.indexOf('video/') === 0 || /\.(mp4|webm|mov|m4v)$/i.test(name);
+        if (/\.(heic|heif|avif)$/i.test(name) || /image\/(heic|heif|avif)/i.test(type)) {
+            return 'This format is not supported. Use JPG, PNG or WebP for photos, MP4 or WebM for videos.';
+        }
+        if (/\.mov$/i.test(name) || type === 'video/quicktime') return 'MOV videos are not supported. Use MP4 or WebM.';
+        var allowed = video ? ['video/mp4','video/webm'] : ['image/jpeg','image/png','image/webp','image/gif'];
+        if (allowed.indexOf(type) === -1) return 'This format is not supported. Use JPG, PNG or WebP for photos, MP4 or WebM for videos.';
+        var max = video ? 100 * 1024 * 1024 : 50 * 1024 * 1024;
+        if (file && file.size > max) return video ? 'This video is over 100 MB. Choose a smaller MP4 or WebM video.' : 'This photo is over 50 MB. Choose a smaller JPG, PNG or WebP image.';
+        return '';
+    }
+
     function fileToDataUrl(file) {
         return new Promise(function (resolve, reject) {
-            if (!file) return reject();
-            var isVideo = (file.type || '').indexOf('video') === 0;
-            if (isVideo) {
-                resolve({ kind: 'video', src: URL.createObjectURL(file) });
-                return;
-            }
-            var reader = new FileReader();
-            reader.onload = function () {
-                var img = new Image();
-                img.onload = function () {
-                    var max = 1600;
-                    var w = img.width, h = img.height;
-                    if (w > max || h > max) {
-                        var r = Math.min(max / w, max / h);
-                        w = Math.round(w * r); h = Math.round(h * r);
-                    }
-                    var c = document.createElement('canvas');
-                    c.width = w; c.height = h;
-                    c.getContext('2d').drawImage(img, 0, 0, w, h);
-                    resolve({ kind: 'photo', src: c.toDataURL('image/jpeg', 0.88) });
-                };
-                img.onerror = reject;
-                img.src = reader.result;
+            if (!file) return reject(new Error('No file selected'));
+            var isVideo = (file.type || '').indexOf('video/') === 0;
+            var sourceUrl = URL.createObjectURL(file);
+            if (isVideo) return resolve({ kind: 'video', src: sourceUrl, file: file });
+            var img = new Image();
+            img.onload = function () {
+                var max = 1600, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+                if (w > max || h > max) {
+                    var ratio = Math.min(max / w, max / h);
+                    w = Math.round(w * ratio); h = Math.round(h * ratio);
+                }
+                var canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                var ctx = canvas.getContext('2d', { alpha: false });
+                if (!ctx) { URL.revokeObjectURL(sourceUrl); return reject(new Error('Image processing is unavailable.')); }
+                ctx.drawImage(img, 0, 0, w, h);
+                canvas.toBlob(function (blob) {
+                    URL.revokeObjectURL(sourceUrl);
+                    if (!blob) return reject(new Error('Could not prepare this photo.'));
+                    resolve({ kind: 'photo', src: URL.createObjectURL(blob), file: blob, width: w, height: h });
+                }, 'image/jpeg', 0.86);
             };
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
+            img.onerror = function () { URL.revokeObjectURL(sourceUrl); reject(new Error('This image could not be opened.')); };
+            img.src = sourceUrl;
         });
     }
 
     function handleFile(f) {
+        var problem = validateSelectedFile(f);
+        if (problem) { draft.formatError = problem; render(); return; }
+        draft.formatError = '';
         fileToDataUrl(f).then(function (data) {
             draft.kind = data.kind;
             draft.src = data.src;
-            draft.uploaded = null;
-            draft.uploadedSrc = null;
-            if (data.kind === 'video') {
-                if (draft.mode === 'photo') draft.mode = 'vibe';
-            } else {
-                draft.mode = 'photo';
-            }
+            draft.sourceFile = data.file || null;
+            draft.uploaded = null; draft.uploadedSrc = null;
+            draft.posterUploaded = null; draft.posterSrc = null;
+            if (data.kind === 'video') { if (draft.mode === 'photo') draft.mode = 'vibe'; }
+            else draft.mode = 'photo';
             draft.destinations = suggested(data.kind);
             if (!draft.classTag) draft.classTag = defaultClassTag();
-            stopCam();
-            step = 'compose';
+            stopCam(); step = 'compose'; loadEvents(); render();
+        }).catch(function (error) {
+            draft.formatError = error && error.message || 'Could not open this file.';
             render();
-        }).catch(function () {});
+        });
     }
 
     function showProgress(onCancel) {
-        if (window.HshsLoading && typeof window.HshsLoading.show === 'function') {
-            return window.HshsLoading.show({
-                size: 'md',
-                message: 'Preparing',
-                percent: 0,
-                cancelable: true,
-                onCancel: onCancel
-            });
-        }
         var el = document.createElement('div');
         el.className = 'hshs-studio-progress';
-        document.body.appendChild(el);
-        el.set = function () {};
-        el.done = function () { try { el.remove(); } catch (e) {} };
-        el.fail = function () { try { el.remove(); } catch (e) {} };
-        el.lockCancel = function () {};
-        el.hide = el.done;
-        return el;
+        el.innerHTML = '<div class="hshs-studio-progress-card" role="status" aria-live="polite"><strong>Preparing your post</strong><div class="hshs-up-track"><i></i></div><b class="hshs-up-percent">0%</b><span class="hshs-up-stage">Checking file</span><button type="button" class="hshs-up-cancel">Cancel upload</button></div>';
+        (root || document.body).appendChild(el);
+        var bar = el.querySelector('.hshs-up-track i'), pct = el.querySelector('.hshs-up-percent'), stage = el.querySelector('.hshs-up-stage'), cancel = el.querySelector('.hshs-up-cancel');
+        if (cancel) cancel.onclick = function () { if (onCancel) onCancel(); };
+        function remove() { if (el.parentNode) el.parentNode.removeChild(el); }
+        return {
+            set: function (value, label) {
+                var n = Math.max(0, Math.min(100, Number(value) || 0));
+                if (bar) bar.style.width = n + '%';
+                if (pct) pct.textContent = Math.round(n) + '%';
+                if (stage) stage.textContent = label || 'Uploading';
+            },
+            done: remove, hide: remove,
+            fail: function (message) { remove(); if (draft) draft.uploadError = message || 'Upload failed'; },
+            lockCancel: function () { if (cancel) { cancel.disabled = true; cancel.textContent = 'Saving…'; } }
+        };
     }
 
     function uploadLabel(info) {
@@ -315,123 +330,304 @@
         return m;
     }
 
+    var CATEGORIES = [
+        { id: 'events', label: 'Events' }, { id: 'sports', label: 'Sports' },
+        { id: 'academics', label: 'Academics' }, { id: 'clubs', label: 'Clubs' },
+        { id: 'arts', label: 'Arts' }, { id: 'music', label: 'Music' },
+        { id: 'graduation', label: 'Graduation' }, { id: 'campus', label: 'Campus Life' },
+        { id: 'houses', label: 'Houses' }
+    ];
+    var FILTERS = ['none', 'vivid', 'mono', 'warm', 'cool'];
+    function studioUid() {
+        return (window.auth && window.auth.currentUser && !window.auth.currentUser.isAnonymous && window.auth.currentUser.uid) ||
+            (window.hshsAuthUser && window.hshsAuthUser.uid) || '';
+    }
+    function draftStorageKey() { var id = studioUid(); return id ? 'hshs_studio_draft_' + id : ''; }
+    function hasDraftText() { return !!(draft && (String(draft.caption || '').trim() || String(draft.altText || '').trim() || draft.eventId || draft.userChanged)); }
+    function draftSnapshot() {
+        return { caption: String(draft.caption || '').slice(0,500), category: draft.category || 'events',
+            classTag: draft.classTag || defaultClassTag(), eventId: draft.eventId || '',
+            altText: String(draft.altText || '').slice(0,150), destinations: (draft.destinations || []).slice(),
+            filter: draft.filter || 'none', soundId: draft.soundId || 'none' };
+    }
+    function saveDraftNow() {
+        var key = draftStorageKey();
+        if (!key || !draft) return false;
+        try {
+            var value = draftSnapshot();
+            if (!value.caption && !value.altText && !value.eventId && !draft.userChanged) { localStorage.removeItem(key); return true; }
+            localStorage.setItem(key, JSON.stringify(value));
+            return true;
+        } catch (e) { console.warn('[studio] draft save failed', e); return false; }
+    }
+    function queueDraftSave() {
+        if (!draft) return;
+        draft.userChanged = true;
+        if (draft.saveTimer) clearTimeout(draft.saveTimer);
+        draft.saveTimer = setTimeout(saveDraftNow, 350);
+    }
+    function readSavedDraft() {
+        var key = draftStorageKey();
+        if (!key) return null;
+        try { var value = JSON.parse(localStorage.getItem(key) || 'null'); return value && typeof value === 'object' ? value : null; }
+        catch (e) { return null; }
+    }
+    function clearSavedDraft() { var key = draftStorageKey(); if (key) try { localStorage.removeItem(key); } catch (e) {} }
+    function restoreSavedDraft() {
+        if (!draft || !draft.savedDraft) return;
+        var v = draft.savedDraft;
+        draft.caption = String(v.caption || '').slice(0,500); draft.category = String(v.category || 'events');
+        draft.classTag = String(v.classTag || defaultClassTag()); draft.eventId = String(v.eventId || '');
+        draft.altText = String(v.altText || '').slice(0,150);
+        draft.destinations = Array.isArray(v.destinations) && v.destinations.length ? v.destinations.slice() : draft.destinations;
+        draft.filter = String(v.filter || 'none'); draft.soundId = String(v.soundId || 'none');
+        draft.userChanged = true; draft.resumeAvailable = false; queueDraftSave();
+    }
+    function loadEvents() {
+        if (!window.db || typeof window.db.getUpcomingEvents !== 'function') return;
+        window.db.getUpcomingEvents(30).then(function (rows) {
+            if (!draft) return;
+            draft.events = Array.isArray(rows) ? rows : [];
+            if (step === 'compose') render();
+        }).catch(function () {});
+    }
+    function captureVideoCover(src, seconds, signal) {
+        return new Promise(function (resolve, reject) {
+            var video = document.createElement('video'), done = false;
+            function finish(error, value) {
+                if (done) return; done = true;
+                video.pause(); video.removeAttribute('src'); video.load();
+                if (error) reject(error); else resolve(value);
+            }
+            if (signal && signal.aborted) return reject(Object.assign(new Error('Upload cancelled'), { name: 'AbortError' }));
+            video.muted = true; video.playsInline = true; video.preload = 'auto';
+            video.onloadedmetadata = function () {
+                var duration = Number(video.duration) || 0;
+                var time = Math.max(0, Math.min(Number(seconds) || 0, Math.max(0, duration - 0.15)));
+                try { video.currentTime = time; } catch (e) { finish(e); }
+            };
+            video.onseeked = function () {
+                try {
+                    var width = video.videoWidth || 640, height = video.videoHeight || 360;
+                    var scale = Math.min(1, 1280 / Math.max(width, height));
+                    var canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(width * scale)); canvas.height = Math.max(1, Math.round(height * scale));
+                    var ctx = canvas.getContext('2d', { alpha: false });
+                    if (!ctx) return finish(new Error('Could not create the video cover.'));
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    canvas.toBlob(function (blob) {
+                        if (!blob) return finish(new Error('Could not encode the video cover.'));
+                        finish(null, { file: new File([blob], 'cover.jpg', { type: 'image/jpeg' }), width: width, height: height, duration: Number(video.duration) || 0 });
+                    }, 'image/jpeg', 0.84);
+                } catch (e) { finish(e); }
+            };
+            video.onerror = function () { finish(new Error('Could not read this video to create a cover frame.')); };
+            video.src = src; video.load();
+        });
+    }
+    function titleFromCaption(value) {
+        var caption = String(value || '').trim();
+        if (!caption) return 'Campus moment';
+        var first = caption.split(/\r?\n/)[0].trim();
+        return (first || caption.slice(0,60)).slice(0,100) || 'Campus moment';
+    }
+    function authorName() {
+        try { var u = window.HshsStore && window.HshsStore.currentUser && window.HshsStore.currentUser(); if (u && (u.name || u.fullName)) return u.name || u.fullName; } catch (e) {}
+        return 'Campus student';
+    }
+    function renderCompose() {
+        var boards = DESTINATIONS.filter(function (d) { return d.kinds.indexOf(draft.kind) !== -1; });
+        var selected = (draft.destinations || []).filter(function (id) { return boards.some(function (d) { return d.id === id; }); });
+        var categories = CATEGORIES.map(function (c) { return '<button type="button" class="hshs-chip' + (draft.category === c.id ? ' is-on' : '') + '" data-category="' + esc(c.id) + '">' + esc(c.label) + '</button>'; }).join('');
+        var boardChips = boards.map(function (b) { return '<button type="button" class="hshs-chip' + (selected.indexOf(b.id) !== -1 ? ' is-on' : '') + '" data-board="' + esc(b.id) + '">' + esc(b.label) + '</button>'; }).join('');
+        var events = '<option value="">No event</option>' + (draft.events || []).map(function (event) {
+            var date = event.date ? new Date(event.date + 'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}) : '';
+            return '<option value="' + esc(event.id || '') + '"' + (String(draft.eventId || '') === String(event.id || '') ? ' selected' : '') + '>' + esc(event.title || 'School event') + (date ? ' · ' + esc(date) : '') + '</option>';
+        }).join('');
+        var media = draft.kind === 'video'
+            ? '<video id="hshsComposeVideo" src="' + esc(draft.src || '') + '" muted playsinline controls preload="metadata"></video>'
+            : '<img src="' + esc(draft.src || '') + '" alt="' + esc(draft.altText || '') + '">';
+        var html = '<div class="hshs-create">' +
+            '<header class="hshs-create-head"><button type="button" data-act="back" aria-label="Back">‹</button><strong>New post</strong><button type="button" data-act="preview">Preview</button></header>' +
+            '<div class="hshs-create-preview">' + media + '</div>' +
+            (draft.kind === 'video' ? '<div class="hshs-cover-control"><label for="hshsCoverTime">Video cover frame</label><input id="hshsCoverTime" type="range" min="0" max="' + esc(String(draft.videoDuration || 0)) + '" step="0.1" value="' + esc(String(draft.coverTime || 0)) + '"><small>Slide to choose the cover image.</small></div>' : '') +
+            '<div class="hshs-create-form">' +
+            '<label class="hshs-field"><span>Caption</span><textarea id="hshsCaption" maxlength="500" rows="4" placeholder="What is happening at school?">' + esc(draft.caption || '') + '</textarea><em id="hshsCaptionCount">' + String((draft.caption || '').length) + '/500</em></label>' +
+            '<div class="hshs-field hshs-field-plain"><span>Category</span><div class="hshs-sheet-chips">' + categories + '</div></div>' +
+            '<label class="hshs-field"><span>Class tag</span><select id="hshsClassTag">' + CLASS_TAGS.map(function (v) { return '<option value="' + esc(v) + '"' + (draft.classTag === v ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select></label>' +
+            '<label class="hshs-field"><span>Tag an event</span><select id="hshsEvent">' + events + '</select></label>' +
+            '<label class="hshs-field"><span>Photo description (for accessibility)</span><input id="hshsAltText" type="text" maxlength="150" value="' + esc(draft.altText || '') + '" placeholder="Describe the image briefly"></label>' +
+            '<button class="hshs-row" type="button" data-act="boards"><span>Board</span><strong>' + selected.length + ' selected <i class="fas fa-chevron-down"></i></strong></button>' +
+            (draft.showBoards ? '<div class="hshs-sheet-chips">' + boardChips + '</div>' : '') +
+            '<button class="hshs-row" type="button" data-act="sound"><span>Sound</span><strong>' + esc(soundLabel(draft.soundId || 'none')) + ' <i class="fas fa-chevron-down"></i></strong></button>' +
+            (draft.showSound ? '<label class="hshs-field"><span>Sound</span><select id="hshsSound">' + SOUNDS.map(function (v) { return '<option value="' + esc(v.id) + '"' + (draft.soundId === v.id ? ' selected' : '') + '>' + esc(v.label) + '</option>'; }).join('') + '</select></label>' : '') +
+            '<button class="hshs-row" type="button" data-act="filter"><span>Filter</span><strong>' + esc(draft.filter || 'none') + ' <i class="fas fa-chevron-down"></i></strong></button>' +
+            (draft.showFilter ? '<label class="hshs-field"><span>Filter</span><select id="hshsFilter">' + FILTERS.map(function (v) { return '<option value="' + esc(v) + '"' + (draft.filter === v ? ' selected' : '') + '>' + esc(v === 'none' ? 'Original' : v) + '</option>'; }).join('') + '</select></label>' : '') +
+            (draft.uploadError ? '<div class="hshs-inline-error" role="alert">' + esc(draft.uploadError) + '<button type="button" data-act="retry">Retry</button></div>' : '') +
+            '<p class="hshs-safety-line">Only post people who are happy to be shown. No private info.</p></div>' +
+            '<div class="hshs-create-bar"><button type="button" class="hshs-create-draft" data-act="save-draft" aria-label="Save draft"><i class="fas fa-folder"></i></button><button type="button" class="hshs-create-go" data-act="create"' + (!draft.src || !selected.length ? ' disabled' : '') + '>Create</button></div>' +
+            (draft.confirmClose ? '<div class="hshs-close-confirm"><div><strong>Save your changes?</strong><p>Your caption and settings can be kept as a draft.</p><button type="button" data-act="keep-editing">Keep editing</button><button type="button" data-act="close-without-save">Close without saving</button><button type="button" data-act="save-and-close">Save draft & close</button></div></div>' : '') +
+            '</div>';
+        return html;
+    }
+    function renderPreviewStep() {
+        return '<div class="hshs-create"><header class="hshs-create-head"><button type="button" data-act="back-compose">‹</button><strong>Preview</strong><button type="button" data-act="back-compose">Edit</button></header><div class="hshs-preview-card-wrap" id="hshsStudioPreview"><p>Loading preview…</p></div><div class="hshs-create-bar"><button type="button" class="hshs-create-go" data-act="back-compose">Back to edit</button></div></div>';
+    }
+    function mountPreviewCard() {
+        var box = document.getElementById('hshsStudioPreview');
+        if (!box || !draft) return;
+        function paint() {
+            if (!window.HshsGallery || typeof window.HshsGallery.renderPreview !== 'function') { box.textContent = 'Feed preview is not available yet.'; return; }
+            var item = { id: 'studio-preview', type: draft.kind === 'video' ? 'video' : 'photo',
+                title: titleFromCaption(draft.caption), description: draft.caption || '', alt_text: draft.altText || '',
+                category: draft.category || 'events', classTag: draft.classTag || defaultClassTag(),
+                author: authorName(), author_id: studioUid(),
+                imageUrl: draft.kind === 'video' && draft.posterPreviewUrl ? draft.posterPreviewUrl : draft.src,
+                image_url: draft.kind === 'video' && draft.posterPreviewUrl ? draft.posterPreviewUrl : draft.src,
+                thumbnailUrl: draft.kind === 'video' && draft.posterPreviewUrl ? draft.posterPreviewUrl : draft.src,
+                videoUrl: draft.kind === 'video' ? draft.src : '', video_url: draft.kind === 'video' ? draft.src : '' };
+            box.replaceChildren(window.HshsGallery.renderPreview(item));
+        }
+        if (window.HshsGallery && window.HshsGallery.renderPreview) return paint();
+        var script = document.createElement('script');
+        script.src = '/js/pages/gallery.js?v=261129preview1';
+        script.onload = paint;
+        script.onerror = function () { box.textContent = 'Feed preview is not available yet.'; };
+        document.head.appendChild(script);
+    }
+    function bindCompose() {
+        root.querySelectorAll('[data-act]').forEach(function (button) {
+            button.onclick = function (event) {
+                event.preventDefault();
+                var action = button.getAttribute('data-act');
+                if (action === 'back') { step = 'camera'; startCam().then(function () { render(); }); return; }
+                if (action === 'preview') { step = 'preview'; render(); return; }
+                if (action === 'back-compose') { step = 'compose'; render(); return; }
+                if (action === 'boards') { draft.showBoards = !draft.showBoards; render(); return; }
+                if (action === 'sound') { draft.showSound = !draft.showSound; render(); return; }
+                if (action === 'filter') { draft.showFilter = !draft.showFilter; render(); return; }
+                if (action === 'create') { publish(); return; }
+                if (action === 'retry') { draft.uploadError = ''; publish(); return; }
+                if (action === 'save-draft') { saveDraftNow(); draft.allowClose = true; close(); return; }
+                if (action === 'keep-editing') { draft.confirmClose = false; render(); return; }
+                if (action === 'close-without-save') { clearSavedDraft(); draft.allowClose = true; close(); return; }
+                if (action === 'save-and-close') { saveDraftNow(); draft.allowClose = true; close(); return; }
+            };
+        });
+        root.querySelectorAll('[data-category]').forEach(function (button) {
+            button.onclick = function () { draft.category = button.getAttribute('data-category'); queueDraftSave(); render(); };
+        });
+        root.querySelectorAll('[data-board]').forEach(function (button) {
+            button.onclick = function () {
+                var id = button.getAttribute('data-board'), list = draft.destinations || [];
+                draft.destinations = list.indexOf(id) === -1 ? list.concat([id]) : list.filter(function (v) { return v !== id; });
+                queueDraftSave(); render();
+            };
+        });
+        var caption = document.getElementById('hshsCaption');
+        if (caption) caption.oninput = function () { draft.caption = caption.value.slice(0,500); var count = document.getElementById('hshsCaptionCount'); if (count) count.textContent = draft.caption.length + '/500'; queueDraftSave(); };
+        var classTag = document.getElementById('hshsClassTag');
+        if (classTag) classTag.onchange = function () { draft.classTag = classTag.value; queueDraftSave(); };
+        var event = document.getElementById('hshsEvent');
+        if (event) event.onchange = function () { draft.eventId = event.value; queueDraftSave(); };
+        var alt = document.getElementById('hshsAltText');
+        if (alt) alt.oninput = function () { draft.altText = alt.value.slice(0,150); queueDraftSave(); };
+        var sound = document.getElementById('hshsSound');
+        if (sound) sound.onchange = function () { draft.soundId = sound.value; queueDraftSave(); render(); };
+        var filter = document.getElementById('hshsFilter');
+        if (filter) filter.onchange = function () { draft.filter = filter.value; queueDraftSave(); render(); };
+        var video = document.getElementById('hshsComposeVideo'), cover = document.getElementById('hshsCoverTime');
+        if (video) video.onloadedmetadata = function () {
+            draft.videoDuration = Number(video.duration) || 0; draft.videoWidth = video.videoWidth || 0; draft.videoHeight = video.videoHeight || 0;
+            if (!draft.coverTime) draft.coverTime = Math.min(1, draft.videoDuration / 2);
+            if (cover) { cover.max = String(Math.max(0,draft.videoDuration)); cover.value = String(draft.coverTime); }
+        };
+        if (cover) cover.oninput = function () {
+            draft.coverTime = Number(cover.value) || 0; draft.posterUploaded = null; draft.posterSrc = null; draft.posterPreviewUrl = '';
+            if (video) video.currentTime = draft.coverTime;
+        };
+        if (step === 'preview') mountPreviewCard();
+    }
     async function publish() {
-        if (!draft.src || !draft.destinations.length) return;
-        var title = (draft.title || draft.caption || '').trim();
-        var desc = (draft.description || draft.caption || '').trim();
+        if (!draft || !draft.src || !draft.destinations.length) return;
+        var caption = String(draft.caption || '').trim().slice(0,500);
         var ac = new AbortController();
         window.__hshsAbortUpload = function () { try { ac.abort(); } catch (e) {} };
         var progress = showProgress(function () { ac.abort(); });
-        var mediaUrl = '';
-        var mediaKey = '';
-        var mediaProvider = '';
         try {
-            if (!window.HshsStorage || typeof window.HshsStorage.uploadFromUrl !== 'function') {
-                throw new Error('Upload storage is not ready');
-            }
+            if (!window.HshsStorage || typeof window.HshsStorage.uploadFromUrl !== 'function') throw new Error('Upload storage is not ready');
             var up = (draft.uploaded && draft.uploadedSrc === draft.src) ? draft.uploaded : null;
             if (!up || !up.url) {
-                up = await window.HshsStorage.uploadFromUrl(draft.src, {
-                    kind: draft.kind,
-                    signal: ac.signal,
-                    onProgress: function (info) {
-                        progress.set(info && info.percent, uploadLabel(info));
+                up = await window.HshsStorage.uploadFromUrl(draft.src, { kind: draft.kind, signal: ac.signal,
+                    onProgress: function (info) { progress.set(info && info.percent, uploadLabel(info)); } });
+                if (!up || !up.url || !/^https?:\/\//i.test(up.url)) throw new Error('No public URL returned from storage');
+                draft.uploaded = up; draft.uploadedSrc = draft.src;
+            }
+            if (ac.signal.aborted) throw Object.assign(new Error('Upload cancelled'), { name: 'AbortError' });
+            var mediaUrl = up.url, posterUrl = '', posterKey = '', duration = '';
+            if (draft.kind === 'video') {
+                var poster = (draft.posterUploaded && draft.posterSrc === draft.src + ':' + String(draft.coverTime || 0)) ? draft.posterUploaded : null;
+                if (!poster) {
+                    var frame = await captureVideoCover(draft.src, draft.coverTime || 0, ac.signal);
+                    draft.videoDuration = frame.duration || draft.videoDuration || 0;
+                    draft.videoWidth = frame.width || up.width || 0; draft.videoHeight = frame.height || up.height || 0;
+                    poster = await window.HshsStorage.uploadPoster(frame.file, { signal: ac.signal,
+                        onProgress: function (info) { progress.set(80 + Math.round((info && info.percent || 0) * .16), 'Uploading cover frame'); } });
+                    draft.posterUploaded = poster; draft.posterSrc = draft.src + ':' + String(draft.coverTime || 0);
+                }
+                posterUrl = poster.url; posterKey = poster.key; draft.posterPreviewUrl = posterUrl;
+                duration = String(Math.round((Number(draft.videoDuration) || 0) * 10) / 10);
+            }
+            if (ac.signal.aborted) throw Object.assign(new Error('Upload cancelled'), { name: 'AbortError' });
+            var coverUrl = draft.kind === 'video' ? posterUrl : mediaUrl;
+            var payload = {
+                type: draft.kind === 'video' ? 'video' : 'photo', title: titleFromCaption(caption), description: caption,
+                category: draft.category || 'events', classTag: draft.classTag || defaultClassTag(),
+                image: coverUrl, imageUrl: coverUrl, thumbnailUrl: coverUrl,
+                videoUrl: draft.kind === 'video' ? mediaUrl : '', mediaKey: up.key || '', mediaProvider: up.provider || 'cloudflare-r2',
+                processedKey: draft.kind === 'photo' ? (up.processedKey || '') : '',
+                width: draft.kind === 'video' ? (draft.videoWidth || up.width || null) : (up.width || null),
+                height: draft.kind === 'video' ? (draft.videoHeight || up.height || null) : (up.height || null),
+                posterKey: posterKey, duration: duration, altText: draft.altText || '', eventId: draft.eventId || '',
+                destinations: draft.destinations.slice(), soundId: draft.soundId === 'none' ? undefined : draft.soundId,
+                filter: draft.filter || 'none'
+            };
+            progress.set(97, 'Saving post'); progress.lockCancel();
+            draft.savedDestinations = draft.savedDestinations || [];
+            var recordError = '';
+            try {
+                if (window.db) {
+                    var dests = draft.destinations;
+                    var feedBoards = dests.filter(function (d) { return ['gallery','spotlight','memories','trending'].indexOf(d) !== -1; });
+                    if (feedBoards.length && draft.savedDestinations.indexOf('posts') === -1 && typeof window.db.createPost === 'function') {
+                        if (await window.db.createPost(Object.assign({}, payload, { destinations: feedBoards }))) draft.savedDestinations.push('posts');
                     }
-                });
-                if (!up || !up.url || !/^https?:\/\//i.test(up.url)) throw new Error('No public URL');
-            }
-            if (ac.signal.aborted) {
-                try { progress.hide(); } catch (err) {}
-                window.__hshsAbortUpload = null;
-                return;
-            }
-            draft.uploaded = up;
-            draft.uploadedSrc = draft.src;
-            mediaUrl = up.url;
-            mediaKey = up.key || '';
-            mediaProvider = up.provider || 'cloudflare-r2';
-        } catch (e) {
-            window.__hshsAbortUpload = null;
-            if (e && e.name === 'AbortError') {
-                try { progress.hide(); } catch (err) {}
-                return;
-            }
-            console.warn('[studio] upload failed', e);
-            var uploadError = e && e.message ? e.message : 'Upload failed';
-            draft.uploadError = uploadError;
-            progress.fail(uploadError, function () { publish(); });
-            render();
-            return;
-        }
-
-        var payload = {
-            type: draft.kind === 'video' ? 'video' : 'photo',
-            title: title,
-            description: desc,
-            link: draft.link || '',
-            category: 'events',
-            classTag: draft.classTag || defaultClassTag(),
-            image: mediaUrl,
-            imageUrl: mediaUrl,
-            thumbnailUrl: mediaUrl,
-            videoUrl: draft.kind === 'video' ? mediaUrl : '',
-            mediaKey: mediaKey,
-            mediaProvider: mediaProvider,
-            destinations: draft.destinations.slice(),
-
-            soundId: draft.soundId === 'none' ? undefined : draft.soundId
-        };
-
-        var saved = false;
-        progress.set(97, 'Saving');
-        if (typeof progress.lockCancel === 'function') progress.lockCancel();
-        try {
-            if (window.db) {
-                var dests = draft.destinations;
-                var feedBoards = dests.filter(function (d) {
-                    return d === 'gallery' || d === 'spotlight' || d === 'memories' || d === 'trending';
-                });
-                if (feedBoards.length && typeof window.db.createPost === 'function') {
-                    saved = !!(await window.db.createPost(Object.assign({}, payload, { destinations: feedBoards }))) || saved;
+                    if (dests.indexOf('photos') !== -1 && draft.kind === 'photo' && draft.savedDestinations.indexOf('photos') === -1 && typeof window.db.createPhoto === 'function') {
+                        if (await window.db.createPhoto(payload)) draft.savedDestinations.push('photos');
+                    }
+                    if ((dests.indexOf('vibe') !== -1 || dests.indexOf('buzz') !== -1) && draft.kind === 'video' && draft.savedDestinations.indexOf('videos') === -1 && typeof window.db.createVideo === 'function') {
+                        if (await window.db.createVideo(payload)) draft.savedDestinations.push('videos');
+                    }
                 }
-                if (dests.indexOf('photos') !== -1 && draft.kind === 'photo' && typeof window.db.createPhoto === 'function') {
-                    saved = !!(await window.db.createPhoto(payload)) || saved;
-                }
-                if ((dests.indexOf('vibe') !== -1 || dests.indexOf('buzz') !== -1) && draft.kind === 'video' && typeof window.db.createVideo === 'function') {
-                    saved = !!(await window.db.createVideo(payload)) || saved;
-                }
+            } catch (error) { recordError = error && error.message || 'Database error'; }
+            var expected = [];
+            if (draft.destinations.some(function (d) { return ['gallery','spotlight','memories','trending'].indexOf(d) !== -1; })) expected.push('posts');
+            if (draft.kind === 'photo' && draft.destinations.indexOf('photos') !== -1) expected.push('photos');
+            if (draft.kind === 'video' && (draft.destinations.indexOf('vibe') !== -1 || draft.destinations.indexOf('buzz') !== -1)) expected.push('videos');
+            if (recordError || !expected.every(function (name) { return draft.savedDestinations.indexOf(name) !== -1; })) {
+                draft.uploadError = 'Could not save every destination: ' + (recordError || 'Please retry.');
+                progress.hide(); window.__hshsAbortUpload = null; render(); return;
             }
-        } catch (e) {
-            console.warn('[studio] record failed', e);
-            var recordError = e && e.message ? e.message : 'Database error';
-        }
-        if (recordError) {
-            var message = saved ? ('Published to at least one destination, but another save failed: ' + recordError) : ('Save failed: ' + recordError);
-            draft.uploadError = message;
-            progress.fail(message, saved ? undefined : function () { publish(); });
-            render();
-            return;
-        }
-        if (!saved) {
-            draft.uploadError = 'The file reached R2, but no destination record was saved.';
-            progress.fail(draft.uploadError, function () { publish(); });
-            render();
-            return;
-        }
-        draft.uploadError = '';
-        draft.uploaded = null;
-        draft.uploadedSrc = null;
-        progress.done('Done');
-        window.__hshsAbortUpload = null;
-        progress.hide();
-        close();
-        var first = draft.destinations[0];
-        var page = pageMap()[first] || 'gallery.html';
-        if (typeof window.__hshsNavigate === 'function') {
-            window.__hshsNavigate(page);
-        } else {
-            var base = location.pathname.indexOf('/index/') !== -1 ? '' : 'index/';
-            location.href = base + page;
+            draft.uploadError = ''; clearSavedDraft(); progress.set(100, 'Published'); progress.done();
+            window.__hshsAbortUpload = null; draft.allowClose = true;
+            var first = draft.destinations[0], page = pageMap()[first] || 'gallery.html';
+            close();
+            if (typeof window.__hshsNavigate === 'function') window.__hshsNavigate(page);
+            else { var base = location.pathname.indexOf('/index/') !== -1 ? '' : 'index/'; location.href = base + page; }
+        } catch (error) {
+            window.__hshsAbortUpload = null; progress.hide();
+            draft.uploadError = error && error.name === 'AbortError' ? 'Upload cancelled. Your caption and settings are still here.' : (error && error.message || 'Upload failed. Check your connection and retry.');
+            queueDraftSave(); render();
         }
     }
 
@@ -440,21 +636,14 @@
         var preferVideo = opts.prefer === 'video' || opts.kind === 'video';
         var mode = opts.mode || (preferVideo ? 'vibe' : 'photo');
         draft = {
-            mode: mode,
-            kind: preferVideo ? 'video' : 'photo',
-            src: '',
-
+            mode: mode, kind: preferVideo ? 'video' : 'photo', src: '',
             soundId: 'none',
             destinations: (opts.destinations && opts.destinations.length) ? opts.destinations.slice() : suggested(preferVideo ? 'video' : 'photo'),
-            title: '',
-            description: '',
-            caption: '',
-            link: '',
-            classTag: defaultClassTag(),
-            duration: 15,
-            speed: 1,
-            timer: 0
+            caption: '', category: 'events', classTag: defaultClassTag(), eventId: '', altText: '',
+            filter: 'none', events: [], duration: 15, speed: 1, timer: 0, lockDestinations: !!opts.lockDestinations
         };
+        draft.savedDraft = readSavedDraft();
+        draft.resumeAvailable = !!draft.savedDraft;
         step = 'camera';
         flashOn = false;
         stopCam();
@@ -465,13 +654,23 @@
     }
 
     function close() {
+        if (draft && !draft.allowClose && hasDraftText()) {
+            draft.confirmClose = true; render(); return false;
+        }
+        if (draft && draft.saveTimer) clearTimeout(draft.saveTimer);
         stopCam();
         if (audio) { try { audio.pause(); } catch (e) {} }
         if (root) root.hidden = true;
         document.body.classList.remove('studio-open');
-        step = 'camera';
-        draft = null;
+        step = 'camera'; draft = null; return true;
     }
+    window.__hshsBeforeCloseUpload = function () {
+        if (!draft || draft.allowClose || !hasDraftText()) return true;
+        draft.confirmClose = true; render(); return false;
+    };
+    window.addEventListener('beforeunload', function (event) {
+        if (draft && !draft.allowClose && hasDraftText()) { event.preventDefault(); event.returnValue = ''; }
+    });
 
     function setMode(mode) {
         draft.mode = mode;
@@ -568,19 +767,23 @@
 
     function render(msg) {
         if (!root || !draft) return;
-        var el = root;
-        if (step === 'camera') el.innerHTML = renderCamera(msg || '');
-        else el.innerHTML = renderCamera(msg || '');
+        if (step === 'camera') root.innerHTML = renderCamera(msg || '');
+        else if (step === 'compose') root.innerHTML = renderCompose();
+        else if (step === 'preview') root.innerHTML = renderPreviewStep();
+        else root.innerHTML = renderCamera(msg || '');
         bind();
     }
 
     function bind() {
         if (!root) return;
+        if (step === 'compose' || step === 'preview') { bindCompose(); return; }
         root.querySelectorAll('[data-act]').forEach(function (b) {
             b.onclick = function (e) {
                 e.preventDefault();
                 var act = b.getAttribute('data-act');
                 if (act === 'close') { close(); return; }
+                if (act === 'resume-draft') { restoreSavedDraft(); render(); return; }
+                if (act === 'dismiss-draft') { clearSavedDraft(); draft.resumeAvailable = false; draft.savedDraft = null; render(); return; }
                 if (act === 'pick-gallery') {
                     var picker = document.getElementById('hshsUploadFile');
                     if (picker) picker.click();
