@@ -490,7 +490,7 @@
             ? '<video id="hshsComposeVideo" src="' + esc(draft.src || '') + '" muted playsinline controls preload="metadata"></video>'
             : '<img src="' + esc(draft.src || '') + '" alt="' + esc(draft.altText || '') + '">';
         var html = '<div class="hshs-create">' +
-            '<header class="hshs-create-head"><button type="button" data-act="back" aria-label="Back">‹</button><strong>New post</strong><button type="button" data-act="preview">Preview</button></header>' +
+            '<header class="hshs-create-head"><button type="button" data-act="back" aria-label="Back">‹</button><strong>New post</strong><button type="button" data-act="preview">Preview</button><button type="button" data-act="close" aria-label="Close">×</button></header>' +
             '<div class="hshs-create-preview">' + media + '</div>' +
             (draft.kind === 'video' ? '<div class="hshs-cover-control"><label for="hshsCoverTime">Video cover frame</label><input id="hshsCoverTime" type="range" min="0" max="' + esc(String(draft.videoDuration || 0)) + '" step="0.1" value="' + esc(String(draft.coverTime || 0)) + '"><small>Slide to choose the cover image.</small></div>' : '') +
             '<div class="hshs-create-form">' +
@@ -557,6 +557,7 @@
             button.onclick = function (event) {
                 event.preventDefault();
                 var action = button.getAttribute('data-act');
+                if (action === 'close') { close(); return; }
                 if (action === 'back') { step = 'camera'; startCam().then(function () { render(); }); return; }
                 if (action === 'preview') { step = 'preview'; render(); return; }
                 if (action === 'back-compose') { step = 'compose'; render(); return; }
