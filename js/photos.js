@@ -8,6 +8,16 @@
     return p.image || p.imageUrl || p.thumbnailUrl || '';
   }
 
+  function likedSet() {
+    try { return new Set(JSON.parse(localStorage.getItem('hshs-liked-photos') || '[]')); } catch (_) { return new Set(); }
+  }
+  function saveLiked(set) {
+    try { localStorage.setItem('hshs-liked-photos', JSON.stringify([...set])); } catch (_) {}
+  }
+  function fmt(n) {
+    return window.HshsMediaCards && window.HshsMediaCards.formatNumber ? window.HshsMediaCards.formatNumber(n) : String(n || 0);
+  }
+
   class PhotosPage {
     constructor() {
       this.currentFilter = 'all';
@@ -176,22 +186,22 @@
       var dateValue = photo.createdAt || photo.created_at;
       var dateLabel = dateValue ? (window.HshsMediaCards && window.HshsMediaCards.timeAgo
         ? window.HshsMediaCards.timeAgo(dateValue) : '') : '';
-      var details = [author, dateLabel,
-        photo.likes == null ? '' : String(Number(photo.likes) || 0) + ' likes',
-        photo.views == null ? '' : String(Number(photo.views) || 0) + ' views'
-      ].filter(Boolean).join(' · ');
       var shortCaption = String(photo.description || photo.caption || '').trim();
       if (shortCaption.length > 90) shortCaption = shortCaption.slice(0, 87).trim() + '…';
-      cap.innerHTML = '<span class="photo-type">Photo</span>' + (title ? '<strong></strong>' : '') + (shortCaption ? '<span class="photo-short-caption"></span>' : '') + (details ? '<span class="photo-details"></span>' : '');
+      var stats = '<div class="media-stats">' +
+        '<span><svg><use href="#i-heart"/></svg> ' + fmt(photo.likes) + '</span>' +
+        '<span><svg><use href="#i-eye"/></svg> ' + fmt(photo.views) + '</span>' +
+        '<span><svg><use href="#i-message"/></svg> ' + fmt(photo.comments) + '</span></div>';
+      cap.innerHTML = '<span class="photo-type">Photo</span>' + (title ? '<strong></strong>' : '') + (shortCaption ? '<span class="photo-short-caption"></span>' : '') + stats;
       if (title) cap.querySelector('strong').textContent = title;
       if (shortCaption) cap.querySelector('.photo-short-caption').textContent = shortCaption;
-      if (details) cap.querySelector('.photo-details').textContent = details;
       card.appendChild(img);
       var like = document.createElement('button');
       like.type = 'button'; like.className = 'like-btn'; like.setAttribute('aria-label', 'Like photo');
-      like.innerHTML = '<span aria-hidden="true">♥</span>';
-      var likeKey = 'hshs-liked-photo-' + String(photo.id || '');
-      try { if (sessionStorage.getItem(likeKey) === '1') like.classList.add('liked'); } catch (_) {}
+      var liked = likedSet();
+      var isLiked = liked.has(String(photo.id || ''));
+      like.innerHTML = '<svg><use href="' + (isLiked ? '#i-heart-fill' : '#i-heart') + '"/></svg>';
+      if (isLiked) like.classList.add('liked');
       like.addEventListener('click', async function (event) {
         event.stopPropagation();
         if (!photo.id || like.classList.contains('liked')) return;
@@ -204,9 +214,13 @@
           var result = await sb.rpc('increment_photo_likes', { photo_id: photo.id });
           if (result && result.error) throw result.error;
           like.classList.add('liked');
+          like.innerHTML = '<svg><use href="#i-heart-fill"/></svg>';
           photo.likes = (Number(photo.likes) || 0) + 1;
-          if (cap.querySelector('.photo-details')) cap.querySelector('.photo-details').textContent = [author, dateLabel, photo.likes + ' likes', photo.views == null ? '' : Number(photo.views) + ' views'].filter(Boolean).join(' · ');
-          try { sessionStorage.setItem(likeKey, '1'); } catch (_) {}
+          var set = likedSet();
+          set.add(String(photo.id));
+          saveLiked(set);
+          var statsEl = cap.querySelector('.media-stats');
+          if (statsEl) statsEl.innerHTML = '<span><svg><use href="#i-heart"/></svg> ' + fmt(photo.likes) + '</span><span><svg><use href="#i-eye"/></svg> ' + fmt(photo.views) + '</span><span><svg><use href="#i-message"/></svg> ' + fmt(photo.comments) + '</span>';
         } catch (error) {
           console.warn('[HSHS] Could not save photo like:', error && error.message);
           like.setAttribute('aria-label', 'Could not save like. Try again.');
@@ -240,16 +254,34 @@
       var closeBtn = document.getElementById('modalClose');
       if (!modal || modal.dataset.wired === '1') return;
       modal.dataset.wired = '1';
-      if (closeBtn) closeBtn.addEventListener('click', function () { modal.classList.remove('active'); });
-      modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.remove('active'); });
+      var self = this;
+      function close() {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+        if (self._lastFocus) self._lastFocus.focus();
+      }
+      if (closeBtn) closeBtn.addEventListener('click', close);
+      modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+      document.addEventListener('keydown', function (e) {
+        if (!modal.classList.contains('active')) return;
+        if (e.key === 'Escape') close();
+        if (e.key === 'ArrowLeft') self.openModal(self.photos[(self._modalIndex - 1 + self.photos.length) % self.photos.length]);
+        if (e.key === 'ArrowRight') self.openModal(self.photos[(self._modalIndex + 1) % self.photos.length]);
+      });
     }
     openModal(photo) {
       var modal = document.getElementById('photoModal');
       if (!modal) return;
+      this._lastFocus = document.activeElement;
+      this._modalIndex = this.photos.indexOf(photo);
       var modalImage = document.getElementById('modalImage');
       var modalTitle = document.getElementById('modalTitle');
       var modalDescription = document.getElementById('modalDescription');
-      if (modalImage) { modalImage.src = photo.image || ''; modalImage.alt = photo.altText || photo.title || ''; }
+      if (modalImage) {
+        modalImage.src = '';
+        modalImage.src = photo.image || '';
+        modalImage.alt = photo.altText || photo.title || '';
+      }
       var reportButton = document.getElementById('photoReportBtn');
       var viewerUid = window.hshsAuthUser && window.hshsAuthUser.uid;
       if (reportButton) {
@@ -261,6 +293,9 @@
       if (modalTitle) modalTitle.textContent = photo.title || '';
       if (modalDescription) modalDescription.textContent = photo.description || '';
       modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
     }
     destroy() {}
   }
