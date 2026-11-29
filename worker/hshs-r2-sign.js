@@ -526,8 +526,22 @@ async function runIntelligenceReport(env, type, now, triggerType, uid, bucket) {
   const period=reportPeriod(type,now);
   const metrics=await intelligenceMetrics(env,bucket,period);
   const warnings=metrics.warnings||[];
+  let summary=null;
+  let aiUsed=false;
+  if(env.AI && typeof env.AI.run==="function") {
+    try {
+      const output=await env.AI.run(env.AI_MODEL||"@cf/meta/llama-3.1-8b-instruct",{
+        messages:[
+          {role:"system",content:"Write a short factual operational summary for HSHS World administrators using only the aggregate metrics supplied. Never infer missing values, identify students, or make disciplinary recommendations. Explicitly mention unavailable or partial figures."},
+          {role:"user",content:JSON.stringify({report_type:type,period,metrics})}
+        ]
+      });
+      summary=String(output&&(output.response||output.result)||"").slice(0,1800)||null;
+      aiUsed=!!summary;
+    } catch(e) { warnings.push("AI summary unavailable: "+safeError(e)); }
+  }
   const status=warnings.length?"partial":"complete";
-  const payload={report_type:type,period_start:period.start,period_end:period.end,status,metrics,summary:null,ai_used:false,warnings,created_at:new Date().toISOString(),created_by:uid||null};
+  const payload={report_type:type,period_start:period.start,period_end:period.end,status,metrics,summary,ai_used:aiUsed,warnings,created_at:new Date().toISOString(),created_by:uid||null};
   const saved=await intelligenceRequest(env,"hshs_admin_reports",{on_conflict:"report_type,period_start,period_end"},{method:"POST",body:payload,prefer:"resolution=merge-duplicates,return=representation"});
   const report=Array.isArray(saved)?saved[0]:saved;
   try {
