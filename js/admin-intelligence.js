@@ -5,7 +5,6 @@ import { adminApi } from "./admin-api.js";
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   })[c]);
-  let mounted = false;
   let busy = false;
 
   function panelMarkup() {
@@ -54,13 +53,11 @@ import { adminApi } from "./admin-api.js";
     const wrapper = document.createElement("div");
     wrapper.innerHTML = panelMarkup();
     root.appendChild(wrapper.firstElementChild);
-    if (!mounted) {
-      mounted = true;
-      document.getElementById("intelRefresh")?.addEventListener("click", loadOverview);
-      document.querySelectorAll("[data-report]").forEach(button =>
-        button.addEventListener("click", () => generateReport(button.dataset.report)));
-      document.getElementById("intelAskForm")?.addEventListener("submit", askAssistant);
-    }
+    const panel = document.getElementById("hshsIntel");
+    panel?.querySelector("#intelRefresh")?.addEventListener("click", loadOverview);
+    panel?.querySelectorAll("[data-report]").forEach(button =>
+      button.addEventListener("click", () => generateReport(button.dataset.report)));
+    panel?.querySelector("#intelAskForm")?.addEventListener("submit", askAssistant);
     loadOverview();
   }
 
@@ -72,7 +69,7 @@ import { adminApi } from "./admin-api.js";
   async function loadOverview() {
     const stats = document.getElementById("intelStats");
     const history = document.getElementById("intelHistory");
-    if (!stats || busy) return;
+    if (!stats) return;
     stats.innerHTML = '<div class="hshs-intel-skeleton">Refreshing live data…</div>';
     try {
       const result = await adminApi.intelligenceOverview();
@@ -135,5 +132,5 @@ import { adminApi } from "./admin-api.js";
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, {once:true});
   else start();
-  document.addEventListener("hshs:auth", () => { mounted = false; setTimeout(start, 0); });
+  document.addEventListener("hshs:auth", () => { setTimeout(start, 0); });
 })();
