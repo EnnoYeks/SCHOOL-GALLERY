@@ -33,7 +33,7 @@
     loadOnce('/js/hshs-media-cards.js?v=261124mediafix1', 'hshs-media-cards').then(function () {
       return loadOnce('/js/vibe-skel.js?v=261002route1', 'hshs-vibe-skel');
     }).then(function () {
-      return import('/js/videos.js?v=261124mediafix1');
+      return import('/js/videos.js?v=261129reports1');
     }).then(function () {
       return loadOnce('/js/hshs-discover-ui.js?v=261002route1', 'hshs-discover-ui');
     }).then(function () { if (global.HshsDiscoverUi) global.HshsDiscoverUi.boot(); if (global.HshsRoute) global.HshsRoute.reveal(); });
