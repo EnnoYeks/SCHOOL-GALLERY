@@ -508,6 +508,26 @@
     };
   }
 
+  async function uploadPoster(file, options) {
+    options = options || {};
+    if (!file) throw new Error("No poster frame");
+    if (String(file.type || "").split(";")[0].toLowerCase() !== "image/jpeg") {
+      throw new Error("Video cover must be a JPEG image.");
+    }
+    checkSize(file, "photo");
+    var d = new Date();
+    var y = d.getUTCFullYear();
+    var m = String(d.getUTCMonth() + 1).padStart(2, "0");
+    var day = String(d.getUTCDate()).padStart(2, "0");
+    var key = "thumbnails/" + y + "/" + m + "/" + day + "/" + uid() + "-" + Date.now() + ".jpg";
+    emitProgress(options, { stage: "signing", percent: 5 });
+    await uploadObject(file, key, "image/jpeg", function (ev) {
+      emitProgress(options, { stage: "uploading", percent: 5 + Math.round((ev.ratio || 0) * 90), loaded: ev.loaded, total: ev.total });
+    }, options.signal);
+    emitProgress(options, { stage: "uploaded", percent: 96 });
+    return { key: key, url: publicUrl(key), provider: "cloudflare-r2", kind: "poster", size: file.size || 0 };
+  }
+
   async function uploadFromUrl(src, options) {
     options = options || {};
     var kind = options.kind || "photo";
@@ -575,6 +595,7 @@
   g.HshsStorage = {
     upload: upload,
     uploadFromUrl: uploadFromUrl,
+    uploadPoster: uploadPoster,
     generateVariants: function (file) { return createImageVariants(file, variantId()); },
     uploadAdmin: uploadAdmin,
     list: list,
