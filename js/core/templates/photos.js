@@ -33,6 +33,7 @@
       <button class="modal-close" id="modalClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
       <img src="" alt="" class="modal-image" id="modalImage">
       <div class="modal-info">
+        <button type="button" class="photo-report-action" id="photoReportBtn" data-hshs-report="1" hidden>Report</button>
         <div class="modal-title" id="modalTitle">Photo</div>
         <div class="modal-description" id="modalDescription"></div>
       </div>
