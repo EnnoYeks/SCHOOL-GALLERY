@@ -28,7 +28,7 @@
     if (tpl) { if (global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl); else root.innerHTML = tpl; }
     loadCss('css/admin.css', '261129reports1');
     loadCss('css/admin-media-manager.css', '261029live2');
-    loadCss('css/admin-modern.css', '261126admin1');
+    loadCss('css/admin-modern.css', '261129reports1');
     await loadOnce(base() + 'js/admin.js?v=261129reports1', 'hshs-leg-admin');
     await loadOnce(base() + 'js/admin-media-manager.js?v=261128medsecure1', 'hshs-admin-media-manager');
     await loadOnce(base() + 'js/admin-modernize.js?v=261128modernsecure1', 'hshs-admin-modernize');
