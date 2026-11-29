@@ -209,6 +209,7 @@ class Database {
                 height: Number.isInteger(data.height) && data.height > 0 ? data.height : null,
                 destinations: Array.isArray(data.destinations) ? data.destinations : ["gallery"],
                 sound_id: data.soundId || null,
+                filter: data.filter || null,
                 author: data.author || meta.author,
                 author_id: data.authorId || meta.authorId,
                 likes: 0,
