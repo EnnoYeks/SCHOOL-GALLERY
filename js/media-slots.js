@@ -294,7 +294,7 @@ export function renderSlot(key, container, suppliedSlot, options = {}) {
       img.src = item.src;
       if (item.srcSet) img.srcset = item.srcSet;
       img.sizes = key === "home_hero" ? "100vw" : slot.layout === "strip" ? "320px" : "(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw";
-      img.alt = item.caption || "HSHS World media";
+      img.alt = item.altText || item.caption || "HSHS World media";
       img.loading = key === "home_hero" && index === 0 ? "eager" : "lazy";
       img.decoding = "async";
       if (key === "home_hero" && index === 0) img.fetchPriority = "high";
