@@ -559,3 +559,21 @@
 @media(max-width:900px){.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-work-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.admin-welcome{align-items:flex-start;flex-direction:column}.admin-welcome .admin-btn{width:100%}.admin-stat{padding:14px}.admin-stat strong{font-size:1.65rem}.admin-item-row{gap:8px;flex-wrap:wrap}.admin-item-copy{flex-basis:calc(100% - 60px)}.admin-pin-one{margin-left:44px}.admin-form-row{grid-template-columns:1fr}.admin-inline-form select{flex:1 1 100px}}
 @media(prefers-reduced-motion:reduce){.admin-spinner{animation:none}}
+
+
+/* Community reports */
+.admin-tabs{display:flex;gap:8px;margin:14px 0 18px}
+.admin-tabs button{border:1px solid var(--glass-border,rgba(255,255,255,.12));background:rgba(255,255,255,.04);color:var(--text-primary,#fff);border-radius:999px;padding:9px 16px;font-weight:700}
+.admin-tabs button.is-active{background:var(--primary-color,#2563eb);border-color:transparent;color:#fff}
+.admin-reports-panel{scroll-margin-top:80px}
+.admin-report-list{display:flex;flex-direction:column;gap:10px}
+.admin-report-row{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--glass-border,rgba(255,255,255,.1));border-radius:14px;background:rgba(255,255,255,.025);min-width:0}
+.admin-report-thumb{width:68px;height:68px;flex:0 0 68px;object-fit:cover;border-radius:10px;background:#17213b}
+.admin-report-placeholder{display:grid;place-items:center;color:#c4b5fd}
+.admin-report-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.admin-report-copy strong{font-size:14px;overflow-wrap:anywhere}
+.admin-report-copy small,.admin-report-copy p{font-size:11px;color:var(--text-muted,rgba(255,255,255,.55));margin:0;overflow-wrap:anywhere}
+.admin-report-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.admin-report-actions .admin-btn{padding:7px 11px;font-size:11px;min-height:34px}
+.admin-btn-danger{background:#7f1d1d!important;color:#fff!important;border:1px solid rgba(248,113,113,.25)!important}
+@media(max-width:640px){.admin-report-row{align-items:flex-start;flex-wrap:wrap}.admin-report-thumb{width:56px;height:56px;flex-basis:56px}.admin-report-copy{width:calc(100% - 72px)}.admin-report-actions{width:100%;justify-content:flex-start}.admin-tabs{position:sticky;top:60px;z-index:5;background:var(--bg-primary,#080d1d);padding:8px 0}}
