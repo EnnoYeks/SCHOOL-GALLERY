@@ -505,7 +505,7 @@ function contentPayload(body, target, uid, partial = false) {
   if (target === "posts" && !description && !image_url && !media_key) return { ok: false, error: "Description or media required" };
   const data = { title: title || (target === "photos" ? "Photo" : target === "videos" ? "Video" : "Untitled"), description, category, class_tag, image: image_url, image_url, thumbnail_url, media_key, media_provider: media_key ? "cloudflare-r2" : null, width, height, author: body.author || "HSHS Admin", author_id: uid };
   if (target !== "videos") data.updated_at = new Date().toISOString();
-  if (poster_key) data.poster_key = poster_key;
+  if (poster_key && target === "videos") data.poster_key = poster_key;
   if (target === "posts") { data.type = type; data.status = ["draft", "published", "hidden"].includes(body.status) ? body.status : "published"; data.is_official = true; data.author_role = "admin"; }
   if (target === "videos") { data.video_url = video_url; }
   if (body.feature) { data.featured = true; data.featured_at = new Date().toISOString(); }
