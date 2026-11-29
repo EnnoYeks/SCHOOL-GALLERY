@@ -43,6 +43,8 @@ jobs:
           node --check js/hshs-social-actions.js
           node --check js/db.js
           node --check js/admin.js
+          node --check js/pages/admin.js
+          node --check worker/hshs-r2-sign.js
           node --check js/pages/gallery.js
           node --check js/pages/home.js
           node --check js/pages/buzz.js
