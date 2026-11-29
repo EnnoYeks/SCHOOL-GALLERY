@@ -328,7 +328,12 @@ class VideosPage {
     attr(v){ return this.escape(v); }
     destroy(){}
 }
-window.VideosPage = VideosPage;
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { if (document.getElementById("videosContainer")) window.__hshsVideos = new VideosPage(); });
-else if (document.getElementById("videosContainer")) window.__hshsVideos = new VideosPage();
-document.addEventListener("hshs:page", () => { if (document.getElementById("videosContainer") && !window.__hshsVideos) window.__hshsVideos = new VideosPage(); });
+function startVideos() {
+  if (!document.getElementById("videosContainer")) return;
+  try { if (window.__hshsVideosPage && typeof window.__hshsVideosPage.destroy === "function") window.__hshsVideosPage.destroy(); } catch (e) {}
+  window.__hshsVideosPage = new VideosPage();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startVideos); else startVideos();
+document.addEventListener("hshs:page", startVideos);
+window.startVideos = startVideos;
+export { VideosPage };
