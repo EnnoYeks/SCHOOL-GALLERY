@@ -1,0 +1,114 @@
+(function (global) {
+  'use strict';
+  if (global.HshsReport) return;
+
+  var REASONS = [
+    ['inappropriate', 'Inappropriate content'],
+    ['bullying', 'Bullying or harassment'],
+    ['private_info', 'Private information'],
+    ['spam', 'Spam'],
+    ['other', 'Something else']
+  ];
+
+  function close() {
+    var old = document.getElementById('hshsReportSheet');
+    if (old) old.remove();
+  }
+
+  function open(item) {
+    item = item || {};
+    var table = String(item.table || item.itemTable || '');
+    var id = String(item.id || item.itemId || '');
+    var uid = (global.hshsAuthUser && global.hshsAuthUser.uid) ||
+      (global.auth && global.auth.currentUser && !global.auth.currentUser.isAnonymous && global.auth.currentUser.uid) || '';
+    if (!uid) {
+      if (global.Utils && Utils.showToast) Utils.showToast('Sign in to report content.', 'info');
+      return false;
+    }
+    if (!['posts', 'photos', 'videos'].includes(table) || !id) return false;
+    if (item.authorId && String(item.authorId) === String(uid)) return false;
+
+    close();
+    var sheet = document.createElement('div');
+    sheet.id = 'hshsReportSheet';
+    sheet.className = 'hshs-report-sheet';
+    var panel = document.createElement('section');
+    panel.className = 'hshs-report-panel';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-label', 'Report content');
+    var heading = document.createElement('h2');
+    heading.textContent = 'Report this post';
+    var intro = document.createElement('p');
+    intro.textContent = 'Tell us what is wrong. Reports are private.';
+    var select = document.createElement('select');
+    select.setAttribute('aria-label', 'Reason for report');
+    REASONS.forEach(function (entry) {
+      var option = document.createElement('option');
+      option.value = entry[0];
+      option.textContent = entry[1];
+      select.appendChild(option);
+    });
+    var note = document.createElement('textarea');
+    note.maxLength = 300;
+    note.rows = 3;
+    note.placeholder = 'Add a note (optional)';
+    note.setAttribute('aria-label', 'Additional details');
+    var feedback = document.createElement('p');
+    feedback.className = 'hshs-report-feedback';
+    feedback.setAttribute('aria-live', 'polite');
+    var actions = document.createElement('div');
+    actions.className = 'hshs-report-actions';
+    var cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = 'Cancel';
+    cancel.onclick = close;
+    var submit = document.createElement('button');
+    submit.type = 'button';
+    submit.textContent = 'Submit report';
+    submit.onclick = async function () {
+      if (!global.db || typeof global.db.createContentReport !== 'function') {
+        feedback.textContent = 'Reporting is temporarily unavailable.';
+        return;
+      }
+      submit.disabled = true;
+      feedback.textContent = 'Sending…';
+      try {
+        await global.db.createContentReport(table, id, select.value, note.value);
+        feedback.textContent = 'Thanks, we will review this.';
+        submit.textContent = 'Sent';
+        setTimeout(close, 1300);
+      } catch (error) {
+        feedback.textContent = error && error.code === '23505'
+          ? 'You have already reported this post.'
+          : (error && error.message || 'Could not send your report. Try again.');
+        submit.disabled = false;
+      }
+    };
+    actions.appendChild(cancel);
+    actions.appendChild(submit);
+    panel.appendChild(heading);
+    panel.appendChild(intro);
+    panel.appendChild(select);
+    panel.appendChild(note);
+    panel.appendChild(feedback);
+    panel.appendChild(actions);
+    sheet.appendChild(panel);
+    sheet.addEventListener('click', function (event) { if (event.target === sheet) close(); });
+    document.body.appendChild(sheet);
+    return true;
+  }
+
+  global.HshsReport = { open: open, close: close };
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest && event.target.closest('[data-hshs-report]');
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    open({
+      table: button.getAttribute('data-report-table'),
+      id: button.getAttribute('data-report-id'),
+      authorId: button.getAttribute('data-report-author')
+    });
+  }, true);
+})(typeof window !== 'undefined' ? window : this);
