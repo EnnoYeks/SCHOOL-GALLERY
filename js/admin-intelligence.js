@@ -17,6 +17,8 @@ import { adminApi } from "./admin-api.js";
           <button class="hshs-intel-btn" id="intelRefresh" type="button">Refresh</button>
         </header>
         <div class="hshs-intel-stats" id="intelStats"><div class="hshs-intel-skeleton">Loading live metrics…</div></div>
+        <section class="hshs-intel-card hshs-intel-safety"><div class="hshs-intel-card-head"><div><span>COMMUNITY SAFETY</span><h3>Open report priorities</h3></div></div><p class="hshs-intel-muted">Category counts only. Private report notes are never sent to AI. Every decision stays with a human administrator.</p><div id="intelSafety" class="hshs-intel-safety-grid">Loading report categories…</div></section>
+        <p id="intelHealth" class="hshs-intel-footnote" aria-live="polite"></p>
         <div class="hshs-intel-grid">
           <section class="hshs-intel-card">
             <div class="hshs-intel-card-head"><div><span>REPORTING</span><h3>Generate a report</h3></div></div>
@@ -94,6 +96,14 @@ import { adminApi } from "./admin-api.js";
         metric("R2 objects", m.r2_objects, m.r2_available ? (m.r2_inventory_truncated ? "Partial inventory" : "R2 inventory") : "R2 unavailable"),
         metric("R2 storage", m.r2_bytes == null ? null : (m.r2_bytes / 1048576).toFixed(1) + " MB", m.r2_inventory_truncated ? "Partial inventory" : "Listed object sizes")
       ].join("");
+      const reasons=m.report_reasons||{};
+      const safety=document.getElementById("intelSafety");
+      if(safety){
+        const labels=[["private_info","Private information","Priority review"],["bullying","Bullying","Priority review"],["inappropriate","Inappropriate content","Review"],["spam","Spam","Routine review"],["other","Other","Review"]];
+        safety.innerHTML=labels.map(([key,label,priority])=>`<div class="hshs-intel-safety-item"><span>${esc(label)}</span><strong>${reasons[key] == null ? "—" : Number(reasons[key]).toLocaleString()}</strong><small>${esc(priority)}</small></div>`).join("");
+      }
+      const health=document.getElementById("intelHealth");
+      if(health) health.textContent=(result.status==="partial" ? "Some sources are unavailable or incomplete. " : "All configured sources responded. ")+(m.warnings||[]).join(" · ");
       const reports = result.reports || [];
       const runs = result.runs || [];
       const rows = [
