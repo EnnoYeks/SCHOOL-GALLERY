@@ -244,26 +244,29 @@ class VideosPage {
     }
     bindSearch(){document.getElementById("searchInput")?.addEventListener("input", e => { this.search = e.target.value.toLowerCase().trim(); this.apply(); });}
     bindLoadMore(){document.getElementById("loadMoreVideos")?.addEventListener("click", () => this.load(true));}
+    closePlayer() {
+        const player = document.getElementById("videoPlayer");
+        const modal = document.getElementById("videoPlayerModal");
+        player?.pause();
+        if (player) { player.removeAttribute("src"); player.load(); }
+        modal?.classList.remove("active");
+        document.body.style.overflow = "";
+    }
     bindPlayer(){
         const modal = document.getElementById("videoPlayerModal"), player = document.getElementById("videoPlayer");
         const current = document.getElementById("currentTime"), duration = document.getElementById("durationTime"), fill = document.getElementById("progressFill"), progress = document.getElementById("progressBar");
-        const close = () => {
-            player?.pause();
-            if (player) { player.removeAttribute("src"); player.load(); }
-            modal?.classList.remove("active");
-            document.body.style.overflow = "";
-        };
-        document.getElementById("playerClose")?.addEventListener("click", close);
-        modal?.addEventListener("click", e => { if (e.target === modal) close(); });
-        document.addEventListener("keydown", e => {
+        document.getElementById("playerClose")?.addEventListener("click", () => this.closePlayer());
+        modal?.addEventListener("click", e => { if (e.target === modal) this.closePlayer(); });
+        this._keyHandler = (e) => {
             if (!modal?.classList.contains("active")) return;
-            if (e.key === "Escape") close();
+            if (e.key === "Escape") this.closePlayer();
             if (e.key === " " || e.key === "Spacebar") { e.preventDefault(); player?.paused ? player.play().catch(()=>{}) : player?.pause(); }
             if (e.key === "ArrowLeft") player && (player.currentTime = Math.max(0, player.currentTime - 5));
             if (e.key === "ArrowRight") player && (player.currentTime = Math.min(player.duration || 0, player.currentTime + 5));
             if (e.key.toLowerCase() === "m") player && (player.muted = !player.muted);
             if (e.key.toLowerCase() === "f") player?.requestFullscreen?.();
-        });
+        };
+        document.addEventListener("keydown", this._keyHandler);
         document.getElementById("playPauseBtn")?.addEventListener("click", () => { if (player) player.paused ? player.play().catch(()=>{}) : player.pause(); });
         document.getElementById("fullscreenBtn")?.addEventListener("click", () => player?.requestFullscreen?.());
         player?.addEventListener("loadedmetadata", () => { if (duration) duration.textContent = this.time(player.duration); });
@@ -326,7 +329,12 @@ class VideosPage {
     label(v){ return String(v || "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()); }
     escape(v){ return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c])); }
     attr(v){ return this.escape(v); }
-    destroy(){}
+    destroy(){
+        try { if (this.previewCleanups) this.previewCleanups.forEach(fn => { try { fn(); } catch (_) {} }); this.previewCleanups = []; } catch (_) {}
+        try { if (this.previewObserver) { this.previewObserver.disconnect(); this.previewObserver = null; } } catch (_) {}
+        try { if (this._keyHandler) { document.removeEventListener("keydown", this._keyHandler); this._keyHandler = null; } } catch (_) {}
+        try { this.closePlayer(); } catch (_) {}
+    }
 }
 function startVideos() {
   if (!document.getElementById("videosContainer")) return;
