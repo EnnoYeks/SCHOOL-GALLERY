@@ -83,7 +83,7 @@ import { adminApi } from "./admin-api.js";
   }
 
   function metric(label, value, note) {
-    const shown = value === null || value === undefined ? "—" : Number(value).toLocaleString();
+    const shown = value === null || value === undefined ? "—" : (/^-?\\d+(\\.\\d+)?$/.test(String(value)) ? Number(value).toLocaleString() : String(value));
     return `<article class="hshs-intel-stat"><span>${esc(label)}</span><strong>${esc(shown)}</strong><small>${esc(note || "Live source")}</small></article>`;
   }
 
