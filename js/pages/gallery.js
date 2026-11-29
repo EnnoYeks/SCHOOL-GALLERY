@@ -328,7 +328,7 @@
     setLoading(true);
     var feed = document.getElementById('galleryFeed');
     try {
-      var mediaSlots = await import('/js/media-slots.js');
+      var mediaSlots = await import('/js/media-slots.js?v=261129reports1');
       await mediaSlots.loadSlots(['gallery_feed'], { gallery_feed: feed }, {
         renderers: {
           gallery_feed: function (slot, items) {
