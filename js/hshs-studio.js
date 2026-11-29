@@ -29,6 +29,7 @@
 
     var step = 'camera';
     var draft = null;
+    var publishing = false;
     var stream = null;
     var facing = 'environment';
     var camError = null;
@@ -62,12 +63,8 @@
     }
 
     function suggested(kind) {
-        if (kind === 'video') {
-            if (draft && draft.mode === 'vibe') return ['vibe', 'gallery'];
-            if (draft && draft.mode === 'buzz') return ['buzz', 'gallery'];
-            return ['vibe', 'buzz', 'gallery'];
-        }
-        return ['gallery', 'photos'];
+        if (kind === 'video') return [draft && draft.mode === 'buzz' ? 'buzz' : 'vibe'];
+        return ['gallery'];
     }
 
     function soundLabel(id) {
@@ -207,6 +204,7 @@
             var blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
             revokeLocalUrl(draft.src); revokeLocalUrl(draft.posterPreviewUrl);
             draft.src = URL.createObjectURL(blob);
+            draft.sourceFile = blob;
             draft.kind = 'video';
             if (draft.mode === 'photo') draft.mode = 'vibe';
             draft.destinations = suggested('video');
@@ -611,16 +609,18 @@
         if (step === 'preview') mountPreviewCard();
     }
     async function publish() {
-        if (!draft || !draft.src || !draft.destinations.length) return;
+        if (!draft || !draft.src || !draft.destinations.length || publishing) return;
+        publishing = true;
         var caption = String(draft.caption || '').trim().slice(0,500);
         var ac = new AbortController();
         window.__hshsAbortUpload = function () { try { ac.abort(); } catch (e) {} };
         var progress = showProgress(function () { ac.abort(); });
         try {
-            if (!window.HshsStorage || typeof window.HshsStorage.uploadFromUrl !== 'function') throw new Error('Upload storage is not ready');
+            if (!window.HshsStorage || typeof window.HshsStorage.upload !== 'function') throw new Error('Upload storage is not ready');
+            if (!draft.sourceFile) throw new Error('Your media file is no longer available. Please choose it again.');
             var up = (draft.uploaded && draft.uploadedSrc === draft.src) ? draft.uploaded : null;
             if (!up || !up.url) {
-                up = await window.HshsStorage.uploadFromUrl(draft.src, { kind: draft.kind, signal: ac.signal,
+                up = await window.HshsStorage.upload(draft.sourceFile, { kind: draft.kind, signal: ac.signal,
                     onProgress: function (info) { progress.set(info && info.percent, uploadLabel(info)); } });
                 if (!up || !up.url || !/^https?:\/\//i.test(up.url)) throw new Error('No public URL returned from storage');
                 draft.uploaded = up; draft.uploadedSrc = draft.src;
@@ -692,6 +692,8 @@
             window.__hshsAbortUpload = null; progress.hide();
             draft.uploadError = error && error.name === 'AbortError' ? 'Upload cancelled. Your caption and settings are still here.' : (error && error.message || 'Upload failed. Check your connection and retry.');
             queueDraftSave(); render();
+        } finally {
+            publishing = false;
         }
     }
 
