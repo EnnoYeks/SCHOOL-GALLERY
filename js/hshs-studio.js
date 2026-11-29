@@ -169,15 +169,18 @@
         canvas.height = video.videoHeight || 1440;
         var ctx = canvas.getContext('2d');
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        draft.src = canvas.toDataURL('image/jpeg', 0.88);
-        draft.kind = 'photo';
-        draft.mode = 'photo';
-        draft.destinations = suggested('photo');
-        draft.uploaded = null;
-        draft.uploadedSrc = null;
-        stopCam();
-        step = 'compose';
-        render();
+        var ctx = canvas.getContext('2d', { alpha: false });
+        if (!ctx) return;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(function (blob) {
+            if (!blob) { draft.formatError = 'Could not prepare this photo.'; render(); return; }
+            draft.src = URL.createObjectURL(blob);
+            draft.sourceFile = blob;
+            draft.kind = 'photo'; draft.mode = 'photo';
+            draft.destinations = suggested('photo');
+            draft.uploaded = null; draft.uploadedSrc = null;
+            stopCam(); step = 'compose'; loadEvents(); render();
+        }, 'image/jpeg', 0.86);
     }
 
     function toggleRecord() {
@@ -211,6 +214,7 @@
             draft.uploadedSrc = null;
             stopCam();
             step = 'compose';
+            loadEvents();
             render();
         };
         recorder.start(200);
@@ -762,6 +766,10 @@
         html += '<button type="button" class="' + (mode === 'photo' ? 'is-on' : '') + '" data-mode="photo">Photo</button>';
         html += '<button type="button" class="' + (mode === 'post' ? 'is-on' : '') + '" data-mode="post">Post</button>';
         html += '</div></div>';
+        if (draft.resumeAvailable) {
+            html += '<div class="hshs-resume-sheet"><div><strong>Resume your draft?</strong><p>Your saved caption and settings are ready.</p><button type="button" data-act="resume-draft">Resume draft</button><button type="button" data-act="dismiss-draft">Start fresh</button></div></div>';
+        }
+        if (draft.formatError) html += '<div class="hshs-format-warning" role="alert">' + esc(draft.formatError) + '</div>';
         return html;
     }
 
