@@ -500,7 +500,7 @@ function reportPeriod(type, now) {
   const date = new Date(now);
   const end = new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()));
   let start = new Date(end);
-  if(type==="daily") start.setUTCDate(start.getUTCDate()-1);
+  if(type==="daily") { end.setUTCDate(end.getUTCDate()-1); start=new Date(end); }
   else if(type==="weekly") {
     const day=end.getUTCDay();
     const daysSinceMonday=(day+6)%7;
