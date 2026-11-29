@@ -164,8 +164,7 @@ import { adminApi } from "./admin-api.js";
 
   const observer = new MutationObserver(() => mount());
   function start() {
-    const root = document.getElementById("adminPanels");
-    if (root) observer.observe(root, {childList:true,subtree:true});
+    if (document.body) observer.observe(document.body, {childList:true,subtree:true});
     mount();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, {once:true});
