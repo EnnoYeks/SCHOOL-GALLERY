@@ -231,6 +231,20 @@
                 };
                 try { setAction(save, (s.isSaved && s.isSaved(post.id)) || false, 'fas fa-bookmark', 'far fa-bookmark'); } catch (e) { setAction(save, false, 'fas fa-bookmark', 'far fa-bookmark'); }
             }
+            var viewerUid = (window.hshsAuthUser && window.hshsAuthUser.uid) || '';
+            var ownerId = String(post.authorId || post.author_id || '');
+            var reportId = String(post.id || '');
+            if (viewerUid && ownerId && viewerUid !== ownerId && /^[0-9a-f-]{36}$/i.test(reportId) && !card.querySelector('[data-hshs-report]')) {
+                var report = document.createElement('button');
+                report.type = 'button';
+                report.className = 'action-btn report-action';
+                report.textContent = 'Report';
+                report.setAttribute('data-hshs-report', '1');
+                report.setAttribute('data-report-table', post._table || post.table || (post.type === 'video' ? 'videos' : 'posts'));
+                report.setAttribute('data-report-id', reportId);
+                report.setAttribute('data-report-author', ownerId);
+                actions.appendChild(report);
+            }
             if (comment) {
                 comment.onclick = function (e) {
                     e.preventDefault(); e.stopPropagation();

@@ -33,7 +33,7 @@ class VideosPage {
         var inline = (append && moreBtn && window.HshsLoading && HshsLoading.inline) ? HshsLoading.inline(moreBtn, 'sm') : null;
         if (!append) container.innerHTML = this.skeletons();
         try {
-            const mediaSlots = await import("/js/media-slots.js");
+            const mediaSlots = await import("/js/media-slots.js?v=261129reports1");
             await mediaSlots.loadSlots(["videos_page"], { videos_page: container }, {
                 renderers: {
                     videos_page: (slot, items) => {
@@ -54,6 +54,9 @@ class VideosPage {
                                 comments: Number(item.comments) > 0 ? Number(item.comments) : null,
                                 createdAt: item.createdAt,
                                 author: item.author || "",
+                                authorId: item.authorId || "",
+                                table: item.table || "videos",
+                                altText: item.altText || "",
                                 category: item.category || "",
                                 featured: index < 2
                             };
@@ -151,8 +154,9 @@ class VideosPage {
         const author = v.author || v.creator || v.username || '';
         const date = v.createdAt ? this.ago(v.createdAt) : '';
         const details = [author, date].filter(Boolean).join(' · ');
+        const report = this.reportButton(v);
         return `<article class="vibe-feat is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
-            ${thumb ? `<img src="${thumb}" alt="${this.escape(title)}" loading="lazy" decoding="async">` : ''}
+            ${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}${report}
             <span class="vibe-type">Vibe</span>
             <span class="play"><i class="fas fa-play"></i></span>
             ${first ? `<span class="badge">FEATURED</span>` : ""}
@@ -168,10 +172,16 @@ class VideosPage {
         const author = v.author || v.creator || v.username || '';
         const date = v.createdAt ? this.ago(v.createdAt) : '';
         const details = [author, date].filter(Boolean).join(' · ');
+        const report = this.reportButton(v);
         return `<article class="vibe-row is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(v.videoUrl || v.video_url || '')}">
-            <div class="shot">${thumb ? `<img src="${thumb}" alt="${this.escape(title)}" loading="lazy" decoding="async">` : ''}<span class="play"><i class="fas fa-play"></i></span></div>
-            <div class="copy"><span class="vibe-type">Vibe</span>${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${counts ? `<small class="media-counts">${this.escape(counts)}</small>` : ''}</div>
+            <div class="shot">${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}<span class="play"><i class="fas fa-play"></i></span></div>
+            <div class="copy"><span class="vibe-type">Vibe</span>${report}${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${counts ? `<small class="media-counts">${this.escape(counts)}</small>` : ''}</div>
         </article>`;
+    }
+    reportButton(v) {
+        const uid = window.hshsAuthUser && window.hshsAuthUser.uid;
+        if (!uid || !v.id || !v.authorId || String(uid) === String(v.authorId)) return '';
+        return `<button type="button" class="video-report-action" data-hshs-report="1" data-report-table="${this.attr(v.table || 'videos')}" data-report-id="${this.attr(v.id)}" data-report-author="${this.attr(v.authorId)}" aria-label="Report video">Report</button>`;
     }
     enhanceCards() {
         if (!window.HshsMediaCards) return;
@@ -262,6 +272,14 @@ class VideosPage {
         player.src = videoUrl;
         player.poster = this.safeMedia(video._safeThumbnailUrl || video.thumbnailUrl || video.thumbnail_url || video.thumbnail || video.posterUrl || "");
         modal.classList.add("active");
+        const reportButton = document.getElementById("videoReportBtn");
+        const viewerUid = window.hshsAuthUser && window.hshsAuthUser.uid;
+        if (reportButton) {
+            reportButton.hidden = !(viewerUid && video.id && video.authorId && String(viewerUid) !== String(video.authorId));
+            reportButton.setAttribute("data-report-table", video.table || "videos");
+            reportButton.setAttribute("data-report-id", String(video.id || ""));
+            reportButton.setAttribute("data-report-author", String(video.authorId || ""));
+        }
         player.play().catch(()=>{});
         this.updateViews(video);
     }

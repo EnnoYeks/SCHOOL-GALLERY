@@ -38,7 +38,7 @@
       var grid = document.getElementById('masonryGrid');
       if (!grid) return;
       try {
-        var mediaSlots = await import('/js/media-slots.js');
+        var mediaSlots = await import('/js/media-slots.js?v=261129reports1');
         await mediaSlots.loadSlots(['photos_page'], { photos_page: grid }, {
           renderers: {
             photos_page: (slot, items) => {
@@ -66,6 +66,9 @@
                   comments: Number(item.comments) > 0 ? Number(item.comments) : null,
                   createdAt: item.createdAt,
                   author: item.author || '',
+                  authorId: item.authorId || '',
+                  table: item.table || 'photos',
+                  altText: item.altText || '',
                   category: item.category || ''
                 };
               }).filter(Boolean);
@@ -133,7 +136,7 @@
       card.classList.add('is-loading');
       var img = document.createElement('img');
       img.className = 'photo-image';
-      img.alt = photo.title || '';
+      img.alt = photo.altText || photo.title || '';
       img.loading = 'lazy';
       img.decoding = 'async';
       if (photo.width) img.width = Number(photo.width);
@@ -210,6 +213,16 @@
         } finally { like.disabled = false; }
       });
       card.appendChild(like);
+      var viewerUid = window.hshsAuthUser && window.hshsAuthUser.uid;
+      if (viewerUid && photo.id && photo.authorId && String(viewerUid) !== String(photo.authorId)) {
+        var report = document.createElement('button');
+        report.type = 'button'; report.className = 'photo-report-action'; report.textContent = 'Report';
+        report.setAttribute('data-hshs-report', '1');
+        report.setAttribute('data-report-table', photo.table || 'photos');
+        report.setAttribute('data-report-id', String(photo.id));
+        report.setAttribute('data-report-author', String(photo.authorId));
+        card.appendChild(report);
+      }
       card.appendChild(cap);
       card.addEventListener('click', this.openModal.bind(this, photo));
       return imageFailed ? null : card;
@@ -236,7 +249,15 @@
       var modalImage = document.getElementById('modalImage');
       var modalTitle = document.getElementById('modalTitle');
       var modalDescription = document.getElementById('modalDescription');
-      if (modalImage) { modalImage.src = photo.image || ''; modalImage.alt = photo.title || ''; }
+      if (modalImage) { modalImage.src = photo.image || ''; modalImage.alt = photo.altText || photo.title || ''; }
+      var reportButton = document.getElementById('photoReportBtn');
+      var viewerUid = window.hshsAuthUser && window.hshsAuthUser.uid;
+      if (reportButton) {
+        reportButton.hidden = !(viewerUid && photo.id && photo.authorId && String(viewerUid) !== String(photo.authorId));
+        reportButton.setAttribute('data-report-table', photo.table || 'photos');
+        reportButton.setAttribute('data-report-id', String(photo.id || ''));
+        reportButton.setAttribute('data-report-author', String(photo.authorId || ''));
+      }
       if (modalTitle) modalTitle.textContent = photo.title || '';
       if (modalDescription) modalDescription.textContent = photo.description || '';
       modal.classList.add('active');

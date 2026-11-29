@@ -102,12 +102,17 @@
     var likes = post.likes == null ? '' : formatCount(post.likes) + ' likes';
     var views = post.views == null ? '' : formatCount(post.views) + ' views';
     var counts = [likes, views].filter(Boolean).join(' · ');
+    var viewerUid = global.hshsAuthUser && global.hshsAuthUser.uid;
+    var ownerId = String(post.authorId || post.author_id || '');
+    var report = viewerUid && ownerId && viewerUid !== ownerId && post.id
+      ? '<button type="button" class="home-report-action" data-hshs-report="1" data-report-table="' + esc(post._table || (isVideo ? 'videos' : 'posts')) + '" data-report-id="' + esc(post.id) + '" data-report-author="' + esc(ownerId) + '">Report</button>'
+      : '';
     return '<article class="home-feature-card is-alive" data-id="' + esc(post.id || '') + '">' +
       '<div class="home-feature-media" role="img" aria-label="' + esc(title || (isVideo ? 'Video' : 'Photo')) +
       '" style="background-image:url(\'' + esc(image) + '\');animation-delay:' + ((index || 0) * 1.2) + 's"></div>' +
       '<div class="home-feature-overlay"></div><div class="home-feature-body"><span class="home-feature-type">' +
       esc(isVideo ? 'Vibe' : 'Photo') + '</span>' + (title ? '<h3>' + esc(title) + '</h3>' : '') +
-      (counts ? '<div class="home-feature-meta">' + esc(counts) + '</div>' : '') + '</div></article>';
+      (counts ? '<div class="home-feature-meta">' + esc(counts) + '</div>' : '') + report + '</div></article>';
   }
 
   function trendCard(post, rank) {
@@ -149,9 +154,9 @@
           db.getPhotos ? db.getPhotos(12) : [],
           db.getVideos ? db.getVideos(8) : []
         ]);
-        posts = (lists[0] || []).concat(
-          (lists[1] || []).map(function (p) { p.type = p.type || 'photo'; return p; }),
-          (lists[2] || []).map(function (p) { p.type = 'video'; return p; })
+        posts = (lists[0] || []).map(function (p) { p._table = 'posts'; return p; }).concat(
+          (lists[1] || []).map(function (p) { p.type = p.type || 'photo'; p._table = 'photos'; return p; }),
+          (lists[2] || []).map(function (p) { p.type = 'video'; p._table = 'videos'; return p; })
         );
         if (db.getAnalytics) {
           var a = await db.getAnalytics();
@@ -298,7 +303,7 @@
     };
     try {
       var results = await Promise.all([
-        import('/js/media-slots.js').then(function (mediaSlots) {
+        import('/js/media-slots.js?v=261129reports1').then(function (mediaSlots) {
           return mediaSlots.loadSlots(Object.keys(containers), containers, { skeletonCount: 3 });
         }),
         loadHomeStats()

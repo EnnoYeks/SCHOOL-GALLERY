@@ -73,16 +73,19 @@
     var comments = state.commentCounts[id] == null ? Number(item.comments || item.comments_count || 0) : state.commentCounts[id];
     var src = mediaUrl(item), poster = posterUrl(item);
     var caption = String(item.description || item.title || '');
+    var report = (!own && state.currentUserId && item.id)
+      ? '<button class="buzz-action buzz-report" type="button" data-hshs-report="1" data-report-table="' + esc(item.table || 'videos') + '" data-report-id="' + esc(item.id) + '" data-report-author="' + esc(creator) + '"><i class="fas fa-flag"></i><span>Report</span></button>'
+      : '';
     return '<article class="buzz-card" data-buzz-id="' + esc(id) + '" data-author-id="' + esc(creator) + '">' +
       '<div class="buzz-media">' + (src
-        ? '<video playsinline webkit-playsinline loop preload="metadata" muted ' + (poster ? 'poster="' + esc(poster) + '" ' : '') + 'src="' + esc(src) + '"></video>'
+        ? '<video aria-label="' + esc(item.altText || caption || 'Campus video') + '" playsinline webkit-playsinline loop preload="metadata" muted ' + (poster ? 'poster="' + esc(poster) + '" ' : '') + 'src="' + esc(src) + '"></video>'
         : '<div class="buzz-placeholder"><i class="fas fa-circle-play"></i></div>') + '</div>' +
       '<div class="buzz-shade"></div>' +
       '<button class="buzz-sound" type="button" data-buzz-action="sound" aria-label="' + (state.muted ? 'Turn sound on' : 'Mute videos') + '"><i class="fas ' + (state.muted ? 'fa-volume-xmark' : 'fa-volume-high') + '"></i></button>' +
       '<div class="buzz-rail">' +
         '<button class="buzz-action' + (liked ? ' liked' : '') + '" type="button" data-buzz-action="like" aria-pressed="' + (liked ? 'true' : 'false') + '"><i class="fas fa-heart"></i><span>' + (likes > 0 ? compact(likes) : '') + '</span></button>' +
         '<button class="buzz-action" type="button" data-buzz-action="comments"><i class="fas fa-comment"></i><span>' + (comments > 0 ? compact(comments) : '') + '</span></button>' +
-        '<button class="buzz-action" type="button" data-buzz-action="share"><i class="fas fa-share"></i><span>Share</span></button>' +
+        '<button class="buzz-action" type="button" data-buzz-action="share"><i class="fas fa-share"></i><span>Share</span></button>' + report +
       '</div>' +
       '<div class="buzz-info">' + (who ? '<div class="buzz-author-row"><div class="buzz-author">@' + esc(who) + '</div>' : '<div class="buzz-author-row">') +
         (creator && !own ? '<button class="buzz-follow' + (following ? ' is-following' : '') + '" type="button" data-buzz-action="follow" aria-pressed="' + (following ? 'true' : 'false') + '">' + (following ? 'Following' : 'Follow') + '</button>' : '') +
@@ -181,7 +184,7 @@
     state.loading = true;
     if (feed && !state.all.length) feed.innerHTML = '<article class="hshs-sk-buzz" aria-hidden="true"><div class="hshs-sk-buzz-media"></div><div class="hshs-sk-buzz-cap"><b></b><em></em></div></article>';
     try {
-      var mediaSlots = await import('/js/media-slots.js');
+      var mediaSlots = await import('/js/media-slots.js?v=261129reports1');
       await mediaSlots.loadSlots(['vibe_feed'], { vibe_feed: feed }, {
         renderers: {
           vibe_feed: function (slot, items) {
@@ -199,6 +202,8 @@
                 description: item.description || item.caption || '',
                 author: item.author || '',
                 author_id: item.authorId || '',
+                table: item.table || 'videos',
+                altText: item.altText || '',
                 likes: Number(item.likes) > 0 ? Number(item.likes) : null,
                 comments: Number(item.comments) > 0 ? Number(item.comments) : null,
                 created_at: item.createdAt,

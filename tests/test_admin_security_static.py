@@ -37,7 +37,10 @@ def test_admin_worker_uses_verified_firebase_jwks():
 def test_worker_partial_updates_are_whitelisted_and_preserve_fields():
     source = read("worker/hshs-r2-sign.js")
     assert "const fields = [\"title\", \"description\", \"category\", \"class_tag\", \"image_url\", \"thumbnail_url\", \"video_url\", \"media_key\", \"width\", \"height\", \"featured\"]" in source
-    assert "if (target === \"posts\" && Object.prototype.hasOwnProperty.call(body, \"status\"))" in source
+    assert "if (Object.prototype.hasOwnProperty.call(body, \"status\"))" in source
+    assert 'const allowedStatus = target === "posts" ? ["draft", "published", "hidden"] : ["published", "hidden"]' in source
+    assert 'if (target !== "videos") data.updated_at = new Date().toISOString();' in source
+    assert 'if (poster_key && target === "videos") data.poster_key = poster_key;' in source
     assert 'if (!data) return reply({ error: "Content not found" }, 404, true);' in source
 
 
@@ -63,7 +66,8 @@ def test_public_worker_upload_routes_require_auth_and_ownership():
     assert 'if (!isAdmin(verified, env)) return reply({ error: "Forbidden" }, 403);' in source
     assert "async function assertCanWrite(bucket, uid, key)" in source
     assert "customMetadata: { uid: verified.uid }" in source
-    assert "Content-Length required" in source
+    assert 'const lengthHeader = request.headers.get("content-length");' in source
+    assert 'if (lengthHeader && declaredLen === null)' in source
     assert "Access-Control-Allow-Origin: \"*\"" not in source
     assert "env.ALLOWED_ORIGINS" in source
 
@@ -77,3 +81,62 @@ def test_lockdown_trigger_null_checks_do_not_block_default_nulls():
     sql = read("supabase-migration-admin-lockdown.sql")
     assert "coalesce(new_values -> 'featured_at', 'null'::jsonb) <> 'null'::jsonb" in sql
     assert "not in ('null'::jsonb, '\"user\"'::jsonb)" in sql
+
+
+def test_studio_compose_metadata_drafts_and_cancellation():
+    studio = read("js/hshs-studio.js")
+    storage = read("js/storage.js")
+    db = read("js/db.js")
+    assert "function renderCompose()" in studio
+    assert "maxlength=\"500\"" in studio
+    assert "hshs_studio_draft_" in studio
+    assert "new AbortController()" in studio
+    assert "signal: ac.signal" in studio
+    assert "Only post people who are happy to be shown. No private info." in studio
+    assert "function uploadPoster(file, options)" in storage
+    assert 'key = "thumbnails/"' in storage
+    assert "up.processedKey" in studio
+    assert "payload.alt_text" in db
+    assert "payload.event_id" in db
+    assert "payload.poster_key" in db
+    assert "alert(" not in studio
+
+
+def test_studio_migrations_add_only_requested_columns():
+    sql = read("supabase-migration-studio-fields.sql")
+    for table in ("posts", "photos", "videos"):
+        assert f"alter table public.{table}" in sql
+    assert sql.count("add column if not exists alt_text text") == 3
+    assert sql.count("add column if not exists event_id uuid references public.events(id) on delete set null") == 3
+
+
+def test_content_reports_are_firebase_bound_and_private():
+    sql = read("supabase-migration-content-reports.sql")
+    assert "create table if not exists public.content_reports" in sql
+    assert "unique (item_table, item_id, reporter_id)" in sql
+    assert "reporter_id = public.hshs_firebase_uid()" in sql
+    assert "grant insert on public.content_reports to authenticated" in sql
+    assert "revoke all on public.content_reports from anon, authenticated" in sql
+    assert "status is null or status = 'published'" in sql
+
+
+def test_worker_admin_reports_and_video_schema_safety():
+    source = read("worker/hshs-r2-sign.js")
+    assert 'url.pathname === "/admin/reports" && request.method === "GET"' in source
+    assert 'url.pathname.match(/^\\/admin\\/reports\\/([^/]+)$/)' in source
+    assert '["actioned", "dismissed"].includes(body.status)' in source
+    assert 'if (target === "videos") { data.video_url = video_url; }' in source
+    assert 'data.type = "video"' not in source
+    assert 'if (target !== "videos") data.updated_at' in source
+
+
+def test_public_queries_filter_hidden_media_and_report_api_exists():
+    db = read("js/db.js")
+    admin = read("js/admin.js")
+    api = read("js/admin-api.js")
+    assert 'q.or("status.is.null,status.eq.published")' in db
+    assert "async createContentReport" in db
+    assert "adminReportsPanel" in admin
+    assert "handleReportAction" in admin
+    assert "async listReports()" in api
+    assert "async updateReport(id, status)" in api

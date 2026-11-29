@@ -5,7 +5,7 @@
 
   var PAGE = 'gallery';
   var PAGE_SIZE = 48;
-  var CSS_VER = '261124card2';
+  var CSS_VER = '261129reportpreview2';
 
   var state = {
     type: 'all',
@@ -123,7 +123,8 @@
     item._author = safeAuthor(item);
     item.author = item._author;
     var rawCat = String(item.category || item.tag || item.className || item.class_name || '').trim();
-    item._subtitle = rawCat && rawCat.toLowerCase() !== 'all' ? rawCat : '';
+    var classLabel = String(item.class_tag || item.classTag || '').trim();
+    item._subtitle = [rawCat && rawCat.toLowerCase() !== 'all' ? rawCat : '', classLabel].filter(Boolean).join(' · ');
     item.category = rawCat.toLowerCase();
     item._hasLikes = item.hasLikesCount != null ? item.hasLikesCount === true : item.likes != null || item.likesCount != null;
     item._hasComments = item.hasCommentsCount != null ? item.hasCommentsCount === true : item.comments != null || item.commentsCount != null;
@@ -212,7 +213,7 @@
       media = document.createElement('img');
       media.className = 'gallery-media';
       media.src = p._media;
-      media.alt = p._title || '';
+      media.alt = p.alt_text || p.altText || p._title || '';
       media.loading = index === 0 ? 'eager' : 'lazy';
       media.decoding = 'async';
       if (p.srcSet) media.srcset = p.srcSet;
@@ -227,10 +228,11 @@
     wrap.appendChild(media);
     fig.appendChild(wrap);
 
-    if (p._title) {
+    var captionText = String(p.description || p._description || p._title || '');
+    if (captionText) {
       var cap = document.createElement('p');
       cap.className = 'hshs-feed-caption';
-      cap.textContent = p._title;
+      cap.textContent = captionText;
       fig.appendChild(cap);
     }
 
@@ -243,6 +245,19 @@
       '<time class="hshs-feed-time">' + esc(relTime(p.createdAt)) + '</time>' +
       '<button type="button" data-action="save" aria-label="Save" title="Save" class="' + (state.saved[p.id] ? 'is-on' : '') + '"><span class="gallery-action-symbol" aria-hidden="true">' + (state.saved[p.id] ? '▣' : '▢') + '</span><span>Save</span></button>';
     fig.appendChild(actions);
+    var viewerUid = (window.hshsAuthUser && window.hshsAuthUser.uid) || '';
+    var ownerId = String(p.authorId || p.author_id || '');
+    if (viewerUid && p.id && ownerId && viewerUid !== ownerId) {
+      var reportBtn = document.createElement('button');
+      reportBtn.type = 'button';
+      reportBtn.className = 'gallery-report-action';
+      reportBtn.textContent = 'Report';
+      reportBtn.setAttribute('data-hshs-report', '1');
+      reportBtn.setAttribute('data-report-table', p.table || (isVideo ? 'videos' : 'posts'));
+      reportBtn.setAttribute('data-report-id', String(p.id));
+      reportBtn.setAttribute('data-report-author', ownerId);
+      actions.appendChild(reportBtn);
+    }
 
     return fig;
   }
@@ -314,7 +329,7 @@
     setLoading(true);
     var feed = document.getElementById('galleryFeed');
     try {
-      var mediaSlots = await import('/js/media-slots.js');
+      var mediaSlots = await import('/js/media-slots.js?v=261129reports1');
       await mediaSlots.loadSlots(['gallery_feed'], { gallery_feed: feed }, {
         renderers: {
           gallery_feed: function (slot, items) {
@@ -338,6 +353,8 @@
                 height: item.height || 0,
                 author: item.author || '',
                 author_id: item.authorId || '',
+                table: item.table || (item.video ? 'videos' : 'posts'),
+                alt_text: item.altText || '',
                 category: item.category || '',
                 createdAt: item.createdAt,
                 likes: Number(item.likes) > 0 ? Number(item.likes) : null,
@@ -515,6 +532,10 @@
       }
       return;
     }
+    if (action === 'report') {
+      if (global.HshsReport) global.HshsReport.open({ table: item.table || (item.type === 'video' ? 'videos' : 'posts'), id: item.id, authorId: item.authorId || item.author_id });
+      return;
+    }
     if (action === 'comment') openNotes(item, btn);
   }
   function openViewer(index) {
@@ -528,6 +549,15 @@
     stage.innerHTML = item.type === 'video' && item._video
       ? '<video src="' + esc(item._video) + '" poster="' + esc(item._media) + '" controls autoplay playsinline></video>'
       : '<img src="' + esc(item._media) + '" alt="' + esc(item.title) + '">';
+    var reportBtn = box.querySelector('[data-gv-act="report"]');
+    var viewerUid = (window.hshsAuthUser && window.hshsAuthUser.uid) || '';
+    var ownerId = String(item.authorId || item.author_id || '');
+    if (reportBtn) {
+      reportBtn.hidden = !(viewerUid && item.id && ownerId && viewerUid !== ownerId);
+      reportBtn.setAttribute('data-report-table', item.table || (item.type === 'video' ? 'videos' : 'posts'));
+      reportBtn.setAttribute('data-report-id', String(item.id || ''));
+      reportBtn.setAttribute('data-report-author', ownerId);
+    }
     var title = document.getElementById('gvTitle');
     var by = document.getElementById('gvBy');
     if (title) title.textContent = item.title;
@@ -628,7 +658,7 @@
       if (cmd === 'close') closeViewer();
       if (cmd === 'prev' && state.view > 0) openViewer(state.view - 1);
       if (cmd === 'next' && state.view < state.items.length - 1) openViewer(state.view + 1);
-      if (cmd === 'like' || cmd === 'save' || cmd === 'share') {
+      if (cmd === 'like' || cmd === 'save' || cmd === 'share' || cmd === 'report') {
         var item = state.items[state.view];
         if (item) onAction(cmd, item.id, gv);
       }
@@ -677,8 +707,24 @@
     refresh: function () {
       if (isPage()) loadAll();
     },
+    renderPreview: function (item) {
+      var normalized = normalize(item, item && item.type);
+      if (!normalized) normalized = Object.assign({}, item || {});
+      normalized._title = titleFromPreview(item);
+      normalized.title = normalized._title;
+      normalized._author = String(item && item.author || 'Campus student');
+      normalized._subtitle = [item && item.category, item && (item.class_tag || item.classTag)].filter(Boolean).join(' · ');
+      normalized._media = String(item && (item.imageUrl || item.image_url || item.thumbnailUrl || item.thumbnail_url) || '');
+      normalized._video = String(item && (item.videoUrl || item.video_url) || '');
+      normalized.type = item && item.type === 'video' ? 'video' : 'photo';
+      normalized.alt_text = item && (item.alt_text || item.altText) || '';
+      return renderCardEl(normalized, 0);
+    },
     paint: paint
   };
+  function titleFromPreview(item) {
+    return String(item && (item.title || item.caption || item.description) || '').trim();
+  }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();

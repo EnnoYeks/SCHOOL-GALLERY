@@ -31,7 +31,7 @@
       } catch (e) { this.isAdmin = false; }
       if (!this.isAdmin) { this.showLock('You do not have permission', 'This area is for admins only.', null); return; }
       this.render(); this.bind();
-      await Promise.all([this.loadRecentItems(), this.loadEventsList(), this.loadOfficialPosts()]);
+      await Promise.all([this.loadRecentItems(), this.loadEventsList(), this.loadOfficialPosts(), this.loadReports()]);
     }
 
     waitForAdminApi() {
@@ -70,6 +70,7 @@
       panels.innerHTML = [
         '<header class="admin-welcome"><div><p class="admin-eyebrow">HSHS WORLD · CONTROL ROOM</p><h1>Home & content control</h1><p class="admin-muted">Upload to Gallery, pin Featured Today, and manage events.</p></div>',
         '<button class="admin-btn admin-btn-quiet" id="adminRefresh" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button></header>',
+        '<nav class="admin-tabs" aria-label="Admin sections"><button type="button" class="is-active" id="adminControlTab">Control room</button><button type="button" id="adminReportsTab">Reports</button></nav>',
         '<section class="admin-stat-grid">',
         '<article class="admin-stat"><p>Posts</p><strong id="adminPostCount">0</strong><small>Latest</small></article>',
         '<article class="admin-stat"><p>Photos</p><strong id="adminPhotoCount">0</strong><small>Gallery</small></article>',
@@ -102,7 +103,9 @@
         '<button class="admin-btn admin-btn-primary" type="submit">Add event</button><p id="adminFeedback" class="admin-feedback"></p></form>',
         '<div id="eventsList" class="admin-event-list"><div class="admin-empty">Loading…</div></div></section></div>',
         '<section class="admin-panel" style="margin-top:18px"><div class="admin-panel-head"><div><p class="admin-eyebrow">OFFICIAL</p><h2>Official posts</h2></div></div>',
-        '<div id="officialList" class="admin-item-list"><div class="admin-empty">Loading…</div></div></section>'
+        '<div id="officialList" class="admin-item-list"><div class="admin-empty">Loading…</div></div></section>',
+        '<section class="admin-panel admin-reports-panel" id="adminReportsPanel" style="margin-top:18px"><div class="admin-panel-head"><div><p class="admin-eyebrow">COMMUNITY SAFETY</p><h2>Reports</h2><p class="admin-muted">Review reports and hide or remove content when needed.</p></div><button type="button" class="admin-btn admin-btn-quiet" id="adminReportsRefresh">Refresh reports</button></div>',
+        '<div id="adminReportsList" class="admin-report-list"><div class="admin-empty">Loading reports…</div></div></section>'
       ].join('');
       this.syncUploadUi();
     }
@@ -134,6 +137,15 @@
         });
       }
       $('adminRefresh') && $('adminRefresh').addEventListener('click', () => this.init());
+      $('adminReportsRefresh') && $('adminReportsRefresh').addEventListener('click', () => this.loadReports());
+      $('adminReportsTab') && $('adminReportsTab').addEventListener('click', () => {
+        $('adminReportsTab').classList.add('is-active'); $('adminControlTab') && $('adminControlTab').classList.remove('is-active');
+        $('adminReportsPanel') && $('adminReportsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      $('adminControlTab') && $('adminControlTab').addEventListener('click', () => {
+        $('adminControlTab').classList.add('is-active'); $('adminReportsTab') && $('adminReportsTab').classList.remove('is-active');
+        $('adminPanels') && $('adminPanels').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
       $('pinBtn') && $('pinBtn').addEventListener('click', () => this.pinItem(true));
       $('unpinBtn') && $('unpinBtn').addEventListener('click', () => this.pinItem(false));
       $('adminEventForm') && $('adminEventForm').addEventListener('submit', (e) => { e.preventDefault(); this.addEvent(); });
@@ -228,6 +240,69 @@
         if (progress && progress.fail) progress.fail(e.message || 'Could not save');
       } finally {
         this.busy = false; this.setProgress(null);
+      }
+    }
+
+    async loadReports() {
+      const box = $('adminReportsList');
+      if (!box || !window.adminApi || typeof window.adminApi.listReports !== 'function') return;
+      box.innerHTML = '<div class="admin-empty">Loading reports…</div>';
+      try {
+        const response = await window.adminApi.listReports();
+        const reports = Array.isArray(response && response.reports) ? response.reports : [];
+        if (!reports.length) { box.innerHTML = '<div class="admin-empty">No open reports. You are all caught up.</div>'; return; }
+        const reasonLabels = { inappropriate: 'Inappropriate content', bullying: 'Bullying or harassment', private_info: 'Private information', spam: 'Spam', other: 'Something else' };
+        box.innerHTML = reports.map(report => {
+          const item = report.item || null;
+          const table = ALLOWED.has(report.item_table) ? report.item_table : '';
+          const thumb = safeMediaUrl(report.thumbnail || (item && (item.thumbnail_url || item.image_url || item.image)) || '');
+          const title = report.title || (item && (item.title || item.description)) || 'Content unavailable';
+          const created = report.created_at ? new Date(report.created_at).toLocaleString() : '';
+          const unavailable = !item || !table;
+          return '<article class="admin-report-row" data-report-id="' + esc(report.id) + '">' +
+            (thumb ? '<img class="admin-report-thumb" src="' + esc(thumb) + '" alt="">' : '<span class="admin-report-thumb admin-report-placeholder"><i class="fa-solid fa-flag"></i></span>') +
+            '<div class="admin-report-copy"><strong>' + esc(title) + '</strong><small>' + esc(table || report.item_table) + ' · ' + esc(reasonLabels[report.reason] || report.reason) + (created ? ' · ' + esc(created) : '') + '</small>' +
+            (report.note ? '<p>' + esc(report.note) + '</p>' : '') + '</div>' +
+            '<div class="admin-report-actions"><button type="button" class="admin-btn admin-btn-primary" data-report-action="hide" data-table="' + esc(table) + '" data-item-id="' + esc(report.item_id) + '"' + (unavailable ? ' disabled' : '') + '>Hide</button>' +
+            '<button type="button" class="admin-btn admin-btn-danger" data-report-action="delete" data-table="' + esc(table) + '" data-item-id="' + esc(report.item_id) + '"' + (unavailable ? ' disabled' : '') + '>Delete</button>' +
+            '<button type="button" class="admin-btn admin-btn-quiet" data-report-action="dismiss" data-report-id="' + esc(report.id) + '">Dismiss</button></div></article>';
+        }).join('');
+        box.querySelectorAll('[data-report-action]').forEach(button => {
+          button.addEventListener('click', () => this.handleReportAction(button));
+        });
+      } catch (error) {
+        box.innerHTML = '<div class="admin-empty">Could not load reports: ' + esc(error && error.message || 'Try again') + '</div>';
+      }
+    }
+
+    async handleReportAction(button) {
+      if (this.busy || !window.adminApi) return;
+      const action = button.getAttribute('data-report-action');
+      const row = button.closest('.admin-report-row');
+      const reportId = (row && row.getAttribute('data-report-id')) || button.getAttribute('data-report-id');
+      const table = button.getAttribute('data-table');
+      const itemId = button.getAttribute('data-item-id');
+      if (!reportId) return;
+      if (action === 'delete' && !window.confirm('Delete this content and its stored media? This cannot be undone.')) return;
+      this.busy = true;
+      button.disabled = true;
+      try {
+        if (action === 'hide') {
+          await window.adminApi.updateContent(table, itemId, { status: 'hidden' });
+          await window.adminApi.updateReport(reportId, 'actioned');
+        } else if (action === 'delete') {
+          await window.adminApi.deleteContent(table, itemId);
+          await window.adminApi.updateReport(reportId, 'actioned');
+        } else if (action === 'dismiss') {
+          await window.adminApi.updateReport(reportId, 'dismissed');
+        }
+        await this.loadReports();
+        if (action !== 'dismiss') await this.loadRecentItems();
+      } catch (error) {
+        this.setFeedback('adminFeedback', error && error.message || 'Could not update report', false);
+        button.disabled = false;
+      } finally {
+        this.busy = false;
       }
     }
 

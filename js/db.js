@@ -107,6 +107,7 @@ class Database {
                 .order("created_at", { ascending: false })
                 .range(offset, offset + limitValue - 1);
             if (table === "posts") q = q.eq("status", "published");
+            if (table === "photos" || table === "videos") q = q.or("status.is.null,status.eq.published");
             if (extra.eq) Object.entries(extra.eq).forEach(([k, v]) => q = q.eq(k, v));
             const { data, error } = await q;
             if (error) throw error;
@@ -139,6 +140,7 @@ class Database {
                     .order("featured_at", { ascending: false })
                     .limit(limitCount);
                 if (table === "posts") q = q.eq("status", "published");
+                if (table === "photos" || table === "videos") q = q.or("status.is.null,status.eq.published");
                 const { data } = await q;
                 return (data || []).map(row => this.normalizeItem({ ...row, type: table === "videos" ? "video" : (row.type || "photo") }));
             }));
@@ -207,6 +209,7 @@ class Database {
                 height: Number.isInteger(data.height) && data.height > 0 ? data.height : null,
                 destinations: Array.isArray(data.destinations) ? data.destinations : ["gallery"],
                 sound_id: data.soundId || null,
+                filter: data.filter || null,
                 author: data.author || meta.author,
                 author_id: data.authorId || meta.authorId,
                 likes: 0,
@@ -217,6 +220,8 @@ class Database {
                 is_official: false,
                 author_role: "user"
             };
+            if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
+            if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
             const { data: row, error } = await supabase.from("posts").insert(payload).select().single();
             if (error) throw error;
             return this.normalizeItem(row);
@@ -250,6 +255,8 @@ class Database {
                 views: 0,
                 comments: 0
             };
+            if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
+            if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
             const { data: row, error } = await supabase.from("photos").insert(payload).select().single();
             if (error) throw error;
             return this.normalizeItem(row);
@@ -286,6 +293,9 @@ class Database {
                 shares: 0,
                 featured: !!videoData.featured
             };
+            if (videoData.posterKey || videoData.poster_key) payload.poster_key = videoData.posterKey || videoData.poster_key;
+            if (videoData.altText || videoData.alt_text) payload.alt_text = String(videoData.altText || videoData.alt_text).slice(0, 150);
+            if (videoData.eventId || videoData.event_id) payload.event_id = videoData.eventId || videoData.event_id;
             const { data: row, error } = await supabase.from("videos").insert(payload).select().single();
             if (error) throw error;
             return this.normalizeItem(row);
@@ -315,6 +325,18 @@ class Database {
     async getAuthenticatedUid() {
         const user = auth?.currentUser;
         return user && !user.isAnonymous ? user.uid : null;
+    }
+
+    async createContentReport(itemTable, itemId, reason, note = "") {
+        const uid = await this.getAuthenticatedUid();
+        if (!uid) throw new Error("Sign in to report content.");
+        if (!["posts", "photos", "videos"].includes(itemTable) || !itemId) throw new Error("Invalid content item.");
+        if (!["inappropriate", "bullying", "private_info", "spam", "other"].includes(reason)) throw new Error("Choose a report reason.");
+        const payload = { item_table: itemTable, item_id: itemId, reporter_id: uid, reason, note: String(note || "").trim().slice(0, 300) || null };
+        const { error } = await supabaseSocial.from("content_reports").insert(payload);
+        if (error && error.code === "23505") return { ok: true, duplicate: true };
+        if (error) throw error;
+        return { ok: true, duplicate: false };
     }
 
     async getVideoSocial(videoIds = []) {

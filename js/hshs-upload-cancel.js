@@ -44,6 +44,7 @@
 
   function hardClose() {
     if (closing) return;
+    if (typeof window.__hshsBeforeCloseUpload === 'function' && window.__hshsBeforeCloseUpload() === false) return;
     closing = true;
     window.__hshsUploadClosed = true;
     window.__hshsUploadGen = (window.__hshsUploadGen || 0) + 1;

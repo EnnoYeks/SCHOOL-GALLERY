@@ -213,13 +213,14 @@ function itemShape(item) {
     title: item.title || media.title || item.caption || "",
     description: item.description || media.description || "",
     author: item.author || media.author || "",
-    authorId: item.authorId || media.authorId || "",
+    authorId: item.authorId || item.author_id || media.authorId || media.author_id || "",
+    altText: item.altText || item.alt_text || media.altText || media.alt_text || "",
+    table: item.table || media.table || "",
     category: item.category || media.category || "",
     likes: item.likes == null ? null : Number(item.likes),
     views: item.views == null ? null : Number(item.views),
     comments: item.comments == null ? null : Number(item.comments),
     createdAt: item.createdAt || media.createdAt || null,
-    table: item.table || media.table || "",
     mediaKey: item.mediaKey || item.media_key || media.mediaKey || media.media_key || ""
   };
 }
@@ -293,7 +294,7 @@ export function renderSlot(key, container, suppliedSlot, options = {}) {
       img.src = item.src;
       if (item.srcSet) img.srcset = item.srcSet;
       img.sizes = key === "home_hero" ? "100vw" : slot.layout === "strip" ? "320px" : "(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw";
-      img.alt = item.caption || "HSHS World media";
+      img.alt = item.altText || item.caption || "HSHS World media";
       img.loading = key === "home_hero" && index === 0 ? "eager" : "lazy";
       img.decoding = "async";
       if (key === "home_hero" && index === 0) img.fetchPriority = "high";
