@@ -208,7 +208,8 @@ module.exports = async function slots(req, res) {
       visible: slot.visible,
       items: await getSlotItems(sb, slot)
     })));
-    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+    // Media slots feed live uploads; stale CDN responses hide newly published posts.
+    res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({ slots: result });
   } catch (error) {
     console.error("[api/slots]", error.message);
