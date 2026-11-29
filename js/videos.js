@@ -6,23 +6,24 @@ class VideosPage {
         this.index = 0;
         this.filter = "all";
         this.search = "";
-        this.pageSize = 12;
         this.loading = false;
         this.hasMore = true;
-        this.previewCleanups = [];
-        this.previewObserver = null;
         this.init();
     }
     async init() {
         this.bindFilters();
         this.bindSearch();
-        this.bindLoadMore();
         this.bindPlayer();
-        document.getElementById("uploadVideoBtn")?.addEventListener("click", () => {
-            const target = document.querySelector('[data-route="admin"]') || document.querySelector('a[href*="admin"]');
-            if (target) target.click();
-            else window.location.href = window.HshsPaths ? HshsPaths.href("admin") : "/admin/";
-        });
+        const uploadBtn = document.getElementById("uploadVideoBtn");
+        const isAdmin = !!(window.hshsAuthUser && (window.hshsAuthUser.admin || window.hshsAuthUser.isAdmin || (window.ADMIN_EMAILS && window.ADMIN_EMAILS.includes(window.hshsAuthUser.email))));
+        if (uploadBtn) {
+            uploadBtn.hidden = !isAdmin;
+            if (isAdmin) uploadBtn.addEventListener("click", () => {
+                const target = document.querySelector('[data-route="admin"]') || document.querySelector('a[href*="admin"]');
+                if (target) target.click();
+                else window.location.href = window.HshsPaths ? HshsPaths.href("admin") : "/admin/";
+            });
+        }
         await this.load(false);
     }
     async load(append = false) {
@@ -30,8 +31,6 @@ class VideosPage {
         const container = document.getElementById("videosContainer");
         if (!container) return;
         this.loading = true;
-        var moreBtn = document.getElementById("loadMoreVideos");
-        var inline = (append && moreBtn && window.HshsLoading && HshsLoading.inline) ? HshsLoading.inline(moreBtn, 'sm') : null;
         if (!append) container.innerHTML = this.skeletons();
         try {
             const mediaSlots = await import("/js/media-slots.js?v=261129media1");
@@ -74,13 +73,7 @@ class VideosPage {
             this.hasMore = false;
             this.apply();
         } finally {
-            if (inline) inline.hide();
             this.loading = false;
-            const loadMore = document.getElementById("loadMoreVideos");
-            if (loadMore) {
-                loadMore.hidden = true;
-                loadMore.disabled = false;
-            }
         }
     }
     safeMedia(value) {
@@ -145,6 +138,16 @@ class VideosPage {
             }
         });
         this.enhanceCards();
+        this.hideEmptyCategoryTabs();
+    }
+    hideEmptyCategoryTabs() {
+        const cats = ['sports', 'events', 'academics'];
+        const have = Object.create(null);
+        this.videos.forEach(v => { if (v.category) have[String(v.category).toLowerCase()] = true; });
+        document.querySelectorAll('.video-tab').forEach(tab => {
+            const f = tab.dataset.filter;
+            if (cats.indexOf(f) !== -1) tab.hidden = !have[f];
+        });
     }
     statsRow(v){ const i=[]; if(Number(v.likes)>0) i.push('<span><svg aria-hidden="true"><use href="#i-heart"/></svg>'+this.num(v.likes)+'</span>'); if(Number(v.views)>0) i.push('<span><svg aria-hidden="true"><use href="#i-eye"/></svg>'+this.num(v.views)+'</span>'); if(Number(v.comments)>0) i.push('<span><svg aria-hidden="true"><use href="#i-message"/></svg>'+this.num(v.comments)+'</span>'); return i.length?'<div class="media-stats">'+i.join('')+'</div>':''; }
     featCard(v, index, first) {
@@ -241,7 +244,6 @@ class VideosPage {
         }));
     }
     bindSearch(){document.getElementById("searchInput")?.addEventListener("input", e => { this.search = e.target.value.toLowerCase().trim(); this.apply(); });}
-    bindLoadMore(){document.getElementById("loadMoreVideos")?.addEventListener("click", () => this.load(true));}
     setPlayIcon(playing) {
         const btn = document.getElementById("playPauseBtn");
         if (!btn) return;
@@ -335,8 +337,6 @@ class VideosPage {
     escape(v){ return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c])); }
     attr(v){ return this.escape(v); }
     destroy(){
-        try { if (this.previewCleanups) this.previewCleanups.forEach(fn => { try { fn(); } catch (_) {} }); this.previewCleanups = []; } catch (_) {}
-        try { if (this.previewObserver) { this.previewObserver.disconnect(); this.previewObserver = null; } } catch (_) {}
         try { if (this._keyHandler) { document.removeEventListener("keydown", this._keyHandler); this._keyHandler = null; } } catch (_) {}
         try { this.closePlayer(); } catch (_) {}
     }
