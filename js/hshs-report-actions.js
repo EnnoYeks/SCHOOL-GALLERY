@@ -10,6 +10,14 @@
     ['other', 'Something else']
   ];
 
+  function ensureStyles() {
+    if (document.getElementById('hshs-report-styles')) return;
+    var style = document.createElement('style');
+    style.id = 'hshs-report-styles';
+    style.textContent = '.hshs-report-sheet{position:fixed;inset:0;z-index:140000;background:rgba(0,0,0,.76);backdrop-filter:blur(8px);display:grid;place-items:end center;padding:16px}.hshs-report-panel{width:min(100%,440px);box-sizing:border-box;padding:22px;border-radius:20px 20px 16px 16px;background:#101010;border:1px solid rgba(255,255,255,.12);color:#fff;display:flex;flex-direction:column;gap:12px}.hshs-report-panel h2{font-size:18px;margin:0}.hshs-report-panel p{margin:0;color:rgba(255,255,255,.62);font-size:13px}.hshs-report-panel select,.hshs-report-panel textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#181818;color:#fff;font:inherit}.hshs-report-actions{display:flex;gap:10px}.hshs-report-actions button{flex:1;min-height:44px;border:0;border-radius:999px;background:#7c3aed;color:#fff;font-weight:700}.hshs-report-actions button:first-child{background:rgba(255,255,255,.1)}.hshs-report-actions button:disabled{opacity:.5}.hshs-report-feedback{min-height:18px}';
+    document.head.appendChild(style);
+  }
+
   function close() {
     var old = document.getElementById('hshsReportSheet');
     if (old) old.remove();
@@ -29,6 +37,7 @@
     if (item.authorId && String(item.authorId) === String(uid)) return false;
 
     close();
+    ensureStyles();
     var sheet = document.createElement('div');
     sheet.id = 'hshsReportSheet';
     sheet.className = 'hshs-report-sheet';
