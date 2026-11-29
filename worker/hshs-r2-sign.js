@@ -29,6 +29,9 @@ const ALLOWED_ORIGIN = "https://hshsgallery.vercel.app";
 let certsCache = { keys: null, expires: 0 };
 
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runScheduledIntelligence(env, controller.scheduledTime));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     const bucket = env.MEDIA_BUCKET || env.MEDIA || env.BUCKET || env.hshs_world_media;
@@ -167,6 +170,7 @@ export default {
         try { body = await request.json(); } catch (e) { return reply({ error: "Invalid JSON" }, 400, true); }
         const question = String(body.question || "").trim().slice(0, 500);
         if (!question) return reply({ error: "Enter a question" }, 400, true);
+        if (/@|\b(?:\+?\d[\d\s().-]{7,}\d)\b/i.test(question) || /student name|private message|student record|reporter identity|phone number|email address/i.test(question)) return reply({ error: "Ask about aggregate platform operations only. Do not include student or personal information." }, 400, true);
         if (!env.AI || typeof env.AI.run !== "function") return reply({ error: "Workers AI is not configured. Reports remain available without AI." }, 503, true);
         try {
           const metrics = await intelligenceMetrics(env, bucket);
@@ -186,6 +190,7 @@ export default {
         try { body = await request.json(); } catch (e) { return reply({ error: "Invalid JSON" }, 400, true); }
         const brief = String(body.brief || "").trim().slice(0, 1000);
         if (!brief) return reply({ error: "Enter an announcement brief" }, 400, true);
+        if (/@|\b(?:\+?\d[\d\s().-]{7,}\d)\b/i.test(brief) || /student name|private message|student record|phone number|email address/i.test(brief)) return reply({ error: "Remove student and personal information before requesting a draft." }, 400, true);
         if (!env.AI || typeof env.AI.run !== "function") return reply({ error: "Workers AI is not configured." }, 503, true);
         try {
           const output = await env.AI.run(env.AI_MODEL || "@cf/meta/llama-3.1-8b-instruct", {
@@ -462,11 +467,15 @@ async function exactTableCount(env, table) {
   return Number(match[1]);
 }
 
-async function intelligenceMetrics(env, bucket) {
+async function intelligenceMetrics(env, bucket, period = null) {
   const metrics = { posts: null, photos: null, videos: null, open_reports: null, r2_objects: null, r2_bytes: null, r2_available: !!bucket, warnings: [] };
   for (const [key, table] of [["posts","posts"],["photos","photos"],["videos","videos"],["open_reports","content_reports"]]) {
     try {
       const params = table === "content_reports" ? { select:"id", status:"eq.open" } : { select:"id" };
+      if (period) {
+        const endExclusive = new Date(new Date(period.end + "T00:00:00Z").getTime() + 86400000).toISOString();
+        params.and = "(created_at.gte." + period.start + "T00:00:00Z,created_at.lt." + endExclusive + ")";
+      }
       const url = supabaseRestUrl(env, table, params);
       const response = await fetch(url, { method:"HEAD", headers:{
         apikey:env.SUPABASE_SERVICE_ROLE_KEY, Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY,
@@ -515,7 +524,7 @@ function reportPeriod(type, now) {
 
 async function runIntelligenceReport(env, type, now, triggerType, uid, bucket) {
   const period=reportPeriod(type,now);
-  const metrics=await intelligenceMetrics(env,bucket);
+  const metrics=await intelligenceMetrics(env,bucket,period);
   const warnings=metrics.warnings||[];
   const status=warnings.length?"partial":"complete";
   const payload={report_type:type,period_start:period.start,period_end:period.end,status,metrics,summary:null,ai_used:false,warnings,created_at:new Date().toISOString(),created_by:uid||null};
