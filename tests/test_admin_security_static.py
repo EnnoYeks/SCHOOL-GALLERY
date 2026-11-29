@@ -66,7 +66,8 @@ def test_public_worker_upload_routes_require_auth_and_ownership():
     assert 'if (!isAdmin(verified, env)) return reply({ error: "Forbidden" }, 403);' in source
     assert "async function assertCanWrite(bucket, uid, key)" in source
     assert "customMetadata: { uid: verified.uid }" in source
-    assert "Content-Length required" in source
+    assert 'const lengthHeader = request.headers.get("content-length");' in source
+    assert 'if (lengthHeader && declaredLen === null)' in source
     assert "Access-Control-Allow-Origin: \"*\"" not in source
     assert "env.ALLOWED_ORIGINS" in source
 
