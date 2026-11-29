@@ -134,6 +134,37 @@ export default {
         return reply({ uid, email: verified.email, admin: true }, 200, true);
       }
 
+      if (url.pathname === "/admin/reports" && request.method === "GET") {
+        const { data: reports, error } = await sb.from("content_reports")
+          .select("*").eq("status", "open").order("created_at", { ascending: false }).limit(100);
+        if (error) return reply({ error: error.message }, 500, true);
+        const joined = await Promise.all((reports || []).map(async report => {
+          const target = ALLOWED.has(report.item_table) ? report.item_table : null;
+          if (!target) return { ...report, item: null, title: "Unknown content", thumbnail: "" };
+          const { data: item, error: itemError } = await sb.from(target)
+            .select("id,title,description,image,image_url,thumbnail_url,media_key,poster_key")
+            .eq("id", report.item_id).maybeSingle();
+          if (itemError) console.warn("Report item lookup failed", itemError.message);
+          const key = item && (item.poster_key || "");
+          const thumbnail = key ? PUBLIC_MEDIA_BASE + "/" + String(key).replace(/^\/+/, "") :
+            (item && (item.thumbnail_url || item.image_url || item.image) || "");
+          return { ...report, item: item || null, title: item && (item.title || item.description) || "Content unavailable", thumbnail };
+        }));
+        return reply({ reports: joined }, 200, true);
+      }
+
+      const reportMatch = url.pathname.match(/^\/admin\/reports\/([^/]+)$/);
+      if (reportMatch && request.method === "PATCH") {
+        let body = {};
+        try { body = await request.json(); } catch (e) {}
+        if (!["actioned", "dismissed"].includes(body.status)) return reply({ error: "Invalid report status" }, 400, true);
+        const { data, error } = await sb.from("content_reports").update({ status: body.status })
+          .eq("id", reportMatch[1]).eq("status", "open").select("*").maybeSingle();
+        if (error) return reply({ error: error.message }, 500, true);
+        if (!data) return reply({ error: "Open report not found" }, 404, true);
+        return reply(data, 200, true);
+      }
+
       if (url.pathname === "/admin/posts" && request.method === "GET") {
         const { data, error } = await sb.from("posts").select("*").eq("is_official", true).order("created_at", { ascending: false });
         if (error) return reply({ error: error.message }, 500, true);
@@ -279,7 +310,18 @@ export default {
         const { data: row, error: readError } = await sb.from(target).select("*").eq("id", id).single();
         if (readError) return reply({ error: readError.message || "Lookup failed" }, 500, true);
         if (row && bucket) {
-          for (const key of [row.media_key, row.poster_key].filter(Boolean)) {
+          const keys = new Set([row.media_key, row.poster_key, row.preview_key].filter(key => typeof key === "string" && key && isUserMediaKey(key)));
+          const processedPrefix = String(row.processed_key || "");
+          if (processedPrefix.startsWith("media/") && !processedPrefix.includes("..")) {
+            let cursor;
+            for (let page = 0; page < 100; page++) {
+              const listed = await bucket.list({ prefix: processedPrefix.replace(/\/+$/, "") + "/", limit: 1000, cursor });
+              (listed.objects || []).forEach(object => { if (isUserMediaKey(object.key)) keys.add(object.key); });
+              if (!listed.truncated || !listed.cursor) break;
+              cursor = listed.cursor;
+            }
+          }
+          for (const key of keys) {
             try { await bucket.delete(key); } catch (deleteError) { console.warn("R2 cleanup failed", deleteError && deleteError.message); }
           }
         }
@@ -434,11 +476,12 @@ function contentPayload(body, target, uid, partial = false) {
         data.featured = body.featured;
       }
     }
-    if (target === "posts" && Object.prototype.hasOwnProperty.call(body, "status")) {
-      if (!["draft", "published"].includes(body.status)) return { ok: false, error: "Invalid status" };
+    if (Object.prototype.hasOwnProperty.call(body, "status")) {
+      const allowedStatus = target === "posts" ? ["draft", "published", "hidden"] : ["published", "hidden"];
+      if (!allowedStatus.includes(body.status)) return { ok: false, error: "Invalid status" };
       data.status = body.status;
     }
-    data.updated_at = new Date().toISOString();
+    if (target !== "videos") data.updated_at = new Date().toISOString();
     return { ok: true, data };
   }
 
@@ -460,10 +503,11 @@ function contentPayload(body, target, uid, partial = false) {
   if (target === "photos" && !image_url && !media_key) return { ok: false, error: "Photo requires media" };
   if (target === "videos" && !video_url && !media_key) return { ok: false, error: "Video requires media" };
   if (target === "posts" && !description && !image_url && !media_key) return { ok: false, error: "Description or media required" };
-  const data = { title: title || (target === "photos" ? "Photo" : target === "videos" ? "Video" : "Untitled"), description, category, class_tag, image: image_url, image_url, thumbnail_url, media_key, media_provider: media_key ? "cloudflare-r2" : null, width, height, author: body.author || "HSHS Admin", author_id: uid, updated_at: new Date().toISOString() };
+  const data = { title: title || (target === "photos" ? "Photo" : target === "videos" ? "Video" : "Untitled"), description, category, class_tag, image: image_url, image_url, thumbnail_url, media_key, media_provider: media_key ? "cloudflare-r2" : null, width, height, author: body.author || "HSHS Admin", author_id: uid };
+  if (target !== "videos") data.updated_at = new Date().toISOString();
   if (poster_key) data.poster_key = poster_key;
-  if (target === "posts") { data.type = type; data.status = ["draft", "published"].includes(body.status) ? body.status : "published"; data.is_official = true; data.author_role = "admin"; }
-  if (target === "videos") { data.video_url = video_url; data.type = "video"; }
+  if (target === "posts") { data.type = type; data.status = ["draft", "published", "hidden"].includes(body.status) ? body.status : "published"; data.is_official = true; data.author_role = "admin"; }
+  if (target === "videos") { data.video_url = video_url; }
   if (body.feature) { data.featured = true; data.featured_at = new Date().toISOString(); }
   return { ok: true, data };
 }
