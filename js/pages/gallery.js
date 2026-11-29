@@ -5,7 +5,7 @@
 
   var PAGE = 'gallery';
   var PAGE_SIZE = 48;
-  var CSS_VER = '261124card2';
+  var CSS_VER = '261129reportpreview1';
 
   var state = {
     type: 'all',
@@ -123,7 +123,8 @@
     item._author = safeAuthor(item);
     item.author = item._author;
     var rawCat = String(item.category || item.tag || item.className || item.class_name || '').trim();
-    item._subtitle = rawCat && rawCat.toLowerCase() !== 'all' ? rawCat : '';
+    var classLabel = String(item.class_tag || item.classTag || '').trim();
+    item._subtitle = [rawCat && rawCat.toLowerCase() !== 'all' ? rawCat : '', classLabel].filter(Boolean).join(' · ');
     item.category = rawCat.toLowerCase();
     item._hasLikes = item.hasLikesCount != null ? item.hasLikesCount === true : item.likes != null || item.likesCount != null;
     item._hasComments = item.hasCommentsCount != null ? item.hasCommentsCount === true : item.comments != null || item.commentsCount != null;
@@ -212,7 +213,7 @@
       media = document.createElement('img');
       media.className = 'gallery-media';
       media.src = p._media;
-      media.alt = p._title || '';
+      media.alt = p.alt_text || p.altText || p._title || '';
       media.loading = index === 0 ? 'eager' : 'lazy';
       media.decoding = 'async';
       if (p.srcSet) media.srcset = p.srcSet;
@@ -677,8 +678,24 @@
     refresh: function () {
       if (isPage()) loadAll();
     },
+    renderPreview: function (item) {
+      var normalized = normalize(item, item && item.type);
+      if (!normalized) normalized = Object.assign({}, item || {});
+      normalized._title = titleFromPreview(item);
+      normalized.title = normalized._title;
+      normalized._author = String(item && item.author || 'Campus student');
+      normalized._subtitle = [item && item.category, item && (item.class_tag || item.classTag)].filter(Boolean).join(' · ');
+      normalized._media = String(item && (item.imageUrl || item.image_url || item.thumbnailUrl || item.thumbnail_url) || '');
+      normalized._video = String(item && (item.videoUrl || item.video_url) || '');
+      normalized.type = item && item.type === 'video' ? 'video' : 'photo';
+      normalized.alt_text = item && (item.alt_text || item.altText) || '';
+      return renderCardEl(normalized, 0);
+    },
     paint: paint
   };
+  function titleFromPreview(item) {
+    return String(item && (item.title || item.caption || item.description) || '').trim();
+  }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
