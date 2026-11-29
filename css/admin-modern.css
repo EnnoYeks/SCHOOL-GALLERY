@@ -10,8 +10,8 @@
 .admin-work-grid{gap:14px}.admin-panel{border-radius:20px;padding:clamp(15px,1.8vw,22px);background:linear-gradient(150deg,rgba(15,31,66,.96),rgba(8,19,42,.97))}.admin-panel-head{margin-bottom:15px}.admin-panel-head h2{font-size:1.2rem}
 .admin-btn{min-height:42px;border-radius:12px;transition:transform .16s ease,background .16s ease}.admin-btn:hover{transform:translateY(-1px)}.admin-btn-primary{background:linear-gradient(110deg,#6366f1,#38bdf8);color:#07152d;box-shadow:0 8px 20px rgba(59,130,246,.18)}.admin-btn-quiet{background:rgba(255,255,255,.045);border-color:rgba(148,180,235,.17)}
 .admin-event-form{gap:11px}.admin-event-form label{color:#a9bddb;font-size:.76rem}
-.admin-event-form input,.admin-inline-form input,.admin-inline-form select,#adminUploadForm input:not([type=checkbox]),#adminUploadForm select,#adminUploadForm textarea{width:100%;min-height:43px;box-sizing:border-box;padding:11px 12px;border:1px solid rgba(145,174,222,.2);border-radius:12px;color:#edf4ff;background:rgba(4,12,29,.42);font:inherit;font-size:.88rem}
-#adminUploadForm textarea{min-height:105px;resize:vertical}#adminUploadForm label{color:#a9bddb;font-size:.78rem;font-weight:750}#adminUploadForm input[type=file]{padding:9px;border-style:dashed;background:rgba(7,18,40,.38)}#adminUploadForm input[type=checkbox]{accent-color:#60a5fa;width:18px;height:18px}
+.admin-event-form input,.admin-inline-form input,.admin-inline-form select,#adminUploadForm input:not([type=checkbox]):not([type=file]),#adminUploadForm select,#adminUploadForm textarea{width:100%;min-height:43px;box-sizing:border-box;padding:11px 12px;border:1px solid rgba(145,174,222,.2);border-radius:12px;color:#edf4ff;background:rgba(4,12,29,.42);font:inherit;font-size:.88rem}
+#adminUploadForm textarea{min-height:105px;resize:vertical}#adminUploadForm label{color:#a9bddb;font-size:.78rem;font-weight:750}#adminUploadForm input[type=checkbox]{accent-color:#60a5fa;width:18px;height:18px}
 #adminUploadForm .admin-form-row:first-child{grid-template-columns:repeat(3,minmax(0,1fr))}#adminUploadForm>label{display:block}#adminUploadForm>label>input,#adminUploadForm>label>textarea{margin-top:7px}#adminUploadForm .admin-form-row:last-of-type{display:flex;flex-wrap:wrap;gap:9px}#adminUploadForm .admin-form-row:last-of-type .admin-btn{flex:1 1 150px}
 .admin-form-row{gap:10px}.admin-item-row,.admin-event-row{padding:12px 0}.admin-item-copy strong,.admin-event-copy strong{font-size:.9rem}.admin-manual-pin{margin-top:15px}.admin-manual-pin summary{min-height:38px;display:flex;align-items:center}.admin-icon-btn{width:40px;height:40px}
 #adminPanels>section:has(#officialList){margin:0!important}#adminPanels>.hshs-media-manager{margin:0;padding:0}
@@ -23,7 +23,64 @@
 @media(max-width:1100px){#adminPanels .hmm-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){#adminDesk{margin-top:56px!important;padding:12px!important}#adminPanels>.admin-welcome{padding:17px;border-radius:18px}.admin-control-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.admin-control-nav button{flex:0 0 auto;min-height:44px}#adminUploadForm .admin-form-row:first-child{grid-template-columns:1fr}#adminPanels .hmm-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;gap:8px}#adminPanels .hmm-card-body{padding:10px}#adminPanels .hmm-card-actions .hmm-btn{flex-basis:100%}}
 @media(max-width:440px){.admin-stat-grid{gap:8px}.admin-stat{padding:12px;border-radius:15px}.admin-stat p{margin-bottom:7px}#adminPanels .hmm-grid{grid-template-columns:1fr}#adminPanels .hmm-thumb{aspect-ratio:16/10}}
-@media(prefers-reduced-motion:reduce){.admin-btn,.admin-control-nav button,.hmm-card{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.admin-btn,.admin-control-nav button,.hmm-card,.admin-dropzone{transition:none!important}}
+
+/* —— Cool media drop zones (no gold) —— */
+.admin-file-label{display:flex!important;flex-direction:column;gap:8px}
+.admin-file-caption{color:#a9bddb;font-size:.78rem;font-weight:750}
+.admin-dropzone{
+  position:relative;display:block;width:100%;box-sizing:border-box;
+  padding:22px 18px;border-radius:18px;cursor:pointer;
+  border:1.5px dashed rgba(96,165,250,.35);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(56,189,248,.1), transparent 55%),
+    rgba(4,12,29,.55);
+  transition:border-color .18s ease, background .18s ease, transform .15s ease;
+}
+.admin-dropzone:hover{
+  border-color:rgba(96,165,250,.55);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(99,102,241,.14), transparent 55%),
+    rgba(7,18,40,.7);
+}
+.admin-dropzone.is-drag{
+  border-color:#60a5fa;
+  border-style:solid;
+  background:rgba(56,189,248,.12);
+  transform:scale(1.01);
+}
+.admin-dropzone.is-filled{
+  border-style:solid;
+  border-color:rgba(99,102,241,.4);
+}
+.admin-dropzone-inner{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;text-align:center;pointer-events:none;
+}
+.admin-dropzone-ico{
+  width:56px;height:56px;border-radius:16px;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,rgba(99,102,241,.25),rgba(56,189,248,.15));
+  color:#7dd3fc;font-size:1.35rem;
+  box-shadow:0 8px 24px rgba(56,189,248,.12);
+}
+.admin-dropzone-title{
+  margin:4px 0 0;color:#eaf3ff;font-size:.95rem;font-weight:800;
+}
+.admin-dropzone-sub{
+  color:#8aa4c7;font-size:.78rem;line-height:1.35;max-width:28ch;
+}
+.admin-dropzone-btn{
+  margin-top:6px;display:inline-flex;align-items:center;justify-content:center;
+  min-height:36px;padding:0 16px;border-radius:999px;
+  background:linear-gradient(110deg,#6366f1,#38bdf8);color:#07152d;
+  font-size:.8rem;font-weight:800;
+}
+.admin-file-native{
+  position:absolute!important;width:1px!important;height:1px!important;
+  padding:0!important;margin:-1px!important;overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;border:0!important;opacity:0!important;
+}
 
 /* Selected upload preview */
 .admin-file-preview{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;margin:10px 0 2px;padding:12px;border:1px solid rgba(145,174,222,.16);border-radius:14px;background:rgba(5,13,30,.42)}
