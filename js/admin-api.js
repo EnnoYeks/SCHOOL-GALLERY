@@ -54,7 +54,12 @@ export const adminApi = {
   },
   async feature(id, featured, col = "posts") { return call("POST", "/admin/feature", { id, featured, col }); },
   async createEvent(data) { return call("POST", "/admin/events", data); },
-  async deleteEvent(id) { return call("DELETE", "/admin/events/" + encodeURIComponent(id)); }
+  async deleteEvent(id) { return call("DELETE", "/admin/events/" + encodeURIComponent(id)); },
+  async intelligenceOverview() { return call("GET", "/admin/intelligence/overview"); },
+  async intelligenceReports() { return call("GET", "/admin/intelligence/reports"); },
+  async runIntelligence(type) { return call("POST", "/admin/intelligence/run", { type }); },
+  async askIntelligence(question) { return call("POST", "/admin/intelligence/ask", { question }); },
+  async draftAnnouncement(brief) { return call("POST", "/admin/intelligence/draft", { brief }); }
 };
 
 window.adminApi = adminApi;
