@@ -20,8 +20,8 @@
 @import url("./hshs-chrome.css");
 
 :root {
-  --hshs-shell-max: 1400px;
-  --hshs-content-max: 1440px;
+  --hshs-shell-max: 1240px;
+  --hshs-content-max: 1280px;
   --hshs-page-gutter: clamp(1rem, 3vw, 2rem);
   --hshs-section-gap: clamp(1rem, 2vw, 1.75rem);
   --hshs-card-gap: clamp(10px, 1.2vw, 16px);
@@ -33,6 +33,16 @@
   --hshs-mobile-breakpoint: 768px;
   --hshs-tablet-breakpoint: 1024px;
   --hshs-glass-blur: 16px;
+}
+
+html {
+  font-size: 93.75%; /* ~15px base for slightly tighter scale */
+}
+
+@media (max-width: 360px) {
+  html {
+    font-size: 100%; /* keep readable on tiny phones */
+  }
 }
 
 html,

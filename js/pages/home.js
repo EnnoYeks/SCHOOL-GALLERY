@@ -110,8 +110,7 @@
     return '<article class="home-feature-card is-alive" data-id="' + esc(post.id || '') + '">' +
       '<div class="home-feature-media" role="img" aria-label="' + esc(title || (isVideo ? 'Video' : 'Photo')) +
       '" style="background-image:url(\'' + esc(image) + '\');animation-delay:' + ((index || 0) * 1.2) + 's"></div>' +
-      '<div class="home-feature-overlay"></div><div class="home-feature-body"><span class="home-feature-type">' +
-      esc(isVideo ? 'Vibe' : 'Photo') + '</span>' + (title ? '<h3>' + esc(title) + '</h3>' : '') +
+      '<div class="home-feature-overlay"></div><div class="home-feature-body">' +(title ? '<h3>' + esc(title) + '</h3>' : '') +
       (counts ? '<div class="home-feature-meta">' + esc(counts) + '</div>' : '') + report + '</div></article>';
   }
 

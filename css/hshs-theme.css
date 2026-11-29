@@ -126,8 +126,7 @@ body.dark-mode {
     background: linear-gradient(135deg, #1d4ed8, #0ea5e9) !important;
 }
 .vibe-tab.active,
-body.light-mode .vibe-tab.active,
-.vibe-feat .badge {
+body.light-mode .vibe-tab.active {
     background: #1d4ed8 !important;
 }
 .spotlight-filters {
