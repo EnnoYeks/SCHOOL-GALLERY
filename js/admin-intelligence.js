@@ -105,10 +105,9 @@ import { adminApi } from "./admin-api.js";
     try {
       const result = await adminApi.runIntelligence(type);
       if (feedback) feedback.textContent = result.message || "Report generated.";
-      await loadOverview();
     } catch (error) {
       if (feedback) feedback.textContent = error.message || "Report generation failed.";
-    } finally { busy = false; }
+    } finally { busy = false; await loadOverview(); }
   }
 
   async function askAssistant(event) {
