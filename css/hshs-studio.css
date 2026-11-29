@@ -1,1 +1,47 @@
-PLACEHOLDER
+/* HSHS World Upload Studio — restored shell + dock/sound/filter extras */
+@import url("https://cdn.jsdelivr.net/gh/EnnoYeks/SCHOOL-GALLERY@ce906cf3e27d744c35f26b2bbee33620a7814b21/css/hshs-studio.css");
+
+/* Live filters — camera, compose, and feed cards */
+.hshs-filter-vivid, [data-filter="vivid"] { filter: saturate(1.45) contrast(1.12); }
+.hshs-filter-mono, [data-filter="mono"] { filter: grayscale(1) contrast(1.08); }
+.hshs-filter-warm, [data-filter="warm"] { filter: sepia(0.38) saturate(1.25) brightness(1.05); }
+.hshs-filter-cool, [data-filter="cool"] { filter: hue-rotate(18deg) saturate(1.2) brightness(1.03); }
+
+/* Sound picker sheet */
+.hshs-sound-sheet {
+  position: absolute; inset: 0; z-index: 40;
+  display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(7, 20, 51, 0.55); backdrop-filter: blur(6px);
+}
+.hshs-sound-card {
+  width: 100%; max-width: 480px; max-height: 70vh; overflow: auto;
+  background: var(--paper); color: var(--ink);
+  border-radius: 20px 20px 0 0; padding: 16px 16px 28px;
+}
+.hshs-sound-card header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.hshs-sound-card header button {
+  width: 40px; height: 40px; border: 0; border-radius: 50%;
+  background: rgba(7,20,51,0.06); font-size: 20px; cursor: pointer;
+}
+.hshs-sound-list { display: flex; flex-direction: column; gap: 8px; }
+.hshs-sound-item {
+  text-align: left; border: 1px solid var(--line); border-radius: 14px;
+  background: #fff; padding: 12px 14px; cursor: pointer;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.hshs-sound-item strong { font-size: 14px; color: var(--ink); }
+.hshs-sound-item small { font-size: 12px; color: var(--stone); }
+.hshs-sound-item.is-on {
+  border-color: var(--blue); background: rgba(47, 107, 255, 0.08);
+}
+
+.hshs-desk-drop.is-drag {
+  border-color: var(--blue) !important;
+  background: rgba(47, 107, 255, 0.08) !important;
+}
+
+/* Hide legacy rail/bottom if any leftover markup appears */
+.hshs-cam-rail, .hshs-cam-bottom { display: none !important; }
