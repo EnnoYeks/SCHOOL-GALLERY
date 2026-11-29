@@ -107,6 +107,7 @@ class Database {
                 .order("created_at", { ascending: false })
                 .range(offset, offset + limitValue - 1);
             if (table === "posts") q = q.eq("status", "published");
+            if (table === "photos" || table === "videos") q = q.or("status.is.null,status.eq.published");
             if (extra.eq) Object.entries(extra.eq).forEach(([k, v]) => q = q.eq(k, v));
             const { data, error } = await q;
             if (error) throw error;
@@ -139,6 +140,7 @@ class Database {
                     .order("featured_at", { ascending: false })
                     .limit(limitCount);
                 if (table === "posts") q = q.eq("status", "published");
+                if (table === "photos" || table === "videos") q = q.or("status.is.null,status.eq.published");
                 const { data } = await q;
                 return (data || []).map(row => this.normalizeItem({ ...row, type: table === "videos" ? "video" : (row.type || "photo") }));
             }));
@@ -217,6 +219,8 @@ class Database {
                 is_official: false,
                 author_role: "user"
             };
+            if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
+            if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
             const { data: row, error } = await supabase.from("posts").insert(payload).select().single();
             if (error) throw error;
             return this.normalizeItem(row);
@@ -250,6 +254,8 @@ class Database {
                 views: 0,
                 comments: 0
             };
+            if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
+            if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
             const { data: row, error } = await supabase.from("photos").insert(payload).select().single();
             if (error) throw error;
             return this.normalizeItem(row);
@@ -286,6 +292,9 @@ class Database {
                 shares: 0,
                 featured: !!videoData.featured
             };
+            if (videoData.posterKey || videoData.poster_key) payload.poster_key = videoData.posterKey || videoData.poster_key;
+            if (videoData.altText || videoData.alt_text) payload.alt_text = String(videoData.altText || videoData.alt_text).slice(0, 150);
+            if (videoData.eventId || videoData.event_id) payload.event_id = videoData.eventId || videoData.event_id;
             const { data: row, error } = await supabase.from("videos").insert(payload).select().single();
             if (error) throw error;
             return this.normalizeItem(row);
