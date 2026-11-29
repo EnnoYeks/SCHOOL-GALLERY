@@ -33,7 +33,7 @@ class VideosPage {
         this.loading = true;
         if (!append) container.innerHTML = this.skeletons();
         try {
-            const mediaSlots = await import("/js/media-slots.js?v=261129media1");
+            const mediaSlots = await import("/js/media-slots.js?v=261129media2");
             await mediaSlots.loadSlots(["videos_page"], { videos_page: container }, {
                 renderers: {
                     videos_page: (slot, items) => {

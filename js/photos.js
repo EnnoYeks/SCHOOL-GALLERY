@@ -41,7 +41,7 @@
       var grid = document.getElementById('masonryGrid');
       if (!grid) return;
       try {
-        var mediaSlots = await import('/js/media-slots.js?v=261129media1');
+        var mediaSlots = await import('/js/media-slots.js?v=261129media2');
         await mediaSlots.loadSlots(['photos_page'], { photos_page: grid }, {
           renderers: {
             photos_page: (slot, items) => {
