@@ -1,0 +1,145 @@
+/* HSHS World · cinematic home hero + tighter mobile scale */
+
+/* —— Transparent glass over live campus photos —— */
+.vibe-hero {
+  position: relative;
+  overflow: hidden;
+}
+.vibe-hero-card {
+  position: relative;
+  overflow: hidden;
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35) !important;
+}
+.vibe-hero-photos {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  border-radius: inherit;
+  overflow: hidden;
+  opacity: 1 !important;
+}
+.vibe-hero-photos span {
+  position: absolute !important;
+  inset: 0 !important;
+  background-size: cover !important;
+  background-position: center !important;
+  mix-blend-mode: normal !important;
+  opacity: 0;
+  transform: scale(1.12);
+  filter: brightness(0.72) saturate(1.05);
+}
+.vibe-hero-photos span.is-campus {
+  animation: hshsCinematic 22s ease-in-out infinite !important;
+}
+.vibe-hero-photos span.is-campus:nth-child(1) { animation-delay: 0s !important; }
+.vibe-hero-photos span.is-campus:nth-child(2) { animation-delay: 5.5s !important; }
+.vibe-hero-photos span.is-campus:nth-child(3) { animation-delay: 11s !important; }
+.vibe-hero-photos span.is-campus:nth-child(4) { animation-delay: 16.5s !important; }
+
+@keyframes hshsCinematic {
+  0%   { opacity: 0; transform: scale(1.14); }
+  8%   { opacity: 1; }
+  28%  { opacity: 1; transform: scale(1.02); }
+  36%  { opacity: 0; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+/* Soft gradient so text stays readable over photos */
+.vibe-hero-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(115deg, rgba(7, 20, 51, 0.78) 0%, rgba(7, 20, 51, 0.45) 48%, rgba(7, 20, 51, 0.2) 100%),
+    linear-gradient(180deg, transparent 40%, rgba(7, 20, 51, 0.55) 100%);
+}
+.vibe-hero-glass,
+.vibe-hero-copy {
+  position: relative;
+  z-index: 2 !important;
+  background: transparent !important;
+}
+.vibe-hero-crest {
+  opacity: 0.12 !important;
+  z-index: 1 !important;
+}
+
+/* —— Tighter scale (less huge) —— */
+@media (max-width: 1024px) {
+  .vibe-hero-card {
+    min-height: auto !important;
+    padding: 18px 16px 20px !important;
+  }
+  .vibe-hero-card h1 {
+    font-size: clamp(1.55rem, 7vw, 2rem) !important;
+    margin: 8px 0 6px !important;
+  }
+  .vibe-pill {
+    font-size: 0.65rem !important;
+    padding: 4px 9px !important;
+  }
+  .vibe-sub {
+    font-size: 0.92rem !important;
+    line-height: 1.35 !important;
+  }
+  .vibe-desc {
+    font-size: 0.8rem !important;
+    line-height: 1.4 !important;
+    opacity: 0.85;
+  }
+  .vibe-cta {
+    gap: 8px !important;
+    margin-top: 12px !important;
+  }
+  .vibe-btn-primary,
+  .vibe-btn-ghost {
+    min-height: 40px !important;
+    padding: 0 14px !important;
+    font-size: 0.82rem !important;
+  }
+  .home-section-title {
+    font-size: 1.05rem !important;
+  }
+  .home-feature-card {
+    min-height: 200px !important;
+  }
+  .navbar-container,
+  .navbar-container.hshs-topbar {
+    padding: 8px 12px !important;
+  }
+  .logo {
+    font-size: 0.95rem !important;
+  }
+  .logo span,
+  .brand-copy small {
+    font-size: 0.62rem !important;
+  }
+}
+
+/* Hide top-right account avatar on mobile — account lives in tab bar */
+@media (max-width: 1024px) {
+  .navbar .profile-icon,
+  .navbar #profileImg,
+  .navbar .profile-img,
+  .navbar a[href*="profile"] img.profile-img,
+  .navbar .hshs-avatar,
+  .navbar .hshs-profile {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vibe-hero-photos span.is-campus {
+    animation: none !important;
+    opacity: 0.55 !important;
+    transform: scale(1.04) !important;
+  }
+  .vibe-hero-photos span.is-campus:first-child {
+    opacity: 0.7 !important;
+  }
+}
