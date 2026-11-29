@@ -98,6 +98,18 @@
     });
   }
 
+  function proxyAct(root, act) {
+    var rail = root.querySelector('.hshs-cam-rail [data-act="' + act + '"], .hshs-cam-bottom [data-act="' + act + '"], [data-act="' + act + '"]');
+    // Prefer the ORIGINAL rail control (not the dock clone)
+    var all = root.querySelectorAll('[data-act="' + act + '"]');
+    var target = null;
+    for (var i = 0; i < all.length; i++) {
+      if (!all[i].closest('.hshs-cam-dock')) { target = all[i]; break; }
+    }
+    if (!target && all.length) target = all[0];
+    if (target) target.click();
+  }
+
   function ensureSoundSheet(root, draft) {
     if (root.querySelector('#hshsSoundSheet')) return;
     var sheet = document.createElement('div');
@@ -172,21 +184,21 @@
     var tools = document.createElement('div');
     tools.className = 'hshs-cam-tools';
     var toolSpecs = [
-      { icon: 'fa-arrows-rotate', label: 'Flip', map: 'flip' },
-      { icon: 'fa-clock', label: 'Timer', map: 'timer' }
+      { icon: 'fa-arrows-rotate', label: 'Flip', proxy: 'flip' },
+      { icon: 'fa-clock', label: 'Timer', proxy: 'timer' }
     ];
     if (!isPhoto) {
-      toolSpecs.push({ icon: 'fa-hourglass-half', label: 'Dur', map: 'duration' });
-      toolSpecs.push({ icon: 'fa-gauge-high', label: (draft.speed || 1) + 'x', map: 'speed', dock: 'speed' });
+      toolSpecs.push({ icon: 'fa-hourglass-half', label: 'Dur', proxy: 'duration' });
+      toolSpecs.push({ icon: 'fa-gauge-high', label: (draft.speed || 1) + 'x', dock: 'speed' });
     }
-    toolSpecs.push({ icon: 'fa-bolt', label: 'Flash', map: 'flash' });
+    toolSpecs.push({ icon: 'fa-bolt', label: 'Flash', proxy: 'flash' });
     toolSpecs.push({ icon: 'fa-wand-magic-sparkles', label: draft.filter === 'none' ? 'Filter' : draft.filter, dock: 'filter' });
 
     toolSpecs.forEach(function (t) {
       var b = document.createElement('button');
       b.type = 'button';
       if (t.dock) b.setAttribute('data-dock', t.dock);
-      else b.setAttribute('data-act', t.map);
+      if (t.proxy) b.setAttribute('data-dock', 'proxy-' + t.proxy);
       b.innerHTML = '<i class="fas ' + t.icon + '"></i><span>' + t.label + '</span>';
       tools.appendChild(b);
     });
@@ -206,7 +218,7 @@
     });
     row.appendChild(add);
 
-    var oldShutter = cam.querySelector('.hshs-cam-shutter, [data-act="snap"], [data-act="record"]');
+    var oldShutter = cam.querySelector('.hshs-cam-bottom .hshs-cam-shutter, .hshs-cam-bottom [data-act="snap"], .hshs-cam-bottom [data-act="record"]');
     var shutter = document.createElement('button');
     shutter.type = 'button';
     shutter.className = 'hshs-cam-shutter' + (oldShutter && oldShutter.classList.contains('is-rec') ? ' is-rec' : '') +
@@ -215,7 +227,7 @@
     shutter.innerHTML = '<span></span>';
     shutter.addEventListener('click', function (e) {
       e.preventDefault();
-      var target = cam.querySelector('[data-act="snap"], [data-act="record"]');
+      var target = cam.querySelector('.hshs-cam-bottom [data-act="snap"], .hshs-cam-bottom [data-act="record"]');
       if (target) target.click();
     });
     row.appendChild(shutter);
@@ -250,6 +262,13 @@
       if (!t) return;
       var act = t.getAttribute('data-dock');
       var draft = getDraft();
+
+      if (act && act.indexOf('proxy-') === 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        proxyAct(root, act.slice(6));
+        return;
+      }
       if (act === 'sounds') {
         e.preventDefault();
         e.stopPropagation();
@@ -295,8 +314,7 @@
       }
       if (act === 'speed') {
         e.preventDefault();
-        var speedBtn = root.querySelector('[data-act="speed"]');
-        if (speedBtn) speedBtn.click();
+        proxyAct(root, 'speed');
         var speeds = [0.5, 1, 1.5, 2];
         var si = speeds.indexOf(Number(draft.speed) || 1);
         draft.speed = speeds[(si + 1) % speeds.length];
