@@ -487,6 +487,25 @@ async function intelligenceMetrics(env, bucket, period = null) {
       metrics[key]=Number(match[1]);
     } catch(e) { metrics.warnings.push(key + ": " + safeError(e)); }
   }
+  metrics.report_reasons = {};
+  for (const reason of ["private_info","bullying","inappropriate","spam","other"]) {
+    try {
+      const params = { select:"id", status:"eq.open", reason:"eq."+reason };
+      if (period) {
+        const endExclusive = new Date(new Date(period.end + "T00:00:00Z").getTime() + 86400000).toISOString();
+        params.and = "(created_at.gte." + period.start + "T00:00:00Z,created_at.lt." + endExclusive + ")";
+      }
+      const url = supabaseRestUrl(env, "content_reports", params);
+      const response = await fetch(url, { method:"HEAD", headers:{
+        apikey:env.SUPABASE_SERVICE_ROLE_KEY, Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY,
+        Prefer:"count=exact", Range:"0-0"
+      }});
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const match=(response.headers.get("Content-Range")||"").match(/\/(\d+)$/);
+      if (!match) throw new Error("Exact count unavailable");
+      metrics.report_reasons[reason]=Number(match[1]);
+    } catch(e) { metrics.report_reasons[reason]=null; metrics.warnings.push("Report category "+reason+": "+safeError(e)); }
+  }
   if (bucket) {
     try {
       let cursor;
