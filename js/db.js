@@ -326,6 +326,18 @@ class Database {
         return user && !user.isAnonymous ? user.uid : null;
     }
 
+    async createContentReport(itemTable, itemId, reason, note = "") {
+        const uid = await this.getAuthenticatedUid();
+        if (!uid) throw new Error("Sign in to report content.");
+        if (!["posts", "photos", "videos"].includes(itemTable) || !itemId) throw new Error("Invalid content item.");
+        if (!["inappropriate", "bullying", "private_info", "spam", "other"].includes(reason)) throw new Error("Choose a report reason.");
+        const payload = { item_table: itemTable, item_id: itemId, reporter_id: uid, reason, note: String(note || "").trim().slice(0, 300) || null };
+        const { error } = await supabaseSocial.from("content_reports").insert(payload);
+        if (error && error.code === "23505") return { ok: true, duplicate: true };
+        if (error) throw error;
+        return { ok: true, duplicate: false };
+    }
+
     async getVideoSocial(videoIds = []) {
         const ids = Array.from(new Set((videoIds || []).filter(Boolean).map(String)));
         const result = {
