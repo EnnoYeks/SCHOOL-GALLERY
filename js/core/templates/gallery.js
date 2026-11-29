@@ -59,6 +59,7 @@
           <button type="button" data-gv-act="like"><i class="fas fa-heart"></i></button>
           <button type="button" data-gv-act="save"><i class="fas fa-bookmark"></i></button>
           <button type="button" data-gv-act="share"><i class="fas fa-share"></i></button>
+          <button type="button" data-gv-act="report" aria-label="Report this post"><i class="fas fa-flag"></i></button>
         </div>
       </div>
     </div>`;
