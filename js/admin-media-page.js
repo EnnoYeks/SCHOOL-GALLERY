@@ -1,6 +1,6 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
-import { renderSlot } from "./media-slots.js";
+import { renderSlot } from "./media-slots.js?v=261129reports1";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCoFBtKrk7ZRvV1mZe5hN9tRCPKsuQBlgo",
@@ -289,7 +289,7 @@ async function ensureStorageTools() {
   };
   await new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = "/js/storage.js?v=261128r2sec1";
+    script.src = "/js/storage.js?v=261129studio1";
     script.onload = resolve;
     script.onerror = () => reject(new Error("Could not load the R2 upload helper"));
     document.head.appendChild(script);
