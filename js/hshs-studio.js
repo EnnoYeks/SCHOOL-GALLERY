@@ -717,7 +717,7 @@
         draft.confirmClose = true; render(); return false;
     };
     window.addEventListener('beforeunload', function (event) {
-        if (draft && !draft.allowClose && hasDraftText()) { event.preventDefault(); event.returnValue = ''; }
+        if (draft && !draft.allowClose && hasDraftText()) { saveDraftNow(); event.preventDefault(); event.returnValue = ''; }
     });
 
     function setMode(mode) {
