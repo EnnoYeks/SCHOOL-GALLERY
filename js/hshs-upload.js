@@ -102,7 +102,21 @@
     });
   }
 
+  function loadUploadDiag() {
+    if (window.__HSHS_UPLOAD_DIAG_PATCH || document.getElementById('hshs-upload-diag')) return Promise.resolve();
+    return new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.id = 'hshs-upload-diag';
+      s.src = '/js/hshs-upload-diag.js?v=261129diag1';
+      s.async = false;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { resolve(); };
+      document.head.appendChild(s);
+    });
+  }
+
   function loadStudio() {
+    loadUploadDiag();
     ensureStudioCss();
     var ready = window.HshsLoading && window.HshsLoading.pyramid
       ? Promise.resolve()
