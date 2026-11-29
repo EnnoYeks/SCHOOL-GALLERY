@@ -228,10 +228,11 @@
     wrap.appendChild(media);
     fig.appendChild(wrap);
 
-    if (p._title) {
+    var captionText = String(p.description || p._description || p._title || '');
+    if (captionText) {
       var cap = document.createElement('p');
       cap.className = 'hshs-feed-caption';
-      cap.textContent = p._title;
+      cap.textContent = captionText;
       fig.appendChild(cap);
     }
 
