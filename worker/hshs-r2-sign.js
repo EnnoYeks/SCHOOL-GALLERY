@@ -130,6 +130,74 @@ export default {
 
       const sb = supabaseClient(env);
 
+      // Intelligence Centre: all endpoints remain behind the existing verified-admin gate.
+      if (url.pathname === "/admin/intelligence/overview" && request.method === "GET") {
+        try {
+          const metrics = await intelligenceMetrics(env, bucket);
+          const [reports, runs] = await Promise.all([
+            intelligenceSelect(env, "hshs_admin_reports", "id,report_type,period_start,period_end,status,summary,created_at", "created_at.desc", 8),
+            intelligenceSelect(env, "hshs_automation_runs", "id,job_name,trigger_type,status,started_at,finished_at,details", "started_at.desc", 8)
+          ]);
+          return reply({ status: metrics.warnings.length ? "partial" : "live", metrics, reports, runs, generated_at: new Date().toISOString() }, 200, true);
+        } catch (e) {
+          return reply({ error: "Intelligence overview unavailable: " + safeError(e) }, 503, true);
+        }
+      }
+
+      if (url.pathname === "/admin/intelligence/reports" && request.method === "GET") {
+        try {
+          const reports = await intelligenceSelect(env, "hshs_admin_reports", "*", "created_at.desc", 50);
+          return reply({ reports }, 200, true);
+        } catch (e) { return reply({ error: "Reports unavailable: " + safeError(e) }, 503, true); }
+      }
+
+      if (url.pathname === "/admin/intelligence/run" && request.method === "POST") {
+        let body = {};
+        try { body = await request.json(); } catch (e) { return reply({ error: "Invalid JSON" }, 400, true); }
+        const type = String(body.type || "");
+        if (!["daily", "weekly", "monthly"].includes(type)) return reply({ error: "Invalid report type" }, 400, true);
+        try {
+          const result = await runIntelligenceReport(env, type, new Date(), "manual", uid, bucket);
+          return reply({ ok: true, report: result.report, message: result.message }, 200, true);
+        } catch (e) { return reply({ error: "Report generation failed: " + safeError(e) }, 503, true); }
+      }
+
+      if (url.pathname === "/admin/intelligence/ask" && request.method === "POST") {
+        let body = {};
+        try { body = await request.json(); } catch (e) { return reply({ error: "Invalid JSON" }, 400, true); }
+        const question = String(body.question || "").trim().slice(0, 500);
+        if (!question) return reply({ error: "Enter a question" }, 400, true);
+        if (!env.AI || typeof env.AI.run !== "function") return reply({ error: "Workers AI is not configured. Reports remain available without AI." }, 503, true);
+        try {
+          const metrics = await intelligenceMetrics(env, bucket);
+          const safeContext = { metrics, recentReportTypes: (await intelligenceSelect(env, "hshs_admin_reports", "report_type,period_start,period_end,status,summary", "created_at.desc", 5)).map(r => ({ report_type:r.report_type, period_start:r.period_start, period_end:r.period_end, status:r.status, summary:r.summary })) };
+          const output = await env.AI.run(env.AI_MODEL || "@cf/meta/llama-3.1-8b-instruct", {
+            messages: [
+              { role: "system", content: "You are the HSHS World admin operations assistant. Answer only from the aggregate operational context supplied. Never infer missing numbers, identify students, request personal data, or make disciplinary decisions. If data is unavailable, say so. Keep answers concise and practical." },
+              { role: "user", content: "Operational context (aggregated only): " + JSON.stringify(safeContext) + "\nAdministrator question: " + question }
+            ]
+          });
+          return reply({ answer: String(output && (output.response || output.result || "") || "No answer returned.") }, 200, true);
+        } catch (e) { return reply({ error: "AI assistant failed: " + safeError(e) }, 503, true); }
+      }
+
+      if (url.pathname === "/admin/intelligence/draft" && request.method === "POST") {
+        let body = {};
+        try { body = await request.json(); } catch (e) { return reply({ error: "Invalid JSON" }, 400, true); }
+        const brief = String(body.brief || "").trim().slice(0, 1000);
+        if (!brief) return reply({ error: "Enter an announcement brief" }, 400, true);
+        if (!env.AI || typeof env.AI.run !== "function") return reply({ error: "Workers AI is not configured." }, 503, true);
+        try {
+          const output = await env.AI.run(env.AI_MODEL || "@cf/meta/llama-3.1-8b-instruct", {
+            messages: [
+              { role: "system", content: "Draft a clear, age-appropriate school announcement using only facts supplied in the brief. Do not invent dates, names, locations or claims. Do not include personal student data. Return draft text only. This is not published automatically." },
+              { role: "user", content: brief }
+            ]
+          });
+          return reply({ draft: String(output && (output.response || output.result || "") || "") }, 200, true);
+        } catch (e) { return reply({ error: "Draft generation failed: " + safeError(e) }, 503, true); }
+      }
+
       if (url.pathname === "/admin/me" && request.method === "GET") {
         return reply({ uid, email: verified.email, admin: true }, 200, true);
       }
@@ -334,11 +402,141 @@ export default {
     }
 
     return reply({ error: "Not found" }, 404);
+  },
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runScheduledIntelligence(env, controller.scheduledTime));
   }
 };
 
 const ALLOWED = new Set(["posts", "photos", "videos"]);
 const PUBLIC_MEDIA_BASE = "https://pub-cf880c90c5ff4ca697baac59284a6024.r2.dev";
+
+
+function safeError(error) {
+  const message = String(error && error.message || error || "Unknown error");
+  return message.slice(0, 240).replace(/[\r\n]/g, " ");
+}
+
+function supabaseRestUrl(env, table, params) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Missing Supabase service configuration");
+  const url = new URL(env.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/" + table);
+  Object.entries(params || {}).forEach(([key, value]) => url.searchParams.set(key, String(value)));
+  return url;
+}
+
+async function intelligenceRequest(env, table, params, options = {}) {
+  const url = supabaseRestUrl(env, table, params);
+  const response = await fetch(url, {
+    method: options.method || "GET",
+    headers: {
+      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY,
+      "Content-Type": "application/json",
+      ...(options.prefer ? { Prefer: options.prefer } : {})
+    },
+    ...(options.body ? { body: JSON.stringify(options.body) } : {})
+  });
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+  if (!response.ok) throw new Error(data && (data.message || data.error || data.hint) || "Supabase request failed (" + response.status + ")");
+  return data;
+}
+
+async function intelligenceSelect(env, table, columns, order, limit) {
+  return await intelligenceRequest(env, table, { select: columns, order, limit });
+}
+
+async function exactTableCount(env, table) {
+  const url = supabaseRestUrl(env, table, { select: "id" });
+  const response = await fetch(url, { method: "HEAD", headers: {
+    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY,
+    Prefer: "count=exact",
+    Range: "0-0"
+  }});
+  if (!response.ok) throw new Error(table + " count failed (" + response.status + ")");
+  const range = response.headers.get("Content-Range") || "";
+  const match = range.match(/\/(\d+)$/);
+  if (!match) throw new Error(table + " count was not returned");
+  return Number(match[1]);
+}
+
+async function intelligenceMetrics(env, bucket) {
+  const metrics = { posts: null, photos: null, videos: null, open_reports: null, r2_objects: null, r2_bytes: null, r2_available: !!bucket, warnings: [] };
+  for (const [key, table] of [["posts","posts"],["photos","photos"],["videos","videos"],["open_reports","content_reports"]]) {
+    try {
+      const params = table === "content_reports" ? { select:"id", status:"eq.open" } : { select:"id" };
+      const url = supabaseRestUrl(env, table, params);
+      const response = await fetch(url, { method:"HEAD", headers:{
+        apikey:env.SUPABASE_SERVICE_ROLE_KEY, Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY,
+        Prefer:"count=exact", Range:"0-0"
+      }});
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const match=(response.headers.get("Content-Range")||"").match(/\/(\d+)$/);
+      if(!match) throw new Error("Exact count unavailable");
+      metrics[key]=Number(match[1]);
+    } catch(e) { metrics.warnings.push(key + ": " + safeError(e)); }
+  }
+  if (bucket) {
+    try {
+      let cursor;
+      let count=0, bytes=0, pages=0, truncated=false;
+      do {
+        const page=await bucket.list({limit:1000,cursor});
+        for (const object of (page.objects||[])) { count++; bytes += Number(object.size)||0; }
+        pages++; truncated=!!page.truncated; cursor=page.cursor;
+      } while (truncated && cursor && pages<10);
+      metrics.r2_objects=count;
+      metrics.r2_bytes=bytes;
+      metrics.r2_inventory_truncated=truncated;
+      if(truncated) metrics.warnings.push("R2 inventory capped at 10,000 objects; totals are partial.");
+    } catch(e) { metrics.r2_available=false; metrics.warnings.push("R2 inventory: "+safeError(e)); }
+  }
+  return metrics;
+}
+
+function reportPeriod(type, now) {
+  const date = new Date(now);
+  const end = new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()));
+  let start = new Date(end);
+  if(type==="daily") start.setUTCDate(start.getUTCDate()-1);
+  else if(type==="weekly") {
+    const day=end.getUTCDay();
+    const daysSinceMonday=(day+6)%7;
+    start.setUTCDate(start.getUTCDate()-daysSinceMonday-7);
+    end.setUTCDate(end.getUTCDate()-daysSinceMonday-1);
+  } else if(type==="monthly") {
+    start=new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth()-1,1));
+    end.setUTCDate(0);
+  }
+  return { start:start.toISOString().slice(0,10), end:end.toISOString().slice(0,10) };
+}
+
+async function runIntelligenceReport(env, type, now, triggerType, uid, bucket) {
+  const period=reportPeriod(type,now);
+  const metrics=await intelligenceMetrics(env,bucket);
+  const warnings=metrics.warnings||[];
+  const status=warnings.length?"partial":"complete";
+  const payload={report_type:type,period_start:period.start,period_end:period.end,status,metrics,summary:null,ai_used:false,warnings,created_at:new Date().toISOString(),created_by:uid||null};
+  const saved=await intelligenceRequest(env,"hshs_admin_reports",{on_conflict:"report_type,period_start,period_end"},{method:"POST",body:payload,prefer:"resolution=merge-duplicates,return=representation"});
+  const report=Array.isArray(saved)?saved[0]:saved;
+  try {
+    await intelligenceRequest(env,"hshs_automation_runs",{}, {method:"POST",body:{job_name:"report-"+type,trigger_type:triggerType,status,started_at:new Date().toISOString(),finished_at:new Date().toISOString(),report_id:report&&report.id||null,details:{period,warnings}},prefer:"return=minimal"});
+  } catch(e) { console.warn("Automation log write failed",safeError(e)); }
+  return {report,message:type+" report saved for "+period.start+" to "+period.end+(warnings.length?" with partial data.":".")};
+}
+
+async function runScheduledIntelligence(env, scheduledTime) {
+  const now=new Date(scheduledTime||Date.now());
+  const jobs=[["daily",now]];
+  if(now.getUTCDay()===1) jobs.push(["weekly",now]);
+  if(now.getUTCDate()===1) jobs.push(["monthly",now]);
+  for(const [type,at] of jobs) {
+    try { await runIntelligenceReport(env,type,at,"scheduled",null,env.MEDIA_BUCKET||env.MEDIA||env.BUCKET||env.hshs_world_media); }
+    catch(e) { console.error("Scheduled Intelligence Centre job failed",type,safeError(e)); }
+  }
+}
 
 function isAllowedMediaRef(value) {
   const ref = String(value || "").trim();
