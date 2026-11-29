@@ -12,6 +12,12 @@
       s.onload = function () { res(); }; s.onerror = function () { res(); }; document.head.appendChild(s);
     });
   }
+  function loadModule(src, id) {
+    return new Promise(function (res) {
+      if (id && document.getElementById(id)) return res();
+      var s = document.createElement('script'); if (id) s.id = id; s.type = 'module'; s.src = src; s.onload = function () { res(); }; s.onerror = function () { res(); }; document.head.appendChild(s);
+    });
+  }
   function loadCss(href, version) {
     if (document.querySelector('link[data-hshs-css="' + href + '"]')) return;
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = base() + href + '?v=' + version;
@@ -29,10 +35,11 @@
     loadCss('css/admin.css', '261129reports1');
     loadCss('css/admin-media-manager.css', '261029live2');
     loadCss('css/admin-modern.css', '261129drop1');
-    loadCss('css/admin-intelligence.css', '261129intel1');
+    loadCss('css/admin-intelligence.css', '261129intel2');
     await loadOnce(base() + 'js/admin.js?v=261129reports1', 'hshs-leg-admin');
     await loadOnce(base() + 'js/admin-media-manager.js?v=261128medsecure1', 'hshs-admin-media-manager');
     await loadOnce(base() + 'js/admin-modernize.js?v=261129drop1', 'hshs-admin-modernize');
+    await loadModule(base() + 'js/admin-intelligence.js?v=261129intel2', 'hshs-admin-intelligence');
     await loadOnce(base() + 'js/admin-intelligence.js?v=261129intel1', 'hshs-admin-intelligence');
     global['__hshs' + PAGE + 'Mounted'] = true;
     if (global.HshsRoute) global.HshsRoute.reveal();
