@@ -33,13 +33,14 @@
   }
 
   function styleAccountTab(a) {
-    if (!a || a.dataset.accountTab === '1') return;
+    if (!a) return;
     a.dataset.accountTab = '1';
     a.setAttribute('aria-label', 'Account');
     a.setAttribute('title', 'Account');
+    var pic = avatarUrl().replace(/"/g, '');
     a.innerHTML =
       '<span class="tab-account-pic" aria-hidden="true">' +
-      '<img src="' + avatarUrl().replace(/"/g, '') + '" alt="">' +
+      '<img src="' + pic + '" alt="">' +
       '</span>';
   }
 
@@ -73,4 +74,5 @@
   else watch();
   document.addEventListener('hshs:auth', tick);
   document.addEventListener('hshs:profile', tick);
+  setInterval(tick, 1500);
 })();
