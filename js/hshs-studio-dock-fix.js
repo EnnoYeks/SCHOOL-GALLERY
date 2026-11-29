@@ -1,0 +1,408 @@
+/**
+ * HSHS Studio dock fix — runs after core studio loads.
+ * Rewires camera chrome to the redesign dock, desktop start sheet,
+ * sounds picker, live filters, and playback speed.
+ */
+(function () {
+  if (window.__hshsStudioDockFix) return;
+  window.__hshsStudioDockFix = true;
+
+  var FILTERS = ['none', 'vivid', 'mono', 'warm', 'cool'];
+  var SOUNDS = [
+    { id: 'none', label: 'Original', artist: 'No extra sound' },
+    { id: 'courtyard', label: 'Courtyard Morning', artist: 'Campus Mix' },
+    { id: 'assembly', label: 'Assembly Bell', artist: 'HSHS Field' },
+    { id: 'drumline', label: 'Sports Drumline', artist: 'House Band' },
+    { id: 'choir', label: 'Choir Warmup', artist: 'Music Dept' },
+    { id: 'study', label: 'Night Study', artist: 'Library Hours' },
+    { id: 'friday', label: 'Friday Anthem', artist: 'Prefect Mix' },
+    { id: 'rain', label: 'Campus Rain', artist: 'Field Recording' }
+  ];
+
+  function filterStyle(name) {
+    var map = {
+      vivid: 'saturate(1.45) contrast(1.12)',
+      mono: 'grayscale(1) contrast(1.08)',
+      warm: 'sepia(0.38) saturate(1.25) brightness(1.05)',
+      cool: 'hue-rotate(18deg) saturate(1.2) brightness(1.03)'
+    };
+    return map[String(name || '')] || '';
+  }
+
+  function isDesktop() {
+    try { return window.matchMedia('(min-width: 1025px)').matches; } catch (e) { return false; }
+  }
+
+  function studioRoot() {
+    return document.getElementById('hshsStudio');
+  }
+
+  function getDraft() {
+    return window.__hshsStudioDraft || (window.__hshsStudioDraft = {
+      filter: 'none', speed: 1, soundId: 'none', deskCamStarted: false
+    });
+  }
+
+  function applyLook(el, draft) {
+    if (!el) return;
+    var st = filterStyle(draft.filter);
+    el.style.filter = st || '';
+    el.classList.remove('hshs-filter-vivid', 'hshs-filter-mono', 'hshs-filter-warm', 'hshs-filter-cool');
+    if (draft.filter && draft.filter !== 'none') el.classList.add('hshs-filter-' + draft.filter);
+    if (el.tagName === 'VIDEO' && draft.speed && draft.speed !== 1) {
+      try { el.playbackRate = Number(draft.speed) || 1; } catch (e) {}
+    }
+  }
+
+  function stopTone() {
+    try {
+      if (window.__hshsToneOsc) { window.__hshsToneOsc.stop(); window.__hshsToneOsc = null; }
+    } catch (e) {}
+    try {
+      if (window.__hshsPreviewAudio) {
+        window.__hshsPreviewAudio.pause();
+        window.__hshsPreviewAudio = null;
+      }
+    } catch (e) {}
+  }
+
+  function playSound(id) {
+    stopTone();
+    if (!id || id === 'none') return;
+    var base = '';
+    try {
+      var s = document.querySelector('script[src*="hshs-studio"]');
+      if (s && s.src) base = s.src.replace(/js\/[^?]+.*$/, '');
+    } catch (e) {}
+    var url = base + 'assets/sounds/' + id + '.mp3';
+    var a = new Audio(url);
+    a.volume = 0.5;
+    a.loop = true;
+    window.__hshsPreviewAudio = a;
+    a.play().catch(function () {
+      try {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        var ctx = window.__hshsToneCtx || new Ctx();
+        window.__hshsToneCtx = ctx;
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        var tones = { courtyard: 392, assembly: 523, drumline: 196, choir: 440, study: 330, friday: 294, rain: 220 };
+        osc.frequency.value = tones[id] || 360;
+        gain.gain.value = 0.04;
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start();
+        window.__hshsToneOsc = osc;
+        setTimeout(function () { try { osc.stop(); } catch (e) {} }, 1000);
+      } catch (e) {}
+    });
+  }
+
+  function ensureSoundSheet(root, draft) {
+    if (root.querySelector('#hshsSoundSheet')) return;
+    var sheet = document.createElement('div');
+    sheet.className = 'hshs-sound-sheet';
+    sheet.id = 'hshsSoundSheet';
+    sheet.innerHTML =
+      '<div class="hshs-sound-card"><header><strong>Add sound</strong>' +
+      '<button type="button" data-dock="close-sounds" aria-label="Close">×</button></header>' +
+      '<div class="hshs-sound-list">' +
+      SOUNDS.map(function (s) {
+        return '<button type="button" class="hshs-sound-item' + (draft.soundId === s.id ? ' is-on' : '') +
+          '" data-dock="pick-sound" data-sound="' + s.id + '"><strong>' + s.label +
+          '</strong><small>' + s.artist + '</small></button>';
+      }).join('') +
+      '</div></div>';
+    root.appendChild(sheet);
+  }
+
+  function ensureDeskSheet(root) {
+    if (root.querySelector('#hshsDeskStartWrap')) return;
+    if (!isDesktop()) return;
+    var draft = getDraft();
+    if (draft.deskCamStarted) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'hshs-desk-start';
+    wrap.id = 'hshsDeskStartWrap';
+    wrap.innerHTML =
+      '<div id="hshsDeskStart">' +
+      '<button type="button" class="hshs-desk-start-x" data-dock="desk-close" aria-label="Close"><i class="fas fa-xmark"></i></button>' +
+      '<div class="hshs-desk-drop" data-dock="desk-pick" id="hshsDeskDrop">' +
+      '<i class="fas fa-cloud-arrow-up"></i><strong>Drop a photo or video</strong>' +
+      '<small>or click to browse from this computer</small></div>' +
+      '<div style="display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap">' +
+      '<button type="button" class="hshs-create-go" data-dock="desk-cam" style="min-width:160px">Use camera</button>' +
+      '<button type="button" data-dock="desk-pick" style="min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:700;cursor:pointer">Browse files</button>' +
+      '</div>' +
+      '<input type="file" id="hshsUploadFileDesk" accept="image/*,video/*" hidden>' +
+      '</div>';
+    root.appendChild(wrap);
+  }
+
+  function rebuildDock(root) {
+    var cam = root.querySelector('.hshs-cam');
+    if (!cam) return;
+    var draft = getDraft();
+
+    root.querySelectorAll('.hshs-cam-rail, .hshs-cam-bottom').forEach(function (el) {
+      el.style.display = 'none';
+    });
+
+    if (cam.querySelector('.hshs-cam-dock')) {
+      var speedBtn = cam.querySelector('[data-dock="speed"] span');
+      if (speedBtn) speedBtn.textContent = (draft.speed || 1) + 'x';
+      var filterBtn = cam.querySelector('[data-dock="filter"] span');
+      if (filterBtn) filterBtn.textContent = draft.filter === 'none' ? 'Filter' : draft.filter;
+      var soundBtn = cam.querySelector('.hshs-cam-sound');
+      if (soundBtn) {
+        var label = SOUNDS.find(function (s) { return s.id === draft.soundId; });
+        soundBtn.innerHTML = '<i class="fas fa-music"></i> ' + (label ? label.label : 'Add sound');
+      }
+      applyLook(document.getElementById('hshsCamVideo'), draft);
+      return;
+    }
+
+    var modeOn = cam.querySelector('.hshs-cam-modes button.is-on');
+    var mode = modeOn ? modeOn.getAttribute('data-mode') : 'photo';
+    var isPhoto = mode === 'photo' || mode === 'post';
+
+    var dock = document.createElement('div');
+    dock.className = 'hshs-cam-dock';
+
+    var tools = document.createElement('div');
+    tools.className = 'hshs-cam-tools';
+    var toolSpecs = [
+      { icon: 'fa-arrows-rotate', label: 'Flip', map: 'flip' },
+      { icon: 'fa-clock', label: 'Timer', map: 'timer' }
+    ];
+    if (!isPhoto) {
+      toolSpecs.push({ icon: 'fa-hourglass-half', label: 'Dur', map: 'duration' });
+      toolSpecs.push({ icon: 'fa-gauge-high', label: (draft.speed || 1) + 'x', map: 'speed', dock: 'speed' });
+    }
+    toolSpecs.push({ icon: 'fa-bolt', label: 'Flash', map: 'flash' });
+    toolSpecs.push({ icon: 'fa-wand-magic-sparkles', label: draft.filter === 'none' ? 'Filter' : draft.filter, dock: 'filter' });
+
+    toolSpecs.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      if (t.dock) b.setAttribute('data-dock', t.dock);
+      else b.setAttribute('data-act', t.map);
+      b.innerHTML = '<i class="fas ' + t.icon + '"></i><span>' + t.label + '</span>';
+      tools.appendChild(b);
+    });
+    dock.appendChild(tools);
+
+    var row = document.createElement('div');
+    row.className = 'hshs-cam-shutter-row';
+
+    var add = document.createElement('label');
+    add.className = 'hshs-cam-gallery';
+    add.title = 'Add from device';
+    add.innerHTML = '<i class="fas fa-images"></i><span>Add</span>';
+    add.addEventListener('click', function (e) {
+      e.preventDefault();
+      var input = document.getElementById('hshsUploadFile');
+      if (input) input.click();
+    });
+    row.appendChild(add);
+
+    var oldShutter = cam.querySelector('.hshs-cam-shutter, [data-act="snap"], [data-act="record"]');
+    var shutter = document.createElement('button');
+    shutter.type = 'button';
+    shutter.className = 'hshs-cam-shutter' + (oldShutter && oldShutter.classList.contains('is-rec') ? ' is-rec' : '') +
+      (oldShutter && oldShutter.classList.contains('is-on') ? ' is-on' : '');
+    shutter.setAttribute('aria-label', isPhoto ? 'Take photo' : 'Record');
+    shutter.innerHTML = '<span></span>';
+    shutter.addEventListener('click', function (e) {
+      e.preventDefault();
+      var target = cam.querySelector('[data-act="snap"], [data-act="record"]');
+      if (target) target.click();
+    });
+    row.appendChild(shutter);
+
+    var sound = document.createElement('button');
+    sound.type = 'button';
+    sound.className = 'hshs-cam-gallery';
+    sound.setAttribute('data-dock', 'sounds');
+    sound.innerHTML = '<i class="fas fa-music"></i><span>Sound</span>';
+    row.appendChild(sound);
+
+    dock.appendChild(row);
+
+    var modes = cam.querySelector('.hshs-cam-modes');
+    if (modes) dock.appendChild(modes);
+    cam.appendChild(dock);
+
+    var topSound = cam.querySelector('.hshs-cam-sound');
+    if (topSound) {
+      topSound.setAttribute('data-dock', 'sounds');
+      topSound.removeAttribute('data-act');
+    }
+
+    applyLook(document.getElementById('hshsCamVideo'), draft);
+  }
+
+  function wireDockClicks(root) {
+    if (root.__dockWired) return;
+    root.__dockWired = true;
+    root.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-dock]');
+      if (!t) return;
+      var act = t.getAttribute('data-dock');
+      var draft = getDraft();
+      if (act === 'sounds') {
+        e.preventDefault();
+        e.stopPropagation();
+        ensureSoundSheet(root, draft);
+        return;
+      }
+      if (act === 'close-sounds') {
+        e.preventDefault();
+        stopTone();
+        var sh = document.getElementById('hshsSoundSheet');
+        if (sh) sh.remove();
+        return;
+      }
+      if (act === 'pick-sound') {
+        e.preventDefault();
+        draft.soundId = t.getAttribute('data-sound') || 'none';
+        playSound(draft.soundId);
+        var sheet = document.getElementById('hshsSoundSheet');
+        if (sheet) sheet.remove();
+        var sel = document.getElementById('hshsSound');
+        if (sel) {
+          sel.value = draft.soundId;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        rebuildDock(root);
+        return;
+      }
+      if (act === 'filter') {
+        e.preventDefault();
+        var i = FILTERS.indexOf(draft.filter || 'none');
+        draft.filter = FILTERS[(i + 1) % FILTERS.length];
+        var fsel = document.getElementById('hshsFilter');
+        if (fsel) {
+          fsel.value = draft.filter;
+          fsel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        applyLook(document.getElementById('hshsCamVideo'), draft);
+        applyLook(document.getElementById('hshsComposeVideo'), draft);
+        applyLook(root.querySelector('.hshs-create-preview img'), draft);
+        applyLook(root.querySelector('.hshs-create-preview video'), draft);
+        rebuildDock(root);
+        return;
+      }
+      if (act === 'speed') {
+        e.preventDefault();
+        var speedBtn = root.querySelector('[data-act="speed"]');
+        if (speedBtn) speedBtn.click();
+        var speeds = [0.5, 1, 1.5, 2];
+        var si = speeds.indexOf(Number(draft.speed) || 1);
+        draft.speed = speeds[(si + 1) % speeds.length];
+        applyLook(document.getElementById('hshsCamVideo'), draft);
+        applyLook(document.getElementById('hshsComposeVideo'), draft);
+        rebuildDock(root);
+        return;
+      }
+      if (act === 'desk-cam') {
+        e.preventDefault();
+        draft.deskCamStarted = true;
+        root.classList.add('is-desk-cam');
+        var wrap = document.getElementById('hshsDeskStartWrap');
+        if (wrap) wrap.remove();
+        var retry = root.querySelector('[data-act="retry-cam"]');
+        if (retry) retry.click();
+        return;
+      }
+      if (act === 'desk-pick') {
+        e.preventDefault();
+        draft.deskCamStarted = true;
+        root.classList.add('is-desk-cam');
+        var wrap2 = document.getElementById('hshsDeskStartWrap');
+        if (wrap2) wrap2.remove();
+        var input = document.getElementById('hshsUploadFile') || document.getElementById('hshsUploadFileDesk');
+        if (input) input.click();
+        return;
+      }
+      if (act === 'desk-close') {
+        e.preventDefault();
+        if (typeof window.__hshsCloseUpload === 'function') window.__hshsCloseUpload();
+        return;
+      }
+    }, true);
+  }
+
+  function enhanceCompose(root) {
+    var draft = getDraft();
+    var fsel = document.getElementById('hshsFilter');
+    if (fsel) draft.filter = fsel.value || draft.filter;
+    var ssel = document.getElementById('hshsSound');
+    if (ssel) draft.soundId = ssel.value || draft.soundId;
+    applyLook(document.getElementById('hshsComposeVideo'), draft);
+    applyLook(root.querySelector('.hshs-create-preview img'), draft);
+    applyLook(root.querySelector('.hshs-create-preview video'), draft);
+  }
+
+  function tick() {
+    var root = studioRoot();
+    if (!root || root.hidden) return;
+    wireDockClicks(root);
+    if (root.querySelector('.hshs-cam')) {
+      if (isDesktop() && !getDraft().deskCamStarted && !root.querySelector('#hshsDeskStartWrap') && !root.querySelector('.hshs-create')) {
+        ensureDeskSheet(root);
+      }
+      if (!root.querySelector('#hshsDeskStartWrap')) {
+        rebuildDock(root);
+      }
+    }
+    if (root.querySelector('.hshs-create')) {
+      enhanceCompose(root);
+    }
+  }
+
+  var obs = new MutationObserver(function () { tick(); });
+
+  function watch() {
+    var root = studioRoot();
+    if (root && !root.__dockObserved) {
+      root.__dockObserved = true;
+      obs.observe(root, { childList: true, subtree: true });
+      wireDockClicks(root);
+      tick();
+    }
+  }
+
+  function hookOpen() {
+    if (typeof window.__hshsOpenUpload !== 'function') return false;
+    if (window.__hshsOpenUpload.__dockHooked) return true;
+    var orig = window.__hshsOpenUpload;
+    function wrapped(opts) {
+      var draft = getDraft();
+      draft.filter = 'none';
+      draft.speed = 1;
+      draft.soundId = 'none';
+      draft.deskCamStarted = !isDesktop();
+      stopTone();
+      var result = orig.apply(this, arguments);
+      setTimeout(watch, 50);
+      setTimeout(tick, 120);
+      setTimeout(tick, 400);
+      return result;
+    }
+    wrapped.__dockHooked = true;
+    window.__hshsOpenUpload = wrapped;
+    return true;
+  }
+
+  var tries = 0;
+  var iv = setInterval(function () {
+    tries++;
+    if (hookOpen() || tries > 40) clearInterval(iv);
+  }, 150);
+
+  document.addEventListener('hshs:foundation-ready', function () {
+    hookOpen();
+    watch();
+  });
+})();
