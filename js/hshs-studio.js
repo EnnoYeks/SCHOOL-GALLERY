@@ -5,10 +5,10 @@
   var FIX = (function () {
     try {
       var s = document.querySelector('script[src*="hshs-studio"]');
-      if (s && s.src) return s.src.replace(/hshs-studio\.js.*/, "hshs-studio-dock-fix.js?v=261129dock2");
+      if (s && s.src) return s.src.replace(/hshs-studio\.js.*/, "hshs-studio-dock-fix.js?v=261129dock3");
     } catch (e) {}
     var base = location.pathname.indexOf("/index/") !== -1 ? "../js/" : "js/";
-    return base + "hshs-studio-dock-fix.js?v=261129dock2";
+    return base + "hshs-studio-dock-fix.js?v=261129dock3";
   })();
   function load(src, cb) {
     var el = document.createElement("script");
