@@ -381,7 +381,7 @@
         draft.caption = String(v.caption || '').slice(0,500); draft.category = String(v.category || 'events');
         draft.classTag = String(v.classTag || defaultClassTag()); draft.eventId = String(v.eventId || '');
         draft.altText = String(v.altText || '').slice(0,150);
-        draft.destinations = Array.isArray(v.destinations) && v.destinations.length ? v.destinations.slice() : draft.destinations;
+        if (!draft.lockDestinations) draft.destinations = Array.isArray(v.destinations) && v.destinations.length ? v.destinations.slice() : draft.destinations;
         draft.filter = String(v.filter || 'none'); draft.soundId = String(v.soundId || 'none');
         draft.userChanged = true; draft.resumeAvailable = false; queueDraftSave();
     }
