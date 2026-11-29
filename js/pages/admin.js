@@ -40,7 +40,6 @@
     await loadOnce(base() + 'js/admin-media-manager.js?v=261128medsecure1', 'hshs-admin-media-manager');
     await loadOnce(base() + 'js/admin-modernize.js?v=261129drop1', 'hshs-admin-modernize');
     await loadModule(base() + 'js/admin-intelligence.js?v=261129intel2', 'hshs-admin-intelligence');
-    await loadOnce(base() + 'js/admin-intelligence.js?v=261129intel1', 'hshs-admin-intelligence');
     global['__hshs' + PAGE + 'Mounted'] = true;
     if (global.HshsRoute) global.HshsRoute.reveal();
   }
