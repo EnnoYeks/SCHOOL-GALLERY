@@ -1,6 +1,6 @@
 /**
  * HSHS Studio dock + compose fix
- * Camera dock, desktop sheet, sounds, speed, filters,
+ * Camera dock, desktop sheet, Web Audio camera sounds, speed, filters,
  * and a clearer caption / board-picker compose step.
  */
 (function () {
@@ -10,19 +10,19 @@
   var FILTERS = ['none', 'vivid', 'mono', 'warm', 'cool'];
   var SOUNDS = [
     { id: 'none', label: 'Original', artist: 'No extra sound' },
-    { id: 'courtyard', label: 'Courtyard Morning', artist: 'Campus Mix' },
-    { id: 'assembly', label: 'Assembly Bell', artist: 'HSHS Field' },
-    { id: 'drumline', label: 'Sports Drumline', artist: 'House Band' },
-    { id: 'choir', label: 'Choir Warmup', artist: 'Music Dept' },
-    { id: 'study', label: 'Night Study', artist: 'Library Hours' },
-    { id: 'friday', label: 'Friday Anthem', artist: 'Prefect Mix' },
-    { id: 'rain', label: 'Campus Rain', artist: 'Field Recording' }
+    { id: 'courtyard', label: 'Courtyard Morning', artist: 'Soft campus pad' },
+    { id: 'assembly', label: 'Assembly Bell', artist: 'Clear school bell' },
+    { id: 'drumline', label: 'Sports Drumline', artist: 'Stadium pulse' },
+    { id: 'choir', label: 'Choir Warmup', artist: 'Gentle harmony' },
+    { id: 'study', label: 'Night Study', artist: 'Quiet focus drone' },
+    { id: 'friday', label: 'Friday Anthem', artist: 'Upbeat motif' },
+    { id: 'rain', label: 'Campus Rain', artist: 'Soft rain texture' }
   ];
   var DEST_META = {
-    gallery: { icon: 'fa-images', hint: 'For You · campus feed' },
+    gallery: { icon: 'fa-images', hint: 'For You \u00b7 campus feed' },
     photos: { icon: 'fa-camera', hint: 'Still moments' },
     buzz: { icon: 'fa-play', hint: 'Long school videos' },
-    vibe: { icon: 'fa-bolt', hint: 'Short clips · vertical' },
+    vibe: { icon: 'fa-bolt', hint: 'Short clips \u00b7 vertical' },
     spotlight: { icon: 'fa-trophy', hint: 'Featured wall' },
     memories: { icon: 'fa-heart', hint: 'Keep this day' },
     trending: { icon: 'fa-fire', hint: 'Rising on campus' }
@@ -56,10 +56,145 @@
       try { el.playbackRate = Number(draft.speed) || 1; } catch (e) {}
     }
   }
-  function stopTone() {
-    try { if (window.__hshsToneOsc) { window.__hshsToneOsc.stop(); window.__hshsToneOsc = null; } } catch (e) {}
-    try { if (window.__hshsPreviewAudio) { window.__hshsPreviewAudio.pause(); window.__hshsPreviewAudio = null; } } catch (e) {}
+
+  function getAudioCtx() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!window.__hshsToneCtx) window.__hshsToneCtx = new Ctx();
+    if (window.__hshsToneCtx.state === 'suspended') {
+      try { window.__hshsToneCtx.resume(); } catch (e) {}
+    }
+    return window.__hshsToneCtx;
   }
+
+  function stopTone() {
+    try {
+      if (window.__hshsToneNodes) {
+        window.__hshsToneNodes.forEach(function (n) {
+          try { if (n.stop) n.stop(); } catch (e) {}
+          try { if (n.disconnect) n.disconnect(); } catch (e) {}
+        });
+        window.__hshsToneNodes = null;
+      }
+    } catch (e) {}
+    try {
+      if (window.__hshsToneOsc) { window.__hshsToneOsc.stop(); window.__hshsToneOsc = null; }
+    } catch (e) {}
+    try {
+      if (window.__hshsPreviewAudio) {
+        window.__hshsPreviewAudio.pause();
+        window.__hshsPreviewAudio.src = '';
+        window.__hshsPreviewAudio = null;
+      }
+    } catch (e) {}
+    if (window.__hshsToneTimer) {
+      clearTimeout(window.__hshsToneTimer);
+      window.__hshsToneTimer = null;
+    }
+  }
+
+  function addNode(n) {
+    if (!window.__hshsToneNodes) window.__hshsToneNodes = [];
+    window.__hshsToneNodes.push(n);
+    return n;
+  }
+
+  function synthSound(id) {
+    var ctx = getAudioCtx();
+    if (!ctx) return;
+    stopTone();
+    var now = ctx.currentTime;
+    var master = ctx.createGain();
+    master.gain.value = 0.22;
+    master.connect(ctx.destination);
+    addNode(master);
+
+    function osc(type, freq, gain, start, dur, fadeIn, fadeOut) {
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0, start);
+      g.gain.linearRampToValueAtTime(gain, start + (fadeIn || 0.05));
+      g.gain.setValueAtTime(gain, start + dur - (fadeOut || 0.1));
+      g.gain.linearRampToValueAtTime(0, start + dur);
+      o.connect(g); g.connect(master);
+      o.start(start); o.stop(start + dur + 0.02);
+      addNode(o); addNode(g);
+      return o;
+    }
+
+    if (id === 'courtyard') {
+      [392, 523.25, 659.25, 784].forEach(function (f, i) {
+        osc('sine', f, 0.12 - i * 0.02, now, 4.5, 0.6, 0.8);
+      });
+      window.__hshsToneTimer = setTimeout(function () { if (getDraft().soundId === 'courtyard') synthSound('courtyard'); }, 4200);
+    } else if (id === 'assembly') {
+      [880, 1320, 1760].forEach(function (f, i) {
+        osc('sine', f, 0.28 / (i + 1), now, 1.8 - i * 0.2, 0.01, 1.4);
+      });
+      osc('triangle', 440, 0.08, now + 0.05, 2.2, 0.02, 1.8);
+      window.__hshsToneTimer = setTimeout(function () { if (getDraft().soundId === 'assembly') synthSound('assembly'); }, 2800);
+    } else if (id === 'drumline') {
+      for (var beat = 0; beat < 8; beat++) {
+        var t = now + beat * 0.38;
+        var o = ctx.createOscillator();
+        var g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(120, t);
+        o.frequency.exponentialRampToValueAtTime(40, t + 0.18);
+        g.gain.setValueAtTime(0.55, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        o.connect(g); g.connect(master);
+        o.start(t); o.stop(t + 0.25);
+        addNode(o); addNode(g);
+      }
+      window.__hshsToneTimer = setTimeout(function () { if (getDraft().soundId === 'drumline') synthSound('drumline'); }, 3100);
+    } else if (id === 'choir') {
+      [261.63, 329.63, 392, 523.25].forEach(function (f) {
+        osc('sine', f, 0.1, now, 5, 0.9, 1);
+        osc('triangle', f * 2, 0.03, now, 5, 1, 1);
+      });
+      window.__hshsToneTimer = setTimeout(function () { if (getDraft().soundId === 'choir') synthSound('choir'); }, 4800);
+    } else if (id === 'study') {
+      osc('sine', 110, 0.14, now, 5, 1, 1);
+      osc('sine', 165, 0.08, now, 5, 1.2, 1);
+      osc('triangle', 220, 0.04, now, 5, 1.5, 1);
+      window.__hshsToneTimer = setTimeout(function () { if (getDraft().soundId === 'study') synthSound('study'); }, 4800);
+    } else if (id === 'friday') {
+      var notes = [294, 370, 440, 587, 440, 370, 294, 349];
+      notes.forEach(function (f, i) {
+        osc('square', f, 0.07, now + i * 0.22, 0.2, 0.01, 0.08);
+      });
+      window.__hshsToneTimer = setTimeout(function () { if (getDraft().soundId === 'friday') synthSound('friday'); }, 2200);
+    } else if (id === 'rain') {
+      try {
+        var bufferSize = 2 * ctx.sampleRate;
+        var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        var data = buffer.getChannelData(0);
+        for (var i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.4;
+        var noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+        var filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1800;
+        filter.Q.value = 0.6;
+        var ng = ctx.createGain();
+        ng.gain.value = 0.18;
+        noise.connect(filter); filter.connect(ng); ng.connect(master);
+        noise.start(now);
+        addNode(noise); addNode(filter); addNode(ng);
+        window.__hshsToneTimer = setTimeout(function () {
+          try { noise.stop(); } catch (e) {}
+          if (getDraft().soundId === 'rain') synthSound('rain');
+        }, 5000);
+      } catch (e) {
+        osc('sine', 220, 0.05, now, 3, 0.5, 0.5);
+      }
+    }
+  }
+
   function playSound(id) {
     stopTone();
     if (!id || id === 'none') return;
@@ -68,27 +203,21 @@
       var s = document.querySelector('script[src*="hshs-studio"]');
       if (s && s.src) base = s.src.replace(/js\/[^?]+.*$/, '');
     } catch (e) {}
-    var a = new Audio(base + 'assets/sounds/' + id + '.mp3');
-    a.volume = 0.5; a.loop = true;
+    var url = base + 'assets/sounds/' + id + '.mp3';
+    var a = new Audio(url);
+    a.volume = 0.55;
+    a.loop = true;
     window.__hshsPreviewAudio = a;
-    a.play().catch(function () {
-      try {
-        var Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        var ctx = window.__hshsToneCtx || new Ctx();
-        window.__hshsToneCtx = ctx;
-        var osc = ctx.createOscillator();
-        var gain = ctx.createGain();
-        var tones = { courtyard: 392, assembly: 523, drumline: 196, choir: 440, study: 330, friday: 294, rain: 220 };
-        osc.frequency.value = tones[id] || 360;
-        gain.gain.value = 0.04;
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start();
-        window.__hshsToneOsc = osc;
-        setTimeout(function () { try { osc.stop(); } catch (e) {} }, 1000);
-      } catch (e) {}
+    var played = false;
+    a.play().then(function () { played = true; }).catch(function () {
+      if (!played) synthSound(id);
     });
+    a.addEventListener('error', function () { if (!played) synthSound(id); });
+    setTimeout(function () {
+      if (!played && (!a.duration || isNaN(a.duration))) synthSound(id);
+    }, 400);
   }
+
   function proxyAct(root, act) {
     var all = root.querySelectorAll('[data-act="' + act + '"]');
     var target = null;
@@ -104,7 +233,6 @@
     var existing = root.querySelector('.hshs-board-grid');
     var chips = root.querySelectorAll('.hshs-create-form [data-board]');
     if (!chips.length) return;
-
     if (existing) {
       Array.prototype.forEach.call(chips, function (chip) {
         var id = chip.getAttribute('data-board');
@@ -113,13 +241,11 @@
       });
       return;
     }
-
     var postField = null;
     root.querySelectorAll('.hshs-create-form .hshs-field').forEach(function (f) {
       if (f.querySelector('[data-board]')) postField = f;
     });
     if (!postField) return;
-
     var grid = document.createElement('div');
     grid.className = 'hshs-board-grid';
     Array.prototype.forEach.call(chips, function (chip) {
@@ -148,13 +274,11 @@
       });
       grid.appendChild(card);
     });
-
     var wrap = postField.querySelector('.hshs-chip-wrap');
     if (wrap) {
       wrap.classList.add('hshs-chip-wrap--hidden');
       wrap.setAttribute('aria-hidden', 'true');
     }
-
     var label = postField.querySelector(':scope > span');
     if (label) {
       label.textContent = 'Post to';
@@ -169,7 +293,6 @@
     if (helpEl) helpEl.insertAdjacentElement('afterend', grid);
     else if (label) label.insertAdjacentElement('afterend', grid);
     else postField.appendChild(grid);
-
     var captionField = root.querySelector('.hshs-caption-field');
     if (captionField) {
       captionField.classList.add('is-polished');
@@ -188,7 +311,8 @@
     sheet.id = 'hshsSoundSheet';
     sheet.innerHTML =
       '<div class="hshs-sound-card"><header><strong>Add sound</strong>' +
-      '<button type="button" data-dock="close-sounds" aria-label="Close">×</button></header>' +
+      '<button type="button" data-dock="close-sounds" aria-label="Close">\u00d7</button></header>' +
+      '<p class="hshs-board-help" style="margin:0 0 10px">Tap a track to preview. It loops while the camera is open.</p>' +
       '<div class="hshs-sound-list">' +
       SOUNDS.map(function (s) {
         return '<button type="button" class="hshs-sound-item' + (draft.soundId === s.id ? ' is-on' : '') +
@@ -321,7 +445,11 @@
         draft.soundId = t.getAttribute('data-sound') || 'none';
         playSound(draft.soundId);
         var sheet = document.getElementById('hshsSoundSheet');
-        if (sheet) sheet.remove();
+        if (sheet) {
+          sheet.querySelectorAll('.hshs-sound-item').forEach(function (el) {
+            el.classList.toggle('is-on', el.getAttribute('data-sound') === draft.soundId);
+          });
+        }
         var sel = document.getElementById('hshsSound');
         if (sel) { sel.value = draft.soundId; sel.dispatchEvent(new Event('change', { bubbles: true })); }
         return;
@@ -372,6 +500,7 @@
       }
       if (act === 'desk-close') {
         e.preventDefault();
+        stopTone();
         if (typeof window.__hshsCloseUpload === 'function') window.__hshsCloseUpload();
       }
     }, true);
