@@ -157,9 +157,8 @@ class VideosPage {
         const stats = this.statsRow(v);
         return `<article class="vibe-feat is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
             ${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}${report}
-            <span class="vibe-type">Vibe</span>
             <span class="play"><i><svg aria-hidden="true"><use href="#i-play"/></svg></i></span>
-            ${first ? `<span class="badge">FEATURED</span>` : ""}
+            
             <div class="meta">${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${stats}</div>
         </article>`;
     }
@@ -173,13 +172,11 @@ class VideosPage {
         const stats = this.statsRow(v);
         return `<article class="vibe-row is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
             <div class="shot">${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}<span class="play"><i><svg aria-hidden="true"><use href="#i-play"/></svg></i></span></div>
-            <div class="copy"><span class="vibe-type">Vibe</span>${report}${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${stats}</div>
+            <div class="copy">${report}${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${stats}</div>
         </article>`;
     }
     reportButton(v) {
-        const uid = window.hshsAuthUser && window.hshsAuthUser.uid;
-        if (!uid || !v.id || !v.authorId || String(uid) === String(v.authorId)) return '';
-        return `<button type="button" class="video-report-action" data-hshs-report="1" data-report-table="${this.attr(v.table || 'videos')}" data-report-id="${this.attr(v.id)}" data-report-author="${this.attr(v.authorId)}" aria-label="Report video">Report</button>`;
+        return '';
     }
     enhanceCards() {
         if (!window.HshsMediaCards) return;

@@ -36,43 +36,6 @@
   .vibe-feat:hover, .vibe-row:hover, .photo-card:hover, .home-feature-card:hover { transform: none; }
 }
 
-/* Type chips */
-.photo-type, .vibe-type, .home-feature-type {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2rem 0.5rem;
-  border-radius: 999px;
-  background: var(--mc-accent-soft);
-  color: var(--mc-accent);
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-.vibe-feat .vibe-type {
-  position: absolute;
-  left: 0.75rem;
-  top: 0.75rem;
-  z-index: 2;
-}
-.vibe-feat .badge {
-  position: absolute;
-  right: 0.75rem;
-  top: 0.75rem;
-  padding: 0.3rem 0.65rem;
-  border-radius: 999px;
-  background: var(--mc-gold);
-  color: #071433;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  z-index: 2;
-}
-.vibe-row .copy .vibe-type {
-  display: inline-flex;
-  margin-bottom: 0.25rem;
-}
 
 /* Photo cards — masonry */
 .photo-card {
@@ -103,8 +66,6 @@
 }
 @keyframes mcShimmer { to { background-position: -220% 0; } }
 .vibe-feat.is-loading .meta,
-.vibe-feat.is-loading .vibe-type,
-.vibe-feat.is-loading .badge,
 .vibe-row.is-loading .copy {
   visibility: hidden;
 }

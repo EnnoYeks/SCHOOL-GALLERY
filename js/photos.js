@@ -193,7 +193,7 @@
       if (Number(photo.views) > 0) statsParts.push('<span><svg aria-hidden="true"><use href="#i-eye"/></svg> ' + fmt(photo.views) + '</span>');
       if (Number(photo.comments) > 0) statsParts.push('<span><svg aria-hidden="true"><use href="#i-message"/></svg> ' + fmt(photo.comments) + '</span>');
       var stats = statsParts.length ? '<div class="media-stats">' + statsParts.join('') + '</div>' : '';
-      cap.innerHTML = '<span class="photo-type">Photo</span>' + (title ? '<strong></strong>' : '') + (shortCaption ? '<span class="photo-short-caption"></span>' : '') + stats;
+      cap.innerHTML = (title ? '<strong></strong>' : '') + (shortCaption ? '<span class="photo-short-caption"></span>' : '') + stats;
       if (title) cap.querySelector('strong').textContent = title;
       if (shortCaption) cap.querySelector('.photo-short-caption').textContent = shortCaption;
       card.appendChild(img);
@@ -235,16 +235,6 @@
         } finally { like.disabled = false; }
       });
       card.appendChild(like);
-      var viewerUid = window.hshsAuthUser && window.hshsAuthUser.uid;
-      if (viewerUid && photo.id && photo.authorId && String(viewerUid) !== String(photo.authorId)) {
-        var report = document.createElement('button');
-        report.type = 'button'; report.className = 'photo-report-action'; report.textContent = 'Report';
-        report.setAttribute('data-hshs-report', '1');
-        report.setAttribute('data-report-table', photo.table || 'photos');
-        report.setAttribute('data-report-id', String(photo.id));
-        report.setAttribute('data-report-author', String(photo.authorId));
-        card.appendChild(report);
-      }
       card.appendChild(cap);
       card.addEventListener('click', this.openModal.bind(this, photo));
       return imageFailed ? null : card;
