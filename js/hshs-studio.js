@@ -12,7 +12,7 @@
   })();
   try {
     var existing = document.getElementById('hshs-studio-css');
-    var href = (location.pathname.indexOf('/index/') !== -1 ? '../' : '') + 'css/hshs-studio.css?v=261129type1';
+    var href = (location.pathname.indexOf('/index/') !== -1 ? '../' : '') + 'css/hshs-studio.css?v=261129cool1';
     if (existing) existing.href = href;
     else {
       var link = document.createElement('link');
