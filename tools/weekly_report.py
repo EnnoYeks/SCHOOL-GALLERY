@@ -10,7 +10,7 @@ import html
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
@@ -33,27 +33,47 @@ def fetch_summary() -> dict:
         }
 
     client = create_client(url, key)
-    summary = {"status": "live"}
+    now = datetime.now(timezone.utc)
+    since = (now - timedelta(days=7)).isoformat()
+    summary = {"status": "live", "period_start": since, "period_end": now.isoformat()}
+
+    def exact_count(table: str, since_filter: bool = False):
+        query = client.table(table).select("id", count="exact", head=True)
+        if since_filter:
+            query = query.gte("created_at", since)
+        response = query.execute()
+        return response.count
+
     try:
-        posts = client.table("posts").select("id,title,created_at").order("created_at", desc=True).limit(50).execute()
-        rows = posts.data or []
-        summary["total_posts"] = len(rows)
-        summary["top_posts"] = [row.get("title") or "Untitled" for row in rows[:5]]
-        summary["new_uploads"] = len(rows)
+        summary["total_posts"] = exact_count("posts")
+        recent = client.table("posts").select("title,created_at").order("created_at", desc=True).limit(5).execute()
+        summary["top_posts"] = [row.get("title") or "Untitled" for row in (recent.data or [])]
     except Exception as exc:
         summary["posts_error"] = str(exc)
         summary["total_posts"] = None
+        summary["top_posts"] = []
 
-    try:
-        photos = client.table("photos").select("id").execute()
-        summary["photo_count"] = len(photos.data or [])
-    except Exception as exc:
-        summary["photos_error"] = str(exc)
+    recent_uploads = []
+    for table in ("posts", "photos", "videos"):
+        try:
+            count = exact_count(table, since_filter=True)
+            if count is None:
+                raise RuntimeError("Supabase did not return an exact count")
+            recent_uploads.append(count)
+        except Exception as exc:
+            summary[table + "_recent_error"] = str(exc)
+    summary["new_uploads"] = sum(recent_uploads) if len(recent_uploads) == 3 else None
 
-    # Storage estimate is approximate; real usage would come from R2 metrics
+    for table, key_name in (("photos", "photo_count"), ("videos", "video_count")):
+        try:
+            summary[key_name] = exact_count(table)
+        except Exception as exc:
+            summary[table + "_error"] = str(exc)
+            summary[key_name] = None
+
+    # R2 usage requires an authenticated Cloudflare metrics source; never estimate it from database rows.
     summary["storage_used_mb"] = None
-    summary["note"] = "Storage figure requires R2 metrics API; not available in this tool."
-
+    summary["note"] = "Storage usage is unavailable here; use the authenticated Worker R2 inventory."
     return summary
 
 
