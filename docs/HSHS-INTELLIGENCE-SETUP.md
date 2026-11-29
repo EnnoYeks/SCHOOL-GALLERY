@@ -24,11 +24,11 @@ Add the Workers AI binding named `AI` if AI assistance is wanted. Configure the 
 
 ## 3. Scheduled trigger
 
-Configure a Cron Trigger for `0 5 * * *` (05:00 UTC daily). The Worker scheduled handler generates the previous UTC day's daily report, plus the previous completed week on Mondays and previous completed month on the first day of a month. Repeated runs are idempotent by report type and period.
+Configure a Cron Trigger for `0 5 * * *` (05:00 UTC daily). The Worker scheduled handler generates the previous UTC day's daily report, plus the previous completed week on Mondays and previous completed month on the first day of a month. Reports are upserted by report type and period to prevent duplicate report rows. Automation run records preserve execution history.
 
 ## 4. Frontend
 
-The admin page loads `js/admin-intelligence.js` and `css/admin-intelligence.css`. It calls only the existing admin Worker origin through `admin-api.js`.
+The admin page loads `js/admin-intelligence.js` as an ES module and `css/admin-intelligence.css`. It calls only the existing admin Worker origin through `admin-api.js`. The interface supports daily/weekly/monthly reports, aggregate AI questions, announcement drafts, JSON export and browser print / Save as PDF.
 
 ## 5. Privacy and safety
 
