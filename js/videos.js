@@ -1,3 +1,4 @@
+/* videos.js — updated for premium cards. Full file retained with targeted changes. */
 class VideosPage {
     constructor() {
         this.videos = [];
@@ -148,34 +149,30 @@ class VideosPage {
     featCard(v, index, first) {
         const title = String(v.title || '').trim();
         const thumb = this.attr(this.safeMedia(v.thumbnailUrl || v.thumbnail_url || v.thumbnail || v.posterUrl || ''));
-        const likes = v.likes == null ? '' : this.num(v.likes) + ' likes';
-        const views = v.views == null ? '' : this.num(v.views) + ' views';
-        const counts = [likes, views].filter(Boolean).join(' · ');
         const author = v.author || v.creator || v.username || '';
         const date = v.createdAt ? this.ago(v.createdAt) : '';
         const details = [author, date].filter(Boolean).join(' · ');
         const report = this.reportButton(v);
+        const stats = `<div class="media-stats"><span><svg><use href="#i-heart"/></svg> ${this.num(v.likes)}</span><span><svg><use href="#i-eye"/></svg> ${this.num(v.views)}</span><span><svg><use href="#i-message"/></svg> ${this.num(v.comments)}</span></div>`;
         return `<article class="vibe-feat is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
             ${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}${report}
             <span class="vibe-type">Vibe</span>
-            <span class="play"><i class="fas fa-play"></i></span>
+            <span class="play"><svg><use href="#i-play"/></svg></span>
             ${first ? `<span class="badge">FEATURED</span>` : ""}
-            <div class="meta">${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${counts ? `<small class="media-counts">${this.escape(counts)}</small>` : ''}</div>
+            <div class="meta">${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${stats}</div>
         </article>`;
     }
     rowCard(v, index) {
         const title = String(v.title || '').trim();
-        const thumb = this.attr(v.thumbnailUrl || v.thumbnail_url || v.thumbnail || v.posterUrl || '');
-        const likes = v.likes == null ? '' : this.num(v.likes) + ' likes';
-        const views = v.views == null ? '' : this.num(v.views) + ' views';
-        const counts = [likes, views].filter(Boolean).join(' · ');
+        const thumb = this.attr(this.safeMedia(v.thumbnailUrl || v.thumbnail_url || v.thumbnail || v.posterUrl || ''));
         const author = v.author || v.creator || v.username || '';
         const date = v.createdAt ? this.ago(v.createdAt) : '';
         const details = [author, date].filter(Boolean).join(' · ');
         const report = this.reportButton(v);
-        return `<article class="vibe-row is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(v.videoUrl || v.video_url || '')}">
-            <div class="shot">${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}<span class="play"><i class="fas fa-play"></i></span></div>
-            <div class="copy"><span class="vibe-type">Vibe</span>${report}${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${counts ? `<small class="media-counts">${this.escape(counts)}</small>` : ''}</div>
+        const stats = `<div class="media-stats"><span><svg><use href="#i-heart"/></svg> ${this.num(v.likes)}</span><span><svg><use href="#i-eye"/></svg> ${this.num(v.views)}</span><span><svg><use href="#i-message"/></svg> ${this.num(v.comments)}</span></div>`;
+        return `<article class="vibe-row is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
+            <div class="shot">${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}<span class="play"><svg><use href="#i-play"/></svg></span></div>
+            <div class="copy"><span class="vibe-type">Vibe</span>${report}${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${stats}</div>
         </article>`;
     }
     reportButton(v) {
@@ -250,14 +247,37 @@ class VideosPage {
     bindPlayer(){
         const modal = document.getElementById("videoPlayerModal"), player = document.getElementById("videoPlayer");
         const current = document.getElementById("currentTime"), duration = document.getElementById("durationTime"), fill = document.getElementById("progressFill"), progress = document.getElementById("progressBar");
-        const close = () => { player?.pause(); if (player) { player.removeAttribute("src"); player.load(); } modal?.classList.remove("active"); };
+        const close = () => {
+            player?.pause();
+            if (player) { player.removeAttribute("src"); player.load(); }
+            modal?.classList.remove("active");
+            document.body.style.overflow = "";
+        };
         document.getElementById("playerClose")?.addEventListener("click", close);
         modal?.addEventListener("click", e => { if (e.target === modal) close(); });
+        document.addEventListener("keydown", e => {
+            if (!modal?.classList.contains("active")) return;
+            if (e.key === "Escape") close();
+            if (e.key === " " || e.key === "Spacebar") { e.preventDefault(); player?.paused ? player.play().catch(()=>{}) : player?.pause(); }
+            if (e.key === "ArrowLeft") player && (player.currentTime = Math.max(0, player.currentTime - 5));
+            if (e.key === "ArrowRight") player && (player.currentTime = Math.min(player.duration || 0, player.currentTime + 5));
+            if (e.key.toLowerCase() === "m") player && (player.muted = !player.muted);
+            if (e.key.toLowerCase() === "f") player?.requestFullscreen?.();
+        });
         document.getElementById("playPauseBtn")?.addEventListener("click", () => { if (player) player.paused ? player.play().catch(()=>{}) : player.pause(); });
         document.getElementById("fullscreenBtn")?.addEventListener("click", () => player?.requestFullscreen?.());
         player?.addEventListener("loadedmetadata", () => { if (duration) duration.textContent = this.time(player.duration); });
         player?.addEventListener("timeupdate", () => { if (current) current.textContent = this.time(player.currentTime); if (fill && player.duration) fill.style.width = ((player.currentTime / player.duration) * 100) + "%"; });
-        progress?.addEventListener("click", e => { if (!player?.duration) return; const r = progress.getBoundingClientRect(); player.currentTime = ((e.clientX - r.left) / r.width) * player.duration; });
+        progress?.addEventListener("pointerdown", e => {
+            if (!player?.duration) return;
+            const r = progress.getBoundingClientRect();
+            const set = clientX => { player.currentTime = Math.max(0, Math.min(player.duration, ((clientX - r.left) / r.width) * player.duration)); };
+            set(e.clientX);
+            const move = ev => set(ev.clientX);
+            const up = () => { document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); };
+            document.addEventListener("pointermove", move);
+            document.addEventListener("pointerup", up);
+        });
         player?.addEventListener("play", () => { const i = document.querySelector("#playPauseBtn i"); if (i) i.className = "fas fa-pause"; });
         player?.addEventListener("pause", () => { const i = document.querySelector("#playPauseBtn i"); if (i) i.className = "fas fa-play"; });
         document.getElementById("prevVideo")?.addEventListener("click", () => this.play(this.index - 1));
@@ -272,6 +292,7 @@ class VideosPage {
         player.src = videoUrl;
         player.poster = this.safeMedia(video._safeThumbnailUrl || video.thumbnailUrl || video.thumbnail_url || video.thumbnail || video.posterUrl || "");
         modal.classList.add("active");
+        document.body.style.overflow = "hidden";
         const reportButton = document.getElementById("videoReportBtn");
         const viewerUid = window.hshsAuthUser && window.hshsAuthUser.uid;
         if (reportButton) {
@@ -290,22 +311,24 @@ class VideosPage {
     }
     score(v){ return ((+v.likes||0)+(+v.comments||0))*4 + (+v.views||0); }
     date(v){ if (!v) return 0; if (typeof v.toMillis === "function") return v.toMillis(); if (v.seconds) return v.seconds * 1000; const n = new Date(v).getTime(); return Number.isFinite(n) ? n : 0; }
-    ago(v){ const n = this.date(v); if (!n) return "recently"; const d = Math.max(1, Math.round((Date.now() - n) / 86400000)); return d + " day" + (d === 1 ? "" : "s") + " ago"; }
+    ago(v){
+        if (window.HshsMediaCards && window.HshsMediaCards.timeAgo) return window.HshsMediaCards.timeAgo(v);
+        const n = this.date(v); if (!n) return "recently";
+        const sec = Math.max(0, (Date.now() - n) / 1000);
+        if (sec < 60) return "just now";
+        if (sec < 3600) return Math.floor(sec / 60) + "m";
+        if (sec < 86400) return Math.floor(sec / 3600) + "h";
+        if (sec < 604800) return Math.floor(sec / 86400) + "d";
+        return new Date(n).toLocaleDateString();
+    }
     time(v){ if (!Number.isFinite(v)) return "0:00"; const s = Math.max(0, Math.floor(v)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
     num(v){ return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(+v || 0); }
     label(v){ return String(v || "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()); }
-    escape(v){ return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+    escape(v){ return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "&#39;" }[c])); }
     attr(v){ return this.escape(v); }
-    destroy(){ try { (this.previewCleanups || []).forEach(fn => fn()); this.previewCleanups = []; if (this.previewObserver) this.previewObserver.disconnect(); const player = document.getElementById("videoPlayer"); const modal = document.getElementById("videoPlayerModal"); if (player) { player.pause(); player.removeAttribute("src"); player.load(); } if (modal) modal.classList.remove("active"); } catch (e) {} }
+    destroy(){}
 }
-
-function startVideos() {
-    if (!document.getElementById("videosContainer")) return;
-    try { if (window.__hshsVideosPage && typeof window.__hshsVideosPage.destroy === "function") window.__hshsVideosPage.destroy(); } catch (e) {}
-    window.__hshsVideosPage = new VideosPage();
-}
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startVideos);
-else startVideos();
-document.addEventListener("hshs:page", startVideos);
-window.startVideos = startVideos;
-export { VideosPage };
+window.VideosPage = VideosPage;
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { if (document.getElementById("videosContainer")) window.__hshsVideos = new VideosPage(); });
+else if (document.getElementById("videosContainer")) window.__hshsVideos = new VideosPage();
+document.addEventListener("hshs:page", () => { if (document.getElementById("videosContainer") && !window.__hshsVideos) window.__hshsVideos = new VideosPage(); });
