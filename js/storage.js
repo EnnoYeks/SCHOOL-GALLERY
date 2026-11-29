@@ -536,7 +536,9 @@
     var res = await fetch(src, { signal: options.signal });
     if (!res.ok) throw new Error("Could not read the selected media (" + res.status + ").");
     var blob = await res.blob();
-    var file = new File([blob], "capture." + (kind === "video" ? "webm" : "jpg"), {
+    var mime = String(blob.type || (kind === "video" ? "video/webm" : "image/jpeg")).split(";")[0].toLowerCase();
+    var extension = kind === "video" ? (mime === "video/mp4" ? "mp4" : "webm") : "jpg";
+    var file = new File([blob], "capture." + extension, {
       type: blob.type || (kind === "video" ? "video/webm" : "image/jpeg")
     });
     return upload(file, options);
