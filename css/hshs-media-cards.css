@@ -348,3 +348,10 @@
   .vibe-feat.is-loading:before,
   .vibe-row.is-loading .shot:before { animation: none; }
 }
+
+/* Stats row and icon sizes for media cards */
+.media-stats{display:flex;gap:.75rem;margin-top:.35rem;color:var(--mc-muted);font-size:.75rem;font-weight:700}
+.media-stats span{display:inline-flex;align-items:center;gap:.25rem}
+.media-stats svg,.photo-card .like-btn svg{width:1rem;height:1rem;fill:currentColor;flex:none}
+.vibe-feat .play i svg,.vibe-row .play i svg{width:1.5rem;height:1.5rem;fill:#fff}
+#playPauseBtn svg{width:1.25rem;height:1.25rem;fill:currentColor}
