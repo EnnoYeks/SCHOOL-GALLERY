@@ -1,13 +1,6 @@
 (function () {
   'use strict';
 
-  function mediaOf(p) {
-    if (window.HshsStorage && typeof window.HshsStorage.mediaUrl === 'function') {
-      return window.HshsStorage.mediaUrl(p) || '';
-    }
-    return p.image || p.imageUrl || p.thumbnailUrl || '';
-  }
-
   function likedSet() {
     try { return new Set(JSON.parse(localStorage.getItem('hshs-liked-photos') || '[]')); } catch (_) { return new Set(); }
   }
@@ -98,7 +91,7 @@
       var q = this.query.trim().toLowerCase();
       if (q) {
         list = list.filter(function (p) {
-          return (p.title || '').toLowerCase().indexOf(q) !== -1 || (p.house || '').toLowerCase().indexOf(q) !== -1 || (p.category || '').toLowerCase().indexOf(q) !== -1;
+          return (p.title || '').toLowerCase().indexOf(q) !== -1 || (p.category || '').toLowerCase().indexOf(q) !== -1;
         });
       }
       if (this.currentFilter === 'popular' || this.currentFilter === 'trending') {
@@ -136,6 +129,16 @@
         }, this);
         grid.appendChild(frag);
       }
+      this.hideEmptyCategoryFilters();
+    }
+    hideEmptyCategoryFilters() {
+      var cats = ['sports', 'houses', 'campus'];
+      var have = Object.create(null);
+      this.photos.forEach(function (p) { if (p.category) have[p.category] = true; });
+      document.querySelectorAll('.filter-btn').forEach(function (btn) {
+        var f = btn.getAttribute('data-filter');
+        if (cats.indexOf(f) !== -1) btn.hidden = !have[f];
+      });
     }
     createPhotoCard(photo) {
       var card = document.createElement('article');
@@ -242,9 +245,7 @@
     setupSearch() {
       var self = this;
       var input = document.getElementById('photoSearchInput');
-      var btn = document.querySelector('.search-submit');
       function go() { self.query = input ? input.value : ''; self.render(); }
-      if (btn && btn.dataset.wired !== '1') { btn.dataset.wired = '1'; btn.addEventListener('click', go); }
       if (input && input.dataset.wired !== '1') { input.dataset.wired = '1'; input.addEventListener('input', go); }
     }
     setupModal() {
@@ -288,7 +289,10 @@
         reportButton.setAttribute('data-report-id', String(photo.id || ''));
         reportButton.setAttribute('data-report-author', String(photo.authorId || ''));
       }
-      if (modalTitle) modalTitle.textContent = photo.title || '';
+      if (modalTitle) {
+        modalTitle.textContent = photo.title || '';
+        modalTitle.hidden = !photo.title;
+      }
       if (modalDescription) modalDescription.textContent = photo.description || '';
       modal.classList.add('active');
       document.body.style.overflow = 'hidden';
