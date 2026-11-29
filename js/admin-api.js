@@ -35,6 +35,8 @@ async function call(method, path, body, isJson = true) {
 
 export const adminApi = {
   async me() { return call("GET", "/admin/me"); },
+  async listReports() { return call("GET", "/admin/reports"); },
+  async updateReport(id, status) { return call("PATCH", "/admin/reports/" + encodeURIComponent(id), { status }); },
   async listPosts() { return call("GET", "/admin/posts"); },
   async createPost(data) { return call("POST", "/admin/posts", data); },
   async updatePost(id, data) { return call("PATCH", "/admin/posts/" + encodeURIComponent(id), data); },
