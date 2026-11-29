@@ -303,7 +303,7 @@
     };
     try {
       var results = await Promise.all([
-        import('/js/media-slots.js').then(function (mediaSlots) {
+        import('/js/media-slots.js?v=261129reports1').then(function (mediaSlots) {
           return mediaSlots.loadSlots(Object.keys(containers), containers, { skeletonCount: 3 });
         }),
         loadHomeStats()
