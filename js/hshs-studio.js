@@ -407,12 +407,8 @@
             if (signal && signal.aborted) return onAbort();
             if (signal) signal.addEventListener('abort', onAbort, { once: true });
             video.muted = true; video.playsInline = true; video.preload = 'auto';
-            video.onloadedmetadata = function () {
-                var duration = Number(video.duration) || 0;
-                var time = Math.max(0, Math.min(Number(seconds) || 0, Math.max(0, duration - 0.15)));
-                try { video.currentTime = time; } catch (e) { finish(e); }
-            };
-            video.onseeked = function () {
+            function drawFrame() {
+                if (done) return;
                 try {
                     var width = video.videoWidth || 640, height = video.videoHeight || 360;
                     var scale = Math.min(1, 1280 / Math.max(width, height));
@@ -426,10 +422,37 @@
                         finish(null, { file: new File([blob], 'cover.jpg', { type: 'image/jpeg' }), width: width, height: height, duration: Number(video.duration) || 0 });
                     }, 'image/jpeg', 0.84);
                 } catch (e) { finish(e); }
+            }
+            video.onloadedmetadata = function () {
+                var duration = Number(video.duration) || 0;
+                var time = Math.max(0, Math.min(Number(seconds) || 0, Math.max(0, duration - 0.15)));
+                try {
+                    if (time <= 0.01) {
+                        if (video.readyState >= 2) drawFrame();
+                        else video.onloadeddata = drawFrame;
+                    } else video.currentTime = time;
+                } catch (e) { finish(e); }
             };
+            video.onseeked = drawFrame;
             video.onerror = function () { finish(new Error('Could not read this video to create a cover frame.')); };
             video.src = src; video.load();
         });
+    }
+    function updateCoverPreview() {
+        if (!draft || draft.kind !== 'video' || !draft.src) return;
+        if (draft.coverPreviewTimer) clearTimeout(draft.coverPreviewTimer);
+        draft.coverPreviewTimer = setTimeout(function () {
+            captureVideoCover(draft.src, draft.coverTime || 0).then(function (frame) {
+                if (!draft || !draft.src) return;
+                var oldUrl = draft.posterPreviewUrl || '';
+                if (oldUrl.indexOf('blob:') === 0) URL.revokeObjectURL(oldUrl);
+                draft.posterPreviewUrl = URL.createObjectURL(frame.file);
+                draft.videoDuration = frame.duration || draft.videoDuration || 0;
+                draft.videoWidth = frame.width || draft.videoWidth || 0;
+                draft.videoHeight = frame.height || draft.videoHeight || 0;
+                if (step === 'preview') mountPreviewCard();
+            }).catch(function () {});
+        }, 180);
     }
     function titleFromCaption(value) {
         var caption = String(value || '').trim();
@@ -494,10 +517,25 @@
                 videoUrl: draft.kind === 'video' ? draft.src : '', video_url: draft.kind === 'video' ? draft.src : '' };
             box.replaceChildren(window.HshsGallery.renderPreview(item));
         }
-        if (window.HshsGallery && window.HshsGallery.renderPreview) return paint();
+        if (window.HshsGallery && window.HshsGallery.renderPreview) {
+            if (draft.kind === 'video' && !draft.posterPreviewUrl) {
+                captureVideoCover(draft.src, draft.coverTime || 0).then(function (frame) {
+                    draft.posterPreviewUrl = URL.createObjectURL(frame.file);
+                    paint();
+                }).catch(paint);
+            } else paint();
+            return;
+        }
         var script = document.createElement('script');
         script.src = '/js/pages/gallery.js?v=261129preview1';
-        script.onload = paint;
+        script.onload = function () {
+            if (draft.kind === 'video' && !draft.posterPreviewUrl) {
+                captureVideoCover(draft.src, draft.coverTime || 0).then(function (frame) {
+                    draft.posterPreviewUrl = URL.createObjectURL(frame.file);
+                    paint();
+                }).catch(paint);
+            } else paint();
+        };
         script.onerror = function () { box.textContent = 'Feed preview is not available yet.'; };
         document.head.appendChild(script);
     }
@@ -547,10 +585,14 @@
             draft.videoDuration = Number(video.duration) || 0; draft.videoWidth = video.videoWidth || 0; draft.videoHeight = video.videoHeight || 0;
             if (!draft.coverTime) draft.coverTime = Math.min(1, draft.videoDuration / 2);
             if (cover) { cover.max = String(Math.max(0,draft.videoDuration)); cover.value = String(draft.coverTime); }
+            updateCoverPreview();
         };
         if (cover) cover.oninput = function () {
-            draft.coverTime = Number(cover.value) || 0; draft.posterUploaded = null; draft.posterSrc = null; draft.posterPreviewUrl = '';
+            draft.coverTime = Number(cover.value) || 0; draft.posterUploaded = null; draft.posterSrc = null;
+            if (draft.posterPreviewUrl && draft.posterPreviewUrl.indexOf('blob:') === 0) URL.revokeObjectURL(draft.posterPreviewUrl);
+            draft.posterPreviewUrl = '';
             if (video) video.currentTime = draft.coverTime;
+            updateCoverPreview();
         };
         if (step === 'preview') mountPreviewCard();
     }
