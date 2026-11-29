@@ -46,15 +46,6 @@ import { adminApi } from "./admin-api.js";
             </form>
             <div class="hshs-intel-answer" id="intelAnswer" aria-live="polite">AI responses are suggestions, not administrative decisions.</div>
           </section>
-          <section class="hshs-intel-card">
-            <div class="hshs-intel-card-head"><div><span>DRAFT STUDIO</span><h3>School announcement</h3></div></div>
-            <p>Generate a draft from approved facts. Review and publish it yourself.</p>
-            <form id="intelDraftForm">
-              <textarea id="intelDraftBrief" maxlength="1000" rows="3" placeholder="Describe the announcement. Do not include private student information." required></textarea>
-              <button class="hshs-intel-btn primary" type="submit">Create draft</button>
-            </form>
-            <div class="hshs-intel-answer" id="intelDraftOutput" aria-live="polite">Drafts are not published automatically.</div>
-          </section>
         </div>
         <section class="hshs-intel-card hshs-intel-history">
           <div class="hshs-intel-card-head"><div><span>AUTOMATION LOG</span><h3>Recent reports and runs</h3></div><div class="hshs-intel-actions"><button class="hshs-intel-btn" id="intelExport" type="button">Export JSON</button><button class="hshs-intel-btn" id="intelPrint" type="button">Print / PDF</button></div></div>
@@ -169,18 +160,6 @@ import { adminApi } from "./admin-api.js";
       const result = await adminApi.askIntelligence(question);
       answer.textContent = result.answer || "No answer returned.";
     } catch (error) { answer.textContent = error.message || "Assistant unavailable."; }
-  }
-
-  async function draftAnnouncement(event) {
-    event.preventDefault();
-    const brief = String(document.getElementById("intelDraftBrief")?.value || "").trim();
-    const output = document.getElementById("intelDraftOutput");
-    if (!brief || !output) return;
-    output.textContent = "Creating draft…";
-    try {
-      const result = await adminApi.draftAnnouncement(brief);
-      output.textContent = result.draft || "No draft returned.";
-    } catch (error) { output.textContent = error.message || "Draft generation unavailable."; }
   }
 
   const observer = new MutationObserver(() => mount());
