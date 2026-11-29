@@ -167,8 +167,6 @@
         var canvas = document.createElement('canvas');
         canvas.width = video.videoWidth || 1080;
         canvas.height = video.videoHeight || 1440;
-        var ctx = canvas.getContext('2d');
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         var ctx = canvas.getContext('2d', { alpha: false });
         if (!ctx) return;
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
