@@ -96,7 +96,7 @@
             var s = document.querySelector('script[src*="hshs-upload"]');
             if (s && s.src) base = s.src.replace(/js\/hshs-upload\.js.*$/, '');
         } catch (e) {}
-        link.href = (base || '') + 'css/hshs-studio.css?v=261126progress3';
+        link.href = (base || '') + 'css/hshs-studio.css?v=261129compose1';
         document.head.appendChild(link);
     }
 
