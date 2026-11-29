@@ -39,3 +39,5 @@
   #hshsIntel .hshs-intel-card, #hshsIntel .hshs-intel-stat { background:#fff !important; color:#111 !important; border-color:#ccc !important; break-inside:avoid; }
   #hshsIntel p, #hshsIntel small, #hshsIntel span { color:#333 !important; }
 }
+
+.hshs-intel-safety{margin:12px 0}.hshs-intel-safety-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.hshs-intel-safety-item{padding:10px;border:1px solid rgba(148,163,184,.15);border-radius:12px;background:rgba(255,255,255,.03);min-width:0}.hshs-intel-safety-item span,.hshs-intel-safety-item small{display:block;color:#aebbd3;font-size:.7rem}.hshs-intel-safety-item strong{display:block;margin:6px 0;font-size:1.3rem}.hshs-intel-safety-item small{font-size:.65rem}@media(max-width:640px){.hshs-intel-safety-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
