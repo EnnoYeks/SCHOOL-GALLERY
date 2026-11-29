@@ -106,12 +106,12 @@
       panel.innerHTML =
         '<button type="button" class="hshs-desk-start-x" data-desk="close" aria-label="Close"><i class="fas fa-xmark"></i></button>' +
         '<div class="hshs-desk-drop" data-desk="pick">' +
-        '<i class="fas fa-cloud-arrow-up"></i>' +
+        '<i class="fas fa-cloud-arrow-up" aria-hidden="true"></i>' +
         '<strong>New campus post</strong>' +
         '<p>Drop a photo or video here, or choose a file from this computer.</p>' +
         '<div class="hshs-desk-start-actions">' +
-        '<button type="button" class="hshs-desk-start-primary" data-desk="pick"><i class="fas fa-folder-open"></i> Choose file</button>' +
-        '<button type="button" class="hshs-desk-start-ghost" data-desk="camera"><i class="fas fa-camera"></i> Use camera</button>' +
+        '<button type="button" class="hshs-desk-start-primary" data-desk="pick">Choose file</button>' +
+        '<button type="button" class="hshs-desk-start-ghost" data-desk="camera">Use camera</button>' +
         '</div>' +
         '<small>Photos and school-safe videos. Posted to the page you are on.</small>' +
         '</div>';
