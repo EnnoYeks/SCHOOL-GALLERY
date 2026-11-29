@@ -5,7 +5,7 @@
 
   var PAGE = 'gallery';
   var PAGE_SIZE = 48;
-  var CSS_VER = '261129reportpreview1';
+  var CSS_VER = '261129reportpreview2';
 
   var state = {
     type: 'all',
@@ -244,6 +244,19 @@
       '<time class="hshs-feed-time">' + esc(relTime(p.createdAt)) + '</time>' +
       '<button type="button" data-action="save" aria-label="Save" title="Save" class="' + (state.saved[p.id] ? 'is-on' : '') + '"><span class="gallery-action-symbol" aria-hidden="true">' + (state.saved[p.id] ? '▣' : '▢') + '</span><span>Save</span></button>';
     fig.appendChild(actions);
+    var viewerUid = (window.hshsAuthUser && window.hshsAuthUser.uid) || '';
+    var ownerId = String(p.authorId || p.author_id || '');
+    if (viewerUid && p.id && ownerId && viewerUid !== ownerId) {
+      var reportBtn = document.createElement('button');
+      reportBtn.type = 'button';
+      reportBtn.className = 'gallery-report-action';
+      reportBtn.textContent = 'Report';
+      reportBtn.setAttribute('data-hshs-report', '1');
+      reportBtn.setAttribute('data-report-table', p.table || (isVideo ? 'videos' : 'posts'));
+      reportBtn.setAttribute('data-report-id', String(p.id));
+      reportBtn.setAttribute('data-report-author', ownerId);
+      actions.appendChild(reportBtn);
+    }
 
     return fig;
   }
@@ -339,6 +352,8 @@
                 height: item.height || 0,
                 author: item.author || '',
                 author_id: item.authorId || '',
+                table: item.table || (item.video ? 'videos' : 'posts'),
+                alt_text: item.altText || '',
                 category: item.category || '',
                 createdAt: item.createdAt,
                 likes: Number(item.likes) > 0 ? Number(item.likes) : null,
@@ -516,6 +531,10 @@
       }
       return;
     }
+    if (action === 'report') {
+      if (global.HshsReport) global.HshsReport.open({ table: item.table || (item.type === 'video' ? 'videos' : 'posts'), id: item.id, authorId: item.authorId || item.author_id });
+      return;
+    }
     if (action === 'comment') openNotes(item, btn);
   }
   function openViewer(index) {
@@ -529,6 +548,15 @@
     stage.innerHTML = item.type === 'video' && item._video
       ? '<video src="' + esc(item._video) + '" poster="' + esc(item._media) + '" controls autoplay playsinline></video>'
       : '<img src="' + esc(item._media) + '" alt="' + esc(item.title) + '">';
+    var reportBtn = box.querySelector('[data-gv-act="report"]');
+    var viewerUid = (window.hshsAuthUser && window.hshsAuthUser.uid) || '';
+    var ownerId = String(item.authorId || item.author_id || '');
+    if (reportBtn) {
+      reportBtn.hidden = !(viewerUid && item.id && ownerId && viewerUid !== ownerId);
+      reportBtn.setAttribute('data-report-table', item.table || (item.type === 'video' ? 'videos' : 'posts'));
+      reportBtn.setAttribute('data-report-id', String(item.id || ''));
+      reportBtn.setAttribute('data-report-author', ownerId);
+    }
     var title = document.getElementById('gvTitle');
     var by = document.getElementById('gvBy');
     if (title) title.textContent = item.title;
@@ -629,7 +657,7 @@
       if (cmd === 'close') closeViewer();
       if (cmd === 'prev' && state.view > 0) openViewer(state.view - 1);
       if (cmd === 'next' && state.view < state.items.length - 1) openViewer(state.view + 1);
-      if (cmd === 'like' || cmd === 'save' || cmd === 'share') {
+      if (cmd === 'like' || cmd === 'save' || cmd === 'share' || cmd === 'report') {
         var item = state.items[state.view];
         if (item) onAction(cmd, item.id, gv);
       }
