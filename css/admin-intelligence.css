@@ -30,3 +30,12 @@
 .hshs-intel-skeleton{padding:18px;color:#aebbd3;font-size:.85rem}
 .hshs-intel-feedback{min-height:1.2em;color:#b9caff;font-size:.78rem}
 @media(max-width:640px){.hshs-intel-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hshs-intel-grid{grid-template-columns:1fr}.hshs-intel-head{align-items:center}.hshs-intel-head .hshs-intel-btn{flex-shrink:0}}
+
+@media print {
+  body * { visibility:hidden !important; }
+  #hshsIntel, #hshsIntel * { visibility:visible !important; }
+  #hshsIntel { position:absolute; inset:0; width:100%; margin:0; padding:0; border:0; box-shadow:none; background:#fff !important; color:#111 !important; }
+  #hshsIntel .hshs-intel-btn, #hshsIntel form { display:none !important; }
+  #hshsIntel .hshs-intel-card, #hshsIntel .hshs-intel-stat { background:#fff !important; color:#111 !important; border-color:#ccc !important; break-inside:avoid; }
+  #hshsIntel p, #hshsIntel small, #hshsIntel span { color:#333 !important; }
+}
