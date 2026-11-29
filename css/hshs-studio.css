@@ -2,10 +2,20 @@
 @import url("https://cdn.jsdelivr.net/gh/EnnoYeks/SCHOOL-GALLERY@ce906cf3e27d744c35f26b2bbee33620a7814b21/css/hshs-studio.css");
 @import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap");
 
-/* Live filters */
+/* No gold / warm beige — cool navy + ice only */
+.hshs-studio {
+  --paper: #f4f6f9;
+  --ice: #f7f8fa;
+  --desk: #e8ecf2;
+  --stone: #5c6570;
+  --silver: #8b93a0;
+  --line: rgba(7, 20, 51, 0.12);
+}
+
+/* Live filters — warm is soft rose, not gold/sepia */
 .hshs-filter-vivid, [data-filter="vivid"] { filter: saturate(1.45) contrast(1.12); }
 .hshs-filter-mono, [data-filter="mono"] { filter: grayscale(1) contrast(1.08); }
-.hshs-filter-warm, [data-filter="warm"] { filter: sepia(0.38) saturate(1.25) brightness(1.05); }
+.hshs-filter-warm, [data-filter="warm"] { filter: saturate(1.15) brightness(1.04) hue-rotate(-8deg); }
 .hshs-filter-cool, [data-filter="cool"] { filter: hue-rotate(18deg) saturate(1.2) brightness(1.03); }
 
 /* Sound picker */
@@ -16,7 +26,7 @@
 }
 .hshs-sound-card {
   width: 100%; max-width: 480px; max-height: 70vh; overflow: auto;
-  background: var(--paper); color: var(--ink);
+  background: #fff; color: var(--ink);
   border-radius: 20px 20px 0 0; padding: 16px 16px 28px;
 }
 .hshs-sound-card header {
@@ -44,6 +54,32 @@
   background: rgba(47, 107, 255, 0.08) !important;
 }
 .hshs-cam-rail, .hshs-cam-bottom { display: none !important; }
+
+/* Kill beige media frames (old #e7e2d8 gold-ish desk) */
+.hshs-studio .hshs-create-preview,
+.hshs-studio .hshs-create-media,
+.hshs-studio #hshsStudioPreview,
+.hshs-studio .hshs-preview-body {
+  background: #e8ecf2 !important;
+}
+.hshs-studio .hshs-create,
+.hshs-studio .hshs-create-content,
+.hshs-studio .hshs-create-form,
+.hshs-studio .hshs-create-head,
+.hshs-studio .hshs-create-bar,
+.hshs-studio .hshs-preview-step {
+  background: #f4f6f9 !important;
+}
+.hshs-studio .hshs-chip {
+  background: #fff !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+.hshs-studio .hshs-chip.is-on {
+  background: var(--navy) !important;
+  border-color: var(--navy) !important;
+  color: #f7f8fa !important;
+}
 
 /* Force studio typeface everywhere inside the overlay */
 .hshs-studio,
@@ -120,7 +156,7 @@
 .hshs-studio #hshsFilter {
   appearance: none;
   -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%236e675d' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%235c6570' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
   padding-right: 36px;
@@ -150,7 +186,7 @@
   margin-top: 4px;
 }
 .hshs-studio .hshs-caption-rule {
-  display: none; /* solid box border replaces the old underline rule */
+  display: none;
 }
 
 /* —— Compose: board cards —— */
