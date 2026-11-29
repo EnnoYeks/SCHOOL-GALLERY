@@ -52,7 +52,7 @@
     loadCss('css/hshs-media-cards.css');
     if (!mountTemplate()) return;
     await loadOnce('/js/hshs-media-cards.js?v=261124mediafix1', 'hshs-media-cards');
-    await loadOnce('/js/photos.js?v=261124mediafix1', 'hshs-leg-photos');
+    await loadOnce('/js/photos.js?v=261129reports1', 'hshs-leg-photos');
     try {
       if (typeof global.startPhotos === 'function') global.startPhotos();
     } catch (e) {
