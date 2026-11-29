@@ -176,7 +176,7 @@
             draft.sourceFile = blob;
             draft.kind = 'photo'; draft.mode = 'photo';
             draft.destinations = suggested('photo');
-            draft.uploaded = null; draft.uploadedSrc = null;
+            draft.uploaded = null; draft.uploadedSrc = null; draft.uploadError = '';
             stopCam(); step = 'compose'; loadEvents(); render();
         }, 'image/jpeg', 0.86);
     }
@@ -210,6 +210,7 @@
             draft.destinations = suggested('video');
             draft.uploaded = null;
             draft.uploadedSrc = null;
+            draft.uploadError = '';
             stopCam();
             step = 'compose';
             loadEvents();
@@ -286,7 +287,7 @@
             draft.kind = data.kind;
             draft.src = data.src;
             draft.sourceFile = data.file || null;
-            draft.uploaded = null; draft.uploadedSrc = null;
+            draft.uploaded = null; draft.uploadedSrc = null; draft.uploadError = '';
             draft.posterUploaded = null; draft.posterSrc = null;
             if (data.kind === 'video') { if (draft.mode === 'photo') draft.mode = 'vibe'; }
             else draft.mode = 'photo';
@@ -398,10 +399,13 @@
             var video = document.createElement('video'), done = false;
             function finish(error, value) {
                 if (done) return; done = true;
+                if (signal) signal.removeEventListener('abort', onAbort);
                 video.pause(); video.removeAttribute('src'); video.load();
                 if (error) reject(error); else resolve(value);
             }
-            if (signal && signal.aborted) return reject(Object.assign(new Error('Upload cancelled'), { name: 'AbortError' }));
+            function onAbort() { finish(Object.assign(new Error('Upload cancelled'), { name: 'AbortError' })); }
+            if (signal && signal.aborted) return onAbort();
+            if (signal) signal.addEventListener('abort', onAbort, { once: true });
             video.muted = true; video.playsInline = true; video.preload = 'auto';
             video.onloadedmetadata = function () {
                 var duration = Number(video.duration) || 0;
