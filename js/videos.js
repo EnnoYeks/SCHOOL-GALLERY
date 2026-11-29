@@ -324,7 +324,7 @@ class VideosPage {
     time(v){ if (!Number.isFinite(v)) return "0:00"; const s = Math.max(0, Math.floor(v)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
     num(v){ return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(+v || 0); }
     label(v){ return String(v || "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()); }
-    escape(v){ return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "&#39;" }[c])); }
+    escape(v){ return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c])); }
     attr(v){ return this.escape(v); }
     destroy(){}
 }
