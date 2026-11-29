@@ -172,6 +172,7 @@
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         canvas.toBlob(function (blob) {
             if (!blob) { draft.formatError = 'Could not prepare this photo.'; render(); return; }
+            revokeLocalUrl(draft.src); revokeLocalUrl(draft.posterPreviewUrl);
             draft.src = URL.createObjectURL(blob);
             draft.sourceFile = blob;
             draft.kind = 'photo'; draft.mode = 'photo';
@@ -204,6 +205,7 @@
         };
         recorder.onstop = function () {
             var blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+            revokeLocalUrl(draft.src); revokeLocalUrl(draft.posterPreviewUrl);
             draft.src = URL.createObjectURL(blob);
             draft.kind = 'video';
             if (draft.mode === 'photo') draft.mode = 'vibe';
@@ -284,6 +286,7 @@
         if (problem) { draft.formatError = problem; render(); return; }
         draft.formatError = '';
         fileToDataUrl(f).then(function (data) {
+            revokeLocalUrl(draft.src); revokeLocalUrl(draft.posterPreviewUrl);
             draft.kind = data.kind;
             draft.src = data.src;
             draft.sourceFile = data.file || null;
@@ -341,6 +344,16 @@
         { id: 'houses', label: 'Houses' }
     ];
     var FILTERS = ['none', 'vivid', 'mono', 'warm', 'cool'];
+    function revokeLocalUrl(value) {
+        if (typeof value === 'string' && value.indexOf('blob:') === 0) {
+            try { URL.revokeObjectURL(value); } catch (e) {}
+        }
+    }
+    function releaseDraftUrls() {
+        if (!draft) return;
+        revokeLocalUrl(draft.src);
+        revokeLocalUrl(draft.posterPreviewUrl);
+    }
     function studioUid() {
         return (window.auth && window.auth.currentUser && !window.auth.currentUser.isAnonymous && window.auth.currentUser.uid) ||
             (window.hshsAuthUser && window.hshsAuthUser.uid) || '';
@@ -623,7 +636,9 @@
                         onProgress: function (info) { progress.set(80 + Math.round((info && info.percent || 0) * .16), 'Uploading cover frame'); } });
                     draft.posterUploaded = poster; draft.posterSrc = draft.src + ':' + String(draft.coverTime || 0);
                 }
-                posterUrl = poster.url; posterKey = poster.key; draft.posterPreviewUrl = posterUrl;
+                posterUrl = poster.url; posterKey = poster.key;
+                revokeLocalUrl(draft.posterPreviewUrl);
+                draft.posterPreviewUrl = posterUrl;
                 duration = String(Math.round((Number(draft.videoDuration) || 0) * 10) / 10);
             }
             if (ac.signal.aborted) throw Object.assign(new Error('Upload cancelled'), { name: 'AbortError' });
@@ -706,6 +721,7 @@
             draft.confirmClose = true; render(); return false;
         }
         if (draft && draft.saveTimer) clearTimeout(draft.saveTimer);
+        releaseDraftUrls();
         stopCam();
         if (audio) { try { audio.pause(); } catch (e) {} }
         if (root) root.hidden = true;
