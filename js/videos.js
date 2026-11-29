@@ -158,7 +158,7 @@ class VideosPage {
         return `<article class="vibe-feat is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
             ${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}${report}
             <span class="vibe-type">Vibe</span>
-            <span class="play"><svg><use href="#i-play"/></svg></span>
+            <span class="play"><i><svg aria-hidden="true"><use href="#i-play"/></svg></i></span>
             ${first ? `<span class="badge">FEATURED</span>` : ""}
             <div class="meta">${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${stats}</div>
         </article>`;
@@ -172,7 +172,7 @@ class VideosPage {
         const report = this.reportButton(v);
         const stats = this.statsRow(v);
         return `<article class="vibe-row is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
-            <div class="shot">${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}<span class="play"><svg><use href="#i-play"/></svg></span></div>
+            <div class="shot">${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}<span class="play"><i><svg aria-hidden="true"><use href="#i-play"/></svg></i></span></div>
             <div class="copy"><span class="vibe-type">Vibe</span>${report}${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${stats}</div>
         </article>`;
     }
@@ -245,6 +245,13 @@ class VideosPage {
     }
     bindSearch(){document.getElementById("searchInput")?.addEventListener("input", e => { this.search = e.target.value.toLowerCase().trim(); this.apply(); });}
     bindLoadMore(){document.getElementById("loadMoreVideos")?.addEventListener("click", () => this.load(true));}
+    setPlayIcon(playing) {
+        const btn = document.getElementById("playPauseBtn");
+        if (!btn) return;
+        btn.innerHTML = playing
+            ? '<svg aria-hidden="true"><use href="#i-pause"/></svg>'
+            : '<svg aria-hidden="true"><use href="#i-play"/></svg>';
+    }
     closePlayer() {
         const player = document.getElementById("videoPlayer");
         const modal = document.getElementById("videoPlayerModal");
@@ -282,8 +289,8 @@ class VideosPage {
             document.addEventListener("pointermove", move);
             document.addEventListener("pointerup", up);
         });
-        player?.addEventListener("play", () => { const i = document.querySelector("#playPauseBtn i"); if (i) i.className = "fas fa-pause"; });
-        player?.addEventListener("pause", () => { const i = document.querySelector("#playPauseBtn i"); if (i) i.className = "fas fa-play"; });
+        player?.addEventListener("play", () => this.setPlayIcon(true));
+        player?.addEventListener("pause", () => this.setPlayIcon(false));
         document.getElementById("prevVideo")?.addEventListener("click", () => this.play(this.index - 1));
         document.getElementById("nextVideo")?.addEventListener("click", () => this.play(this.index + 1));
     }
