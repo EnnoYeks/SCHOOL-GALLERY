@@ -297,7 +297,7 @@ export default {
         try { body = await request.json(); } catch (e) {}
         const row = contentPayload(body, target, uid, true);
         if (!row.ok) return reply({ error: row.error }, 400, true);
-        const { data, error } = await sb.from(target).update(row.data).eq("id", id).single();
+        const { data, error } = await sb.from(target).update(row.data).eq("id", id).select("*").single();
         if (error) return reply({ error: error.message || "Update failed" }, error.code === "PGRST116" ? 404 : 500, true);
         if (!data) return reply({ error: "Content not found" }, 404, true);
         return reply(data, 200, true);
