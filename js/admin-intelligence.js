@@ -91,8 +91,8 @@ import { adminApi } from "./admin-api.js";
         metric("Photos", m.photos, "Database count"),
         metric("Videos", m.videos, "Database count"),
         metric("Open reports", m.open_reports, "Community queue"),
-        metric("R2 objects", m.r2_objects, m.r2_available ? "R2 inventory" : "R2 unavailable"),
-        metric("R2 storage", m.r2_bytes == null ? null : (m.r2_bytes / 1048576).toFixed(1) + " MB", "Listed object sizes")
+        metric("R2 objects", m.r2_objects, m.r2_available ? (m.r2_inventory_truncated ? "Partial inventory" : "R2 inventory") : "R2 unavailable"),
+        metric("R2 storage", m.r2_bytes == null ? null : (m.r2_bytes / 1048576).toFixed(1) + " MB", m.r2_inventory_truncated ? "Partial inventory" : "Listed object sizes")
       ].join("");
       const reports = result.reports || [];
       const runs = result.runs || [];
