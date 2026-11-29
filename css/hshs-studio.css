@@ -712,3 +712,10 @@ body.studio-open .hshs-studio {
   .hshs-create-form { padding-left: 16px; padding-right: 16px; }
   .hshs-form-grid { gap: 8px; }
 }
+
+@media (min-width: 1025px) {
+  .hshs-studio .hshs-create-head { left: auto; right: auto; }
+  .hshs-studio .hshs-create-bar { margin-right: 0; margin-bottom: 0; margin-left: 0; }
+  .hshs-studio .hshs-preview-step .hshs-create-head { position: relative; top: auto; left: auto; right: auto; }
+  .hshs-studio .hshs-preview-step .hshs-create-bar { margin-right: 0; margin-bottom: 0; margin-left: 0; }
+}
