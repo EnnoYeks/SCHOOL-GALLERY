@@ -16,10 +16,13 @@
   }
   function title(ev) { return String(ev.title || ev.name || 'School event'); }
   function cover(ev) { return ev.cover_url || ev.coverUrl || ev.cover_image || ev.image_url || ev.image || ''; }
-  function wireImages(scope) {\n    scope.querySelectorAll('img').forEach(function(img){ if(img.dataset.eventsErrorWired) return; img.dataset.eventsErrorWired='1'; img.addEventListener('error',function(){img.hidden=true;}); });\n  }\n  function card(ev) {
+  function wireImages(scope) {
+    scope.querySelectorAll('img').forEach(function(img){ if(img.dataset.eventsErrorWired) return; img.dataset.eventsErrorWired='1'; img.addEventListener('error',function(){img.hidden=true;}); });
+  }
+  function card(ev) {
     var d = dateValue(ev), image = cover(ev);
     return '<a class="events-card" href="/events/?id=' + encodeURIComponent(ev.id) + '">' +
-      '<div class="events-card-cover">' + (image ? '<img loading="lazy" src="' + esc(image) + '" alt="" onerror="this.parentNode.classList.add(\'no-image\');this.remove()">' : '') +
+      '<div class="events-card-cover">' + (image ? '<img loading="lazy" src="' + esc(image) + '" alt="">' : '') +
       '<span class="events-date-chip">' + (d ? '<b>' + esc(d.toLocaleDateString(undefined,{month:'short'})) + '</b><strong>' + d.getDate() + '</strong>' : '<b>HSHS</b><strong>•</strong>') + '</span></div>' +
       '<div class="events-card-body"><span class="events-card-meta">' + esc(dateLabel(d)) + (ev.location ? ' · ' + esc(ev.location) : '') + '</span><h2>' + esc(title(ev)) + '</h2>' +
       '<p>' + esc(ev.description || ev.details || 'Explore the event and its school memories.') + '</p><span class="events-card-link">Open event story <i class="fas fa-arrow-right"></i></span></div></a>';
@@ -39,7 +42,8 @@
       list.innerHTML = '<div class="events-state"><i class="fas fa-calendar-xmark"></i><strong>No ' + (filter==='past'?'past':filter==='upcoming'?'upcoming':'') + ' events found</strong><p>When events are added, they will appear here.</p></div>';
       return;
     }
-    list.innerHTML = shown.map(card).join('');\n    wireImages(list);
+    list.innerHTML = shown.map(card).join('');
+    wireImages(list);
   }
   function renderDetail() {
     var ev = events.find(function(x){return String(x.id)===eventId;});
@@ -51,7 +55,8 @@
       '<div class="events-detail-title"><span class="events-eyebrow">HSHS EVENT</span><h1>'+esc(title(ev))+'</h1><p><i class="fas fa-calendar"></i> '+esc(dateLabel(d))+(ev.location?' &nbsp;·&nbsp; <i class="fas fa-location-dot"></i> '+esc(ev.location):'')+'</p></div></article>' +
       (ev.description || ev.details ? '<section class="events-description"><h2>About this event</h2><p>'+esc(ev.description||ev.details)+'</p></section>' : '') +
       '<section class="events-media-section"><div class="events-section-title"><div><span class="events-eyebrow">THE EVENT ALBUM</span><h2>Moments from the event</h2></div></div><div id="eventMedia" class="events-media-grid"><div class="events-state"><i class="fas fa-images"></i><strong>Loading event photos…</strong></div></div></section>';
-    wireImages(box);\n    loadMedia(ev.id);
+    wireImages(box);
+    loadMedia(ev.id);
   }
   async function loadMedia(id) {
     var target = root.querySelector('#eventMedia');
@@ -63,7 +68,7 @@
     var items=results.flat().filter(function(x){return !!mediaUrl(x);});
     items.sort(function(a,b){return new Date(b.created_at||b.createdAt||0)-new Date(a.created_at||a.createdAt||0);});
     if(!items.length){target.innerHTML='<div class="events-state"><i class="fas fa-camera"></i><strong>No media linked to this event yet</strong><p>Photos and videos uploaded with this event association will appear here.</p></div>';return;}
-    target.innerHTML=items.map(function(item){var url=mediaUrl(item),isVideo=item.__video;return '<a class="events-media-item '+(isVideo?'is-video':'')+'" href="'+esc(url)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+esc(item.thumbnail_url||item.image_url||item.image||url)+'" alt="'+esc(item.title||item.description||'Event memory')+'" onerror="this.src=\''+esc(url)+'\'"><span class="events-media-overlay">'+(isVideo?'<i class="fas fa-play"></i>':'<i class="fas fa-expand"></i>')+'</span><span class="events-media-caption">'+esc(item.title||item.description||item.caption||'')+'</span></a>';}).join('');
+    target.innerHTML=items.map(function(item){var url=mediaUrl(item),isVideo=item.__video;return '<a class="events-media-item '+(isVideo?'is-video':'')+'" href="'+esc(url)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+esc(item.thumbnail_url||item.image_url||item.image||url)+'" alt="'+esc(item.title||item.description||'Event memory')+'"><span class="events-media-overlay">'+(isVideo?'<i class="fas fa-play"></i>':'<i class="fas fa-expand"></i>')+'</span><span class="events-media-caption">'+esc(item.title||item.description||item.caption||'')+'</span></a>';}).join('');
   }
   async function loadEvents() {
     var target=root.querySelector('#eventsList');
