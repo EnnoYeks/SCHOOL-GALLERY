@@ -12,8 +12,9 @@
 
 1. `js/navigation.js`: removed the page-load routine that unregistered all service workers and deleted all Cache Storage entries. Boot recovery now only handles the page lifecycle.
 2. `api/admin/spotlight.js`: anniversary dates must now be real calendar dates, not merely strings matching `YYYY-MM-DD`.
-3. `js/hshs-profile-cloud.js`: profile photo and cover uploads now require Cloudflare R2. The fallback that saved base64/data URLs into profile metadata has been removed.
-4. Added Node regression tests for date validation and R2-only profile media handling; added syntax checks for the affected files.
+3. `js/hshs-profile-cloud.js`: profile photo and cover uploads now require Cloudflare R2. The fallback that saved base64/data URLs into profile metadata has been removed, and the profile uploader lazy-loads the R2 helper when needed.
+4. `js/hshs-upload.js`: the upload studio now loads and verifies `js/storage.js` before loading the camera studio. Previously the page loader did not guarantee that `window.HshsStorage` existed, although the studio requires it to publish.
+5. Added Node regression tests for date validation, R2-only profile media and upload-studio storage loading; added syntax checks for the affected files.
 
 ## Confirmed live Supabase findings
 
