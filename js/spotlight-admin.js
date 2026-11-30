@@ -72,5 +72,5 @@
     else if (!g.__hshsSpotlightAdminWaits || g.__hshsSpotlightAdminWaits++ < 80) g.setTimeout(wait, 500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wait); else wait();
-  document.addEventListener('hshs:auth', function () { if (g.adminDashboard && g.adminDashboard.isAdmin) wait(); });
+  document.addEventListener('hshs:auth', function () { waits = 0; if (g.adminDashboard && g.adminDashboard.isAdmin) wait(); });
 })(window);
