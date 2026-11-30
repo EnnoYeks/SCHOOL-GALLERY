@@ -263,7 +263,6 @@
         input.value = '';
         currentRows.push(result.comment);
         renderRows(list, currentRows, currentUid, table, removeComment);
-        await loadCount();
         await refresh(document);
       } catch (err) {
         error.textContent = err && err.message ? err.message : 'Comment could not be posted. Your draft is still here.';
