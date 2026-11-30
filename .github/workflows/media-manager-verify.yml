@@ -42,6 +42,7 @@ jobs:
           node --check js/hshs-studio.js
           node --check js/hshs-report-actions.js
           node --check js/hshs-profile-cloud.js
+          node --check js/hshs-chat.js
           node --check js/hshs-social-actions.js
           node --check js/db.js
           node --check js/admin.js
@@ -62,5 +63,6 @@ jobs:
           node tests/profile-media-storage.test.cjs
           node tests/worker-supabase-client.test.cjs
           node tests/media-no-class-tags.test.cjs
+          node tests/chat-no-fake-preview.test.cjs
       - name: Validate package manifest
         run: node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
