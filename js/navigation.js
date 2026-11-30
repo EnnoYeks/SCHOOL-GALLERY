@@ -182,6 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
     add('hshs-local-social-js', 'hshs-local-social.js');
     add('hshs-people-js', 'hshs-people.js');
     add('hshs-social-js', 'hshs-social.js');
+    add('hshs-comments-js', 'hshs-comments.js');
     add('hshs-social-actions-js', 'hshs-social-actions.js');
     add('hshs-report-actions-js', 'hshs-report-actions.js');
     add('hshs-notify-js', 'hshs-notify.js');
