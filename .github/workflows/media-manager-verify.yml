@@ -31,6 +31,7 @@ jobs:
           node --check api/_supabase.js
           node --check api/slots.js
           node --check api/admin/media.js
+          node --check api/admin/spotlight.js
           node --check scripts/set-admin.js
       - name: Check browser ES modules
         run: |
@@ -54,5 +55,7 @@ jobs:
           node --check js/pages/memories.js
           node --check js/pages/buzz.js
           node --check js/pages/gallery.js
+      - name: Test anniversary date validation
+        run: node tests/spotlight-date-validation.test.cjs
       - name: Validate package manifest
         run: node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
