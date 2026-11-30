@@ -194,7 +194,7 @@
       var statsParts = [];
       if (Number(photo.likes) > 0) statsParts.push('<span><svg aria-hidden="true"><use href="#i-heart"/></svg> ' + fmt(photo.likes) + '</span>');
       if (Number(photo.views) > 0) statsParts.push('<span><svg aria-hidden="true"><use href="#i-eye"/></svg> ' + fmt(photo.views) + '</span>');
-      if (Number(photo.comments) > 0) statsParts.push('<span><svg aria-hidden="true"><use href="#i-message"/></svg> ' + fmt(photo.comments) + '</span>');
+      if (Number(photo.comments) > 0) statsParts.push('<span><svg aria-hidden="true"><use href="#i-message"/></svg><b data-count="comments">' + fmt(photo.comments) + '</b></span>');
       var stats = statsParts.length ? '<div class="media-stats">' + statsParts.join('') + '</div>' : '';
       cap.innerHTML = (title ? '<strong></strong>' : '') + (shortCaption ? '<span class="photo-short-caption"></span>' : '') + stats;
       if (title) cap.querySelector('strong').textContent = title;
@@ -228,7 +228,7 @@
             var parts = [];
             if (Number(photo.likes) > 0) parts.push('<span><svg aria-hidden="true"><use href="#i-heart"/></svg> ' + fmt(photo.likes) + '</span>');
             if (Number(photo.views) > 0) parts.push('<span><svg aria-hidden="true"><use href="#i-eye"/></svg> ' + fmt(photo.views) + '</span>');
-            if (Number(photo.comments) > 0) parts.push('<span><svg aria-hidden="true"><use href="#i-message"/></svg> ' + fmt(photo.comments) + '</span>');
+            if (Number(photo.comments) > 0) parts.push('<span><svg aria-hidden="true"><use href="#i-message"/></svg><b data-count="comments">' + fmt(photo.comments) + '</b></span>');
             statsEl.innerHTML = parts.join('');
             if (!parts.length) statsEl.remove();
           }
