@@ -140,3 +140,22 @@ def test_public_queries_filter_hidden_media_and_report_api_exists():
     assert "handleReportAction" in admin
     assert "async listReports()" in api
     assert "async updateReport(id, status)" in api
+
+
+def test_home_hero_customization_is_admin_gated_and_public_read_only():
+    worker = read("worker/hshs-r2-sign.js")
+    admin = read("js/admin.js")
+    api = read("js/admin-api.js")
+    home = read("js/pages/home.js")
+    migration = read("supabase/migrations/202611300001_hshs_home_hero.sql")
+    assert 'url.pathname === "/home/hero" && request.method === "GET"' in worker
+    assert 'url.pathname === "/admin/home-hero" && request.method === "PUT"' in worker
+    assert 'key.startsWith("admin/" + uid + "/")' in worker
+    assert 'urlValue !== PUBLIC_MEDIA_BASE + "/" + key' in worker
+    assert "hshs_home_hero_settings" in worker
+    assert "async getHomeHero()" in api and "async saveHomeHero(slides)" in api
+    assert "loadHomeHero()" in admin and "uploadHomeHero()" in admin
+    assert "homeHeroSlides" in admin and "homeHeroSave" in admin
+    assert "applyCustomHero()" in home and "/home/hero" in home
+    assert "revoke all on public.hshs_home_hero_settings from anon, authenticated" in migration
+    assert "grant all on public.hshs_home_hero_settings to service_role" in migration
