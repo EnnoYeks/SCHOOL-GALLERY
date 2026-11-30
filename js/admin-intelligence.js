@@ -1,4 +1,4 @@
-import { adminApi } from "./admin-api.js";
+import { adminApi } from "./admin-api.js?v=261130hero1";
 
 (() => {
   "use strict";
