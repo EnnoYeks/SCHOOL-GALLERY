@@ -376,11 +376,28 @@ export default {
         let body = {};
         try { body = await request.json(); } catch (e) {}
         if (!body.title || !body.date) return reply({ error: "Title and date required" }, 400, true);
-        const { data, error } = await sb.from("events").insert({ title: body.title, date: body.date, location: body.location || "" }).select().single();
+        const { data, error } = await sb.from("events").insert({ title: body.title, date: body.date, location: body.location || "", description: body.description || "", cover_url: body.cover_url || "" }).select().single();
         if (error) return reply({ error: error.message }, 500, true);
         return reply(data, 201, true);
       }
 
+      const eventIdMatch = url.pathname.match(/^\/admin\/events\/([^/]+)$/);
+      if (eventIdMatch && request.method === "PATCH") {
+        const id = eventIdMatch[1];
+        let body = {};
+        try { body = await request.json(); } catch (e) {}
+        const patch = {};
+        if (typeof body.title === "string") patch.title = body.title.trim().slice(0, 160);
+        if (typeof body.date === "string") patch.date = body.date;
+        if (typeof body.location === "string") patch.location = body.location.trim().slice(0, 160);
+        if (typeof body.description === "string") patch.description = body.description.trim().slice(0, 2000);
+        if (typeof body.cover_url === "string") patch.cover_url = body.cover_url.trim().slice(0, 600);
+        if (!Object.keys(patch).length) return reply({ error: "No event fields provided" }, 400, true);
+        if (patch.title !== undefined && !patch.title) return reply({ error: "Title required" }, 400, true);
+        const { data, error } = await sb.from("events").update(patch).eq("id", id).select().single();
+        if (error) return reply({ error: error.message }, 500, true);
+        return reply(data, 200, true);
+      }
       const eventIdMatch = url.pathname.match(/^\/admin\/events\/([^/]+)$/);
       if (eventIdMatch && request.method === "DELETE") {
         const id = eventIdMatch[1];
