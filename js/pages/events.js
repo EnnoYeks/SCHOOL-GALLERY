@@ -69,6 +69,7 @@
     items.sort(function(a,b){return new Date(b.created_at||b.createdAt||0)-new Date(a.created_at||a.createdAt||0);});
     if(!items.length){target.innerHTML='<div class="events-state"><i class="fas fa-camera"></i><strong>No media linked to this event yet</strong><p>Photos and videos uploaded with this event association will appear here.</p></div>';return;}
     target.innerHTML=items.map(function(item){var url=mediaUrl(item),isVideo=item.__video;return '<a class="events-media-item '+(isVideo?'is-video':'')+'" href="'+esc(url)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+esc(item.thumbnail_url||item.image_url||item.image||url)+'" alt="'+esc(item.title||item.description||'Event memory')+'"><span class="events-media-overlay">'+(isVideo?'<i class="fas fa-play"></i>':'<i class="fas fa-expand"></i>')+'</span><span class="events-media-caption">'+esc(item.title||item.description||item.caption||'')+'</span></a>';}).join('');
+    wireImages(target);
   }
   async function loadEvents() {
     var target=root.querySelector('#eventsList');
