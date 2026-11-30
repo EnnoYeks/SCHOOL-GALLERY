@@ -138,7 +138,7 @@
         '<div class="admin-form-row" style="gap:8px;flex-wrap:wrap">',
         '<label>Destination<select id="upTarget"><option value="posts">Post</option><option value="photos">Photo</option><option value="videos">Video</option></select></label>',
         '<label>Category<select id="upCategory">' + this.catOptions() + '</select></label>',
-        '<label>Class<select id="upClass">' + this.classOptions() + '</select></label></div>',
+        '<label>Class<select id="upClass">' + this.classOptions() + '</select></label><label>Event<select id="upEvent"><option value="">No event</option></select></label></div>',
         '<label>Title<input id="upTitle" placeholder="Title" maxlength="200"></label>',
         '<label>Description<textarea id="upDesc" placeholder="Caption or announcement" rows="3" maxlength="2000"></textarea></label>',
         '<label>File<input id="upFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label>',
@@ -385,7 +385,8 @@
           target, title: title || (target === 'posts' ? 'Untitled' : target === 'photos' ? 'Photo' : 'Video'),
           description, category, class_tag, media_key, image_url, video_url, thumbnail_url, poster_key, width, height, feature,
           status: target === 'posts' ? status : 'published',
-          type: file && file.type.indexOf('video/') === 0 ? 'video' : 'photo'
+          type: file && file.type.indexOf('video/') === 0 ? 'video' : 'photo',
+          event_id: ($('upEvent') && $('upEvent').value) || null
         };
         this.setProgress(97);
         progress.set(97, 'Saving');
@@ -398,6 +399,7 @@
         if ($('upTitle')) $('upTitle').value = ''; if ($('upDesc')) $('upDesc').value = '';
         if ($('upFile')) $('upFile').value = ''; if ($('upPoster')) $('upPoster').value = '';
         if ($('upFeature')) $('upFeature').checked = false;
+        if ($('upEvent')) $('upEvent').value = '';
         this.setFeedback('upFeedback', status === 'draft' ? 'Draft saved' : 'Published — check Home Featured', true);
         await Promise.all([this.loadRecentItems(), this.loadOfficialPosts()]);
       } catch (e) {
@@ -592,6 +594,12 @@
         if ($('adminEventCount')) $('adminEventCount').textContent = String((data || []).length);
         if (!data || !data.length) { box.innerHTML = '<div class="admin-empty">No events yet.</div>'; return; }
         this.eventRecords = data;
+        const eventSelect = $('upEvent');
+        if (eventSelect) {
+          const selected = eventSelect.value;
+          eventSelect.innerHTML = '<option value="">No event</option>' + data.map(ev => '<option value="' + esc(ev.id) + '">' + esc(ev.title) + ' · ' + esc(ev.date) + '</option>').join('');
+          if (selected && data.some(ev => String(ev.id) === selected)) eventSelect.value = selected;
+        }
         box.innerHTML = data.map(ev => '<article class="admin-event-row"><div class="admin-event-copy"><strong>' + esc(ev.title || '') + '</strong><small>' + esc(ev.date || '') + (ev.location ? ' · ' + esc(ev.location) : '') + '</small><p>' + esc((ev.description || '').slice(0, 120)) + '</p></div><div class="admin-event-actions"><button class="admin-btn admin-btn-quiet" type="button" data-action="edit" data-id="' + esc(ev.id) + '">Edit</button><a class="admin-btn admin-btn-quiet" href="/events/?id=' + encodeURIComponent(ev.id) + '" target="_blank" rel="noopener">View</a><button class="admin-icon-btn" type="button" data-action="delete" data-id="' + esc(ev.id) + '" title="Delete"><i class="fa-solid fa-trash"></i></button></div></article>').join('');
       } catch (e) { box.innerHTML = '<div class="admin-empty">Could not load events.</div>'; }
     }
