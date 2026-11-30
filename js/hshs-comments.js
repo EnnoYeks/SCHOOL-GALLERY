@@ -115,15 +115,12 @@
       var body = textNode('div', 'hshs-comment-copy');
       var meta = textNode('div', 'hshs-comment-meta');
       var author = textNode('strong', '', comment.author || 'HSHS Student');
-      if (comment.author_username) {
-        author.title = '@' + comment.author_username;
-        author.setAttribute('aria-label', (comment.author || 'HSHS Student') + ', @' + comment.author_username);
-      }
+      var username = comment.author_username ? textNode('span', 'hshs-comment-username', '@' + comment.author_username) : null;
       var time = textNode('time', '', '');
       var date = new Date(comment.created_at);
       time.textContent = Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
       if (comment.created_at) time.dateTime = comment.created_at;
-      meta.append(author, time);
+      if (username) meta.append(author, username, time); else meta.append(author, time);
       body.append(meta, textNode('p', '', comment.text || ''));
       row.append(avatar, body);
       if (uid && String(comment.author_id || '') === String(uid)) {
