@@ -221,7 +221,7 @@
 
   function heroWorkerBase() {
     var sign = global.CONFIG && global.CONFIG.r2 && global.CONFIG.r2.signUrl || '';
-    return String(sign).replace(/\\/sign\\/?$/i, '').replace(/\\/$/, '');
+    return String(sign).replace(/\/sign\/?$/i, '').replace(/\/$/, '');
   }
 
   async function applyCustomHero() {
@@ -232,7 +232,7 @@
       if (!response.ok) return;
       var payload = await response.json();
       var slides = Array.isArray(payload && payload.slides) ? payload.slides.filter(function (slide) {
-        return slide && slide.enabled === true && /^https:\\/\\/pub-cf880c90c5ff4ca697baac59284a6024\\.r2\\.dev\\/[a-zA-Z0-9._/-]+$/i.test(String(slide.url || '')) && !String(slide.url || '').includes('..');
+        return slide && slide.enabled === true && /^https:\/\/pub-cf880c90c5ff4ca697baac59284a6024\.r2\.dev\/[a-zA-Z0-9._/-]+$/i.test(String(slide.url || '')) && !String(slide.url || '').includes('..');
       }).slice(0, 8) : [];
       if (!slides.length) return;
       var spans = document.querySelectorAll('.vibe-hero-photos span');
