@@ -15,7 +15,7 @@
 
   class AdminDashboard {
     constructor() {
-      this.busy = false; this.items = []; this.official = []; this.isAdmin = false; this.authListenerBound = false; this.authorizedUid = ''; this.initSequence = 0; this.uploadTarget = 'posts';
+      this.busy = false; this.items = []; this.official = []; this.heroSlides = []; this.heroBusy = false; this.isAdmin = false; this.authListenerBound = false; this.authorizedUid = ''; this.initSequence = 0; this.uploadTarget = 'posts';
       this.watchAuth();
       this.init();
     }
@@ -84,7 +84,7 @@
       this.authorizedUid = user.uid;
       this.render();
       this.bind();
-      await Promise.all([this.loadRecentItems(), this.loadEventsList(), this.loadOfficialPosts(), this.loadReports()]);
+      await Promise.all([this.loadRecentItems(), this.loadEventsList(), this.loadOfficialPosts(), this.loadReports(), this.loadHomeHero()]);
     }
 
     waitForAdminApi() {
@@ -161,7 +161,10 @@
         '<section class="admin-panel" style="margin-top:18px"><div class="admin-panel-head"><div><p class="admin-eyebrow">OFFICIAL</p><h2>Official posts</h2></div></div>',
         '<div id="officialList" class="admin-item-list"><div class="admin-empty">Loading…</div></div></section>',
         '<section class="admin-panel admin-reports-panel" id="adminReportsPanel" style="margin-top:18px"><div class="admin-panel-head"><div><p class="admin-eyebrow">COMMUNITY SAFETY</p><h2>Reports</h2><p class="admin-muted">Review reports and hide or remove content when needed.</p></div><button type="button" class="admin-btn admin-btn-quiet" id="adminReportsRefresh">Refresh reports</button></div>',
-        '<div id="adminReportsList" class="admin-report-list"><div class="admin-empty">Loading reports…</div></div></section>'
+        '<div id="adminReportsList" class="admin-report-list"><div class="admin-empty">Loading reports…</div></div></section>',
+        '<section class="admin-panel home-hero-admin" id="homeHeroAdmin"><div class="admin-panel-head"><div><p class="admin-eyebrow">HOMEPAGE PERSONALIZATION</p><h2>Hero pictures</h2><p class="admin-muted">Choose up to 8 images. Enabled pictures rotate in the Home Hero. Uploads use the existing R2 pipeline.</p></div></div>',
+        '<div class="home-hero-upload-row"><input id="homeHeroFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple><button type="button" class="admin-btn admin-btn-primary" id="homeHeroUpload">Upload pictures</button><button type="button" class="admin-btn admin-btn-quiet" id="homeHeroSave">Save changes</button></div>',
+        '<p class="admin-feedback" id="homeHeroFeedback" role="status" aria-live="polite"></p><div class="home-hero-slides" id="homeHeroSlides"><div class="admin-empty">Loading Hero settings…</div></div></section>'
       ].join('');
       this.syncUploadUi();
     }
@@ -197,6 +200,116 @@
       $('upTarget') && $('upTarget').addEventListener('change', () => this.syncUploadUi());
       $('upDraftBtn') && $('upDraftBtn').addEventListener('click', () => this.submitUpload('draft'));
       $('upPublishBtn') && $('upPublishBtn').addEventListener('click', () => this.submitUpload('published'));
+      $('homeHeroUpload') && $('homeHeroUpload').addEventListener('click', () => this.uploadHomeHero());
+      $('homeHeroSave') && $('homeHeroSave').addEventListener('click', () => this.saveHomeHero());
+      $('homeHeroSlides') && $('homeHeroSlides').addEventListener('click', (e) => this.handleHeroSlideAction(e));
+      $('homeHeroSlides') && $('homeHeroSlides').addEventListener('change', (e) => this.handleHeroSlideChange(e));
+    }
+
+    async loadHomeHero() {
+      const box = $('homeHeroSlides');
+      if (!box || !window.adminApi || !window.adminApi.getHomeHero) return;
+      if (box) box.innerHTML = '<div class="admin-empty">Loading Hero settings…</div>';
+      try {
+        const result = await window.adminApi.getHomeHero();
+        this.heroSlides = Array.isArray(result && result.slides) ? result.slides.slice(0, 8) : [];
+        this.renderHomeHeroSlides();
+        this.setFeedback('homeHeroFeedback', this.heroSlides.length ? 'Loaded saved Hero pictures.' : 'No custom pictures yet. The current Home Hero will remain as fallback.', true);
+      } catch (error) {
+        this.heroSlides = [];
+        this.renderHomeHeroSlides();
+        this.setFeedback('homeHeroFeedback', 'Could not load settings: ' + (error.message || 'Unavailable'), false);
+      }
+    }
+
+    renderHomeHeroSlides() {
+      const box = $('homeHeroSlides');
+      if (!box) return;
+      if (!this.heroSlides.length) {
+        box.innerHTML = '<div class="admin-empty">No custom Hero pictures. The default Home Hero is still active.</div>';
+        return;
+      }
+      box.innerHTML = this.heroSlides.map((slide, index) => '<article class="home-hero-slide" data-slide-index="' + index + '">' +
+        '<img src="' + esc(slide.url || '') + '" alt="' + esc(slide.alt || 'Hero picture preview') + '" loading="lazy">' +
+        '<div class="home-hero-slide-controls"><label class="home-hero-enabled"><input type="checkbox" data-hero-field="enabled" data-index="' + index + '"' + (slide.enabled === true ? ' checked' : '') + '> Active</label>' +
+        '<input class="home-hero-alt" type="text" maxlength="120" placeholder="Image description (optional)" value="' + esc(slide.alt || '') + '" data-hero-field="alt" data-index="' + index + '">' +
+        '<div class="home-hero-actions"><button type="button" data-hero-action="up" data-index="' + index + '"' + (index === 0 ? ' disabled' : '') + '>↑</button><button type="button" data-hero-action="down" data-index="' + index + '"' + (index === this.heroSlides.length - 1 ? ' disabled' : '') + '>↓</button><button type="button" data-hero-action="remove" data-index="' + index + ' class="home-hero-remove">Remove</button></div></div></article>').join('');
+    }
+
+    handleHeroSlideAction(event) {
+      const button = event.target.closest('[data-hero-action]');
+      if (!button) return;
+      const index = Number(button.getAttribute('data-index'));
+      const action = button.getAttribute('data-hero-action');
+      if (!Number.isInteger(index) || !this.heroSlides[index]) return;
+      if (action === 'remove') this.heroSlides.splice(index, 1);
+      else if (action === 'up' && index > 0) [this.heroSlides[index - 1], this.heroSlides[index]] = [this.heroSlides[index], this.heroSlides[index - 1]];
+      else if (action === 'down' && index < this.heroSlides.length - 1) [this.heroSlides[index + 1], this.heroSlides[index]] = [this.heroSlides[index], this.heroSlides[index + 1]];
+      this.renderHomeHeroSlides();
+    }
+
+    handleHeroSlideChange(event) {
+      const input = event.target.closest('[data-hero-field]');
+      if (!input) return;
+      const index = Number(input.getAttribute('data-index'));
+      if (!this.heroSlides[index]) return;
+      const field = input.getAttribute('data-hero-field');
+      this.heroSlides[index][field] = field === 'enabled' ? !!input.checked : String(input.value || '').slice(0, 120);
+    }
+
+    async uploadHomeHero() {
+      const input = $('homeHeroFiles');
+      const files = Array.from(input && input.files || []);
+      if (!files.length) { this.setFeedback('homeHeroFeedback', 'Choose one or more pictures first.', false); return; }
+      if (this.heroBusy) return;
+      if (this.heroSlides.length + files.length > 8) { this.setFeedback('homeHeroFeedback', 'The Hero can contain up to 8 pictures.', false); return; }
+      if (files.some(file => !/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size > 20 * 1024 * 1024)) {
+        this.setFeedback('homeHeroFeedback', 'Use JPG, PNG or WebP images under 20 MB each.', false); return;
+      }
+      if (!window.HshsStorage || typeof window.HshsStorage.uploadAdmin !== 'function') {
+        this.setFeedback('homeHeroFeedback', 'Admin R2 upload is unavailable. Refresh and try again.', false); return;
+      }
+      this.heroBusy = true;
+      const button = $('homeHeroUpload'); if (button) button.disabled = true;
+      this.setFeedback('homeHeroFeedback', 'Uploading ' + files.length + ' picture(s)…');
+      try {
+        for (const file of files) {
+          const uploaded = await window.HshsStorage.uploadAdmin(file);
+          if (!uploaded || !uploaded.key || !uploaded.url) throw new Error('Upload did not return a valid R2 image.');
+          this.heroSlides.push({ key: uploaded.key, url: uploaded.url, alt: file.name.slice(0, 120), enabled: true, order: this.heroSlides.length });
+        }
+        if (input) input.value = '';
+        this.renderHomeHeroSlides();
+        await this.saveHomeHero(true);
+      } catch (error) {
+        this.setFeedback('homeHeroFeedback', 'Upload failed: ' + (error.message || 'Please try again.'), false);
+      } finally {
+        this.heroBusy = false;
+        if (button) button.disabled = false;
+      }
+    }
+
+    async saveHomeHero(silent) {
+      if (this.heroBusy && !silent) return;
+      if (!window.adminApi || typeof window.adminApi.saveHomeHero !== 'function') {
+        this.setFeedback('homeHeroFeedback', 'Admin API unavailable.', false); return;
+      }
+      const slides = this.heroSlides.map((slide, index) => ({ key: slide.key, url: slide.url, alt: slide.alt || '', enabled: slide.enabled === true, order: index }));
+      if (slides.some(slide => !slide.key || !slide.url)) { this.setFeedback('homeHeroFeedback', 'Remove invalid slide entries before saving.', false); return; }
+      this.heroBusy = true;
+      const button = $('homeHeroSave'); if (button) button.disabled = true;
+      if (!silent) this.setFeedback('homeHeroFeedback', 'Saving…');
+      try {
+        const result = await window.adminApi.saveHomeHero(slides);
+        this.heroSlides = Array.isArray(result && result.slides) ? result.slides : slides;
+        this.renderHomeHeroSlides();
+        this.setFeedback('homeHeroFeedback', 'Saved. Home Hero will use the active pictures.', true);
+      } catch (error) {
+        this.setFeedback('homeHeroFeedback', 'Save failed: ' + (error.message || 'Please try again.'), false);
+      } finally {
+        this.heroBusy = false;
+        if (button) button.disabled = false;
+      }
     }
 
     setFeedback(id, msg, ok) {
