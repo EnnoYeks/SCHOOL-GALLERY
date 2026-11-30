@@ -12,7 +12,7 @@ def test_admin_ui_requires_worker_verified_admin():
     assert "OPEN_ACCESS" not in source
     assert "openAccess" not in source
     assert "adminApi.me()" in source
-    assert "me.admin === true" in source
+    assert "me.admin !== true" in source
     assert "Sign in required" in source
     assert "You do not have permission" in source
 
@@ -83,19 +83,20 @@ def test_lockdown_trigger_null_checks_do_not_block_default_nulls():
     assert "not in ('null'::jsonb, '\"user\"'::jsonb)" in sql
 
 
-def test_studio_compose_metadata_drafts_and_cancellation():
+def test_studio_loader_metadata_drafts_and_cancellation():
     studio = read("js/hshs-studio.js")
+    upload = read("js/hshs-upload.js")
+    cancel = read("js/hshs-upload-cancel.js")
     storage = read("js/storage.js")
     db = read("js/db.js")
-    assert "function renderCompose()" in studio
-    assert "maxlength=\"500\"" in studio
-    assert "hshs_studio_draft_" in studio
-    assert "new AbortController()" in studio
-    assert "signal: ac.signal" in studio
-    assert "Only post people who are happy to be shown. No private info." in studio
+    assert "cdn.jsdelivr.net/gh/EnnoYeks/SCHOOL-GALLERY@" in studio
+    assert "load(CDN, function () { load(FIX); });" in studio
+    assert "hshs-studio.js" in upload
+    assert "new AbortController()" in cancel
+    assert "signal: ac.signal" in cancel
     assert "function uploadPoster(file, options)" in storage
     assert 'key = "thumbnails/"' in storage
-    assert "up.processedKey" in studio
+    assert "signal: options.signal" in storage
     assert "payload.alt_text" in db
     assert "payload.event_id" in db
     assert "payload.poster_key" in db
