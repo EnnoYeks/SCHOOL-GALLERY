@@ -87,3 +87,5 @@
 .hshs-comment-gate a{color:#9fc4ff;font-weight:800}
 .hshs-comment-form button:disabled{opacity:.55;cursor:wait}
 @media(prefers-reduced-motion:reduce){.hshs-comment-sheet,.hshs-comment-panel{transition:none!important}}
+
+.hshs-comment-username{color:#9bbcff;font-size:12px;font-weight:700}
