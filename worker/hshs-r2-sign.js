@@ -218,7 +218,8 @@ export default {
           const output = await env.AI.run(env.AI_MODEL || "@cf/meta/llama-3.1-8b-instruct", {
             messages: [
               { role: "system", content: "You are the HSHS World admin operations assistant. Answer only from the aggregate operational context supplied. Never infer missing numbers, identify students, request personal data, or make disciplinary decisions. If data is unavailable, say so. Keep answers concise and practical." },
-              { role: "user", content: "Operational context (aggregated only): " + JSON.stringify(safeContext) + "\nAdministrator question: " + question }
+              { role: "user", content: "Operational context (aggregated only): " + JSON.stringify(safeContext) + "
+Administrator question: " + question }
             ]
           });
           return reply({ answer: String(output && (output.response || output.result || "") || "No answer returned.") }, 200, true);
@@ -486,7 +487,8 @@ function looksLikePersonalData(value) {
 
 function safeError(error) {
   const message = String(error && error.message || error || "Unknown error");
-  return message.slice(0, 240).replace(/[\r\n]/g, " ");
+  return message.slice(0, 240).replace(/[\r
+]/g, " ");
 }
 
 function supabaseRestUrl(env, table, params) {
@@ -783,7 +785,11 @@ function contentPayload(body, target, uid, partial = false) {
         const n = Number(body[field]);
         if (!Number.isSafeInteger(n) || n <= 0) return { ok: false, error: "Invalid media dimensions" };
         data[field] = n;
-      } else if (field === "event_id") {\n        const eventId = body.event_id == null || body.event_id === "" ? null : String(body.event_id);\n        if (eventId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(eventId)) return { ok: false, error: "Invalid event id" };\n        data.event_id = eventId;\n      } else if (field === "featured") {
+      } else if (field === "event_id") {
+        const eventId = body.event_id == null || body.event_id === "" ? null : String(body.event_id);
+        if (eventId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(eventId)) return { ok: false, error: "Invalid event id" };
+        data.event_id = eventId;
+      } else if (field === "featured") {
         if (typeof body.featured !== "boolean") return { ok: false, error: "featured must be boolean" };
         data.featured = body.featured;
       }
@@ -815,7 +821,9 @@ function contentPayload(body, target, uid, partial = false) {
   if (target === "photos" && !image_url && !media_key) return { ok: false, error: "Photo requires media" };
   if (target === "videos" && !video_url && !media_key) return { ok: false, error: "Video requires media" };
   if (target === "posts" && !description && !image_url && !media_key) return { ok: false, error: "Description or media required" };
-  const event_id = body.event_id == null || body.event_id === "" ? null : String(body.event_id);\n  if (event_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event_id)) return { ok: false, error: "Invalid event id" };\n  const data = { title: title || (target === "photos" ? "Photo" : target === "videos" ? "Video" : "Untitled"), description, category, class_tag, image: image_url, image_url, thumbnail_url, media_key, media_provider: media_key ? "cloudflare-r2" : null, width, height, author: body.author || "HSHS Admin", author_id: uid, event_id };
+  const event_id = body.event_id == null || body.event_id === "" ? null : String(body.event_id);
+  if (event_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event_id)) return { ok: false, error: "Invalid event id" };
+  const data = { title: title || (target === "photos" ? "Photo" : target === "videos" ? "Video" : "Untitled"), description, category, class_tag, image: image_url, image_url, thumbnail_url, media_key, media_provider: media_key ? "cloudflare-r2" : null, width, height, author: body.author || "HSHS Admin", author_id: uid, event_id };
   if (target !== "videos") data.updated_at = new Date().toISOString();
   if (poster_key && target === "videos") data.poster_key = poster_key;
   if (target === "posts") { data.type = type; data.status = ["draft", "published", "hidden"].includes(body.status) ? body.status : "published"; data.is_official = true; data.author_role = "admin"; }
