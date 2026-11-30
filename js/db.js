@@ -350,16 +350,26 @@ class Database {
         };
         if (!ids.length) return result;
 
-        const [likesResult, commentsResult, followsResult] = await Promise.all([
+        const [likesResult, commentCounts, followsResult] = await Promise.all([
             supabaseSocial.from("likes").select("item_id,user_id").eq("type", "video").in("item_id", ids),
-            supabaseSocial.rpc("hshs_comment_counts", { p_collection: "videos", p_post_ids: ids }),
+            this.getCommentCounts("videos", ids).catch(async error => {
+                // Keep the feed readable before the secure comments migration is installed.
+                const fallback = await supabaseSocial.from("comments").select("post_id")
+                    .eq("collection", "videos").in("post_id", ids);
+                if (fallback.error) throw error;
+                const counts = {};
+                (fallback.data || []).forEach(row => {
+                    const id = String(row.post_id);
+                    counts[id] = (counts[id] || 0) + 1;
+                });
+                return counts;
+            }),
             result.currentUserId
                 ? supabaseSocial.from("video_follows").select("creator_id").eq("follower_id", result.currentUserId)
                 : Promise.resolve({ data: [], error: null })
         ]);
 
         if (likesResult.error) throw likesResult.error;
-        if (commentsResult.error) throw commentsResult.error;
         if (followsResult.error) console.warn("[HSHS] Video follows are not ready:", followsResult.error.message);
 
         (likesResult.data || []).forEach(row => {
@@ -367,9 +377,7 @@ class Database {
             result.likeCounts[id] = (result.likeCounts[id] || 0) + 1;
             if (result.currentUserId && row.user_id === result.currentUserId) result.likedIds.push(id);
         });
-        (commentsResult.data || []).forEach(row => {
-            result.commentCounts[String(row.post_id)] = Number(row.comment_count || 0);
-        });
+        Object.assign(result.commentCounts, commentCounts || {});
         (followsResult.data || []).forEach(row => {
             if (row.creator_id) result.followedCreatorIds.push(String(row.creator_id));
         });
@@ -503,6 +511,16 @@ class Database {
         }
         if (!text) return { ok: false, error: "Write a comment first." };
         if (text.length > 240) return { ok: false, error: "Comments must be 240 characters or fewer." };
+
+        // Fail closed until the secure database migration exists. This prevents preview builds
+        // from writing into the live project's older unrestricted comments policy.
+        const readiness = await supabaseSocial.rpc("hshs_comment_counts", {
+            p_collection: table,
+            p_post_ids: [id]
+        });
+        if (readiness.error) {
+            return { ok: false, requiresMigration: true, error: "Secure comments setup is not installed yet. No comment was posted." };
+        }
 
         // The database trigger derives author_id and author from the verified Firebase token/profile.
         const { data, error } = await supabaseSocial.from("comments").insert({
