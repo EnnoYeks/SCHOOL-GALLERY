@@ -16,7 +16,9 @@
 4. `js/hshs-upload.js`: the upload studio now loads and verifies `js/storage.js` before loading the camera studio. Previously the page loader did not guarantee that `window.HshsStorage` existed, although the studio requires it to publish.
 5. `worker/hshs-r2-sign.js`: fixed the custom Supabase REST builder so chained filters are preserved, and added the missing `.limit()` and `.maybeSingle()` behavior. Before this, admin post edits/deletes could lose the ID filter, and report endpoints called unsupported builder methods.
 6. New media rows now store `class_tag: null` instead of silently receiving a default `Campus` tag.
-7. Added Node regression tests for date validation, R2-only profile media, upload-studio storage loading, Worker query filters and media-tag defaults; added syntax checks for affected files.
+7. Removed hard-coded preview contacts/messages from the legacy chat module. The active chat module is separate and is handled below.
+8. The active chat module previously stayed on “Connecting…” because the Supabase database layer's chat watchers were no-op stubs. The audit branch now reports the unavailable backend and moves cleanly to local mode instead of hanging; this does not yet make chat live.
+9. Added Node regression tests for date validation, R2-only profile media, upload-studio storage loading, Worker query filters, media-tag defaults and chat fallback; added syntax checks for affected files.
 
 ## Confirmed live Supabase findings
 
@@ -48,7 +50,7 @@ Do not apply all SQL blindly. Review dependencies and RLS together, then apply t
 ## Confirmed application integration gaps
 
 - Account/profile lookup and persistence in `js/hshs-auth-api.js` use Firestore (`users` and `userIndex`), and chat in `js/hshs-chat.js` uses Firestore collections. This matches the current `BACKEND.md`, which explicitly documents Firestore as the metadata store. It is therefore not automatically classified as a defect. It does conflict with an earlier no-Firestore project constraint, so the architecture source of truth needs to be confirmed before migrating or removing anything.
-- `js/hshs-chat.js` contains hard-coded preview contacts/messages; these are not real conversations and should not be presented as live school data.
+- The current chat UI calls `db.watchChats`, `db.watchMessages`, `db.sendMessage`, `db.startDirectChat`, `db.joinCampusGroup` and user-directory methods. Several are absent or stubbed in `js/db.js`; the active chat therefore cannot be live until the Supabase chat schema and methods are implemented. The legacy `js/hshs-chat.js` had hard-coded preview contacts/messages; those have been removed in this branch.
 - The admin Worker used a custom Supabase REST query builder that only stored one equality filter and did not implement `.limit()` or `.maybeSingle()`. The audit branch fixes this; regression tests now check that admin routes preserve every filter.
 - `js/hshs-people.js` expects `db.listUsers()` and `db.searchUsers()`, but the current `js/db.js` Database class does not implement those methods. Its fallback reads the local HshsStore, which is not the Supabase user directory.
 - Generic social-action handlers call `HshsStore.toggleLike/toggleSave`, but the current `js/hshs-store.js` does not define those methods. The legacy `js/reactions.js` instead expects `db.hasLiked/addLike/removeLike`, which are also absent from the current `js/db.js`. Video-specific Supabase likes exist, but this does not provide a complete generic like/save implementation.
