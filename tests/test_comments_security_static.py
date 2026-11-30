@@ -92,7 +92,7 @@ def test_legacy_social_actions_no_longer_use_local_comment_store():
     assert "comments.open(target.collection, target.id, card)" in source
     assert "s.addComment" not in source
     assert "hshs-comments-panel" not in source
-    assert "window.HshsComments.refresh(scope)" in source
+    assert "window.HshsComments.refresh(document)" in source
 
 
 def test_vibe_feed_uses_shared_sheet_and_has_no_second_comment_drawer():
