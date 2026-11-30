@@ -282,10 +282,19 @@
         refreshCommentCounts();
         try {
             var observer = new MutationObserver(function (records) {
+                var cardsChanged = false;
+                var selector = '[data-post-id], [data-photo-id], [data-video-id], [data-buzz-id], [data-id], .vibe-feat, .vibe-row';
                 records.forEach(function (record) {
-                    record.addedNodes.forEach(function (node) { if (node.nodeType === 1) scan(node); });
+                    record.addedNodes.forEach(function (node) {
+                        if (node.nodeType !== 1 || (node.closest && node.closest('#hshsCommentSheet'))) return;
+                        var hasMediaCard = (node.matches && node.matches(selector)) ||
+                            (node.querySelector && node.querySelector(selector));
+                        if (!hasMediaCard) return;
+                        scan(node);
+                        cardsChanged = true;
+                    });
                 });
-                refreshCommentCounts();
+                if (cardsChanged) refreshCommentCounts();
             });
             observer.observe(document.body, { childList: true, subtree: true });
         } catch (e) { /* ignore observer errors */ }
