@@ -1,1 +1,81 @@
-PLACEHOLDER
+/*
+ * HSHS WORLD · CSS FOUNDATION
+ */
+
+@import url("./hshs-no-flicker.css");
+@import url("./style.css");
+@import url("./animations.css");
+@import url("./responsive.css");
+@import url("./theme.css");
+@import url("./mobile-shell.css");
+@import url("./hshs-polish.css");
+@import url("./hshs-perf.css");
+@import url("./hshs-classic.css");
+@import url("./hshs-home-polish.css");
+@import url("./hshs-vibe-home.css");
+@import url("./hshs-wave.css");
+@import url("./hshs-desktop.css");
+@import url("./hshs-desktop-flex.css");
+@import url("./hshs-glass.css");
+@import url("./hshs-chrome.css");
+
+:root {
+  --hshs-shell-max: 1240px;
+  --hshs-content-max: 1280px;
+  --hshs-page-gutter: clamp(1rem, 3vw, 2rem);
+  --hshs-section-gap: clamp(1rem, 2vw, 1.75rem);
+  --hshs-card-gap: clamp(10px, 1.2vw, 16px);
+  --hshs-card-min: 220px;
+  --hshs-card-max: 320px;
+  --hshs-radius-sm: 10px;
+  --hshs-radius-md: 16px;
+  --hshs-radius-lg: 22px;
+  --hshs-mobile-breakpoint: 768px;
+  --hshs-tablet-breakpoint: 1024px;
+  --hshs-glass-blur: 16px;
+}
+
+html {
+  font-size: 93.75%;
+}
+
+@media (max-width: 768px) {
+  html {
+    font-size: 87.5%;
+  }
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#hshs-page {
+  min-height: 40vh;
+  width: 100%;
+}
+
+#hshs-page > :first-child {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
