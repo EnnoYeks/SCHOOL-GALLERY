@@ -782,7 +782,7 @@ function contentPayload(body, target, uid, partial = false) {
       if (field === "title") data.title = String(body.title ?? "").slice(0, 200);
       else if (field === "description") data.description = String(body.description ?? "").slice(0, 2000);
       else if (field === "category") data.category = String(body.category ?? "").slice(0, 40);
-      else if (field === "class_tag") data.class_tag = String(body.class_tag ?? "").slice(0, 40);
+      else if (field === "class_tag") data.class_tag = null;
       else if (field === "image_url" || field === "thumbnail_url" || field === "video_url") {
         const ref = String(body[field] ?? "").slice(0, 1000);
         if (!isAllowedMediaRef(ref)) return { ok: false, error: "Media must be uploaded to HSHS Cloudflare R2 or use a local /assets/ path." };
@@ -814,7 +814,7 @@ function contentPayload(body, target, uid, partial = false) {
   const title = String(body.title || "").slice(0, 200);
   const description = String(body.description || "").slice(0, 2000);
   const category = String(body.category || "events").slice(0, 40);
-  const class_tag = String(body.class_tag || body.classTag || "Campus").slice(0, 40);
+  const class_tag = null;
   const type = String(body.type || (target === "videos" ? "video" : "photo")).slice(0, 20);
   const image_url = String(body.image_url || body.image || "").slice(0, 1000);
   const video_url = String(body.video_url || "").slice(0, 1000);
@@ -879,7 +879,7 @@ function validatePost(body, partial = false) {
   if (![body.image_url, body.thumbnail_url].every(isAllowedMediaRef)) return { ok: false, error: "Media must be uploaded to HSHS Cloudflare R2 or use a local /assets/ path." };
   if (body.media_key && (/^(blob:|data:|https?:)/i.test(String(body.media_key)) || String(body.media_key).startsWith("/") || String(body.media_key).includes(".."))) return { ok: false, error: "media_key must be a relative R2 object key." };
   if (!description && !body.media_key && !body.image_url) return { ok: false, error: "Description or media required" };
-  return { ok: true, data: { title: title || "Untitled", description, type: body.type || "photo", image_url: body.image_url || "", thumbnail_url: body.thumbnail_url || body.image_url || "", media_key: body.media_key || "", media_provider: body.media_key ? "cloudflare-r2" : null, status, author: body.author || "HSHS Admin" } };
+  return { ok: true, data: { title: title || "Untitled", description, type: body.type || "photo", class_tag: null, image_url: body.image_url || "", thumbnail_url: body.thumbnail_url || body.image_url || "", media_key: body.media_key || "", media_provider: body.media_key ? "cloudflare-r2" : null, status, author: body.author || "HSHS Admin" } };
 }
 
 function decodeBase64Url(input) {
