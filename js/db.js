@@ -227,7 +227,7 @@ class Database {
             };
             if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
             if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
-            const { data: row, error } = await supabase.from("posts").insert(payload).select().single();
+            const { data: row, error } = await supabaseSocial.from("posts").insert(payload).select().single();
             if (error) throw error;
             return this.normalizeItem(row);
         } catch (error) {
@@ -262,7 +262,7 @@ class Database {
             };
             if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
             if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
-            const { data: row, error } = await supabase.from("photos").insert(payload).select().single();
+            const { data: row, error } = await supabaseSocial.from("photos").insert(payload).select().single();
             if (error) throw error;
             return this.normalizeItem(row);
         } catch (error) {
@@ -301,7 +301,7 @@ class Database {
             if (videoData.posterKey || videoData.poster_key) payload.poster_key = videoData.posterKey || videoData.poster_key;
             if (videoData.altText || videoData.alt_text) payload.alt_text = String(videoData.altText || videoData.alt_text).slice(0, 150);
             if (videoData.eventId || videoData.event_id) payload.event_id = videoData.eventId || videoData.event_id;
-            const { data: row, error } = await supabase.from("videos").insert(payload).select().single();
+            const { data: row, error } = await supabaseSocial.from("videos").insert(payload).select().single();
             if (error) throw error;
             return this.normalizeItem(row);
         } catch (error) {
