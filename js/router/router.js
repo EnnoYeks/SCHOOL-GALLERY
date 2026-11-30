@@ -16,6 +16,7 @@
     spotlight: { path: '/spotlight', appPath: '/spotlight', title: 'Spotlight' },
     polls: { path: '/polls', appPath: '/polls', title: 'Polls' },
     memories: { path: '/memories', appPath: '/memories', title: 'Memories' },
+    events: { path: '/events', appPath: '/events', title: 'Events' },
     more: { path: '/more', appPath: '/more', title: 'More' },
     about: { path: '/about', appPath: '/about', title: 'About' },
     contact: { path: '/contact', appPath: '/contact', title: 'Contact' },
