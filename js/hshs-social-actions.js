@@ -268,22 +268,26 @@
                 } catch (e) {}
             });
             wirePeople(scope);
-            if (window.HshsComments && window.HshsComments.refresh) window.HshsComments.refresh(scope);
         } catch (e) { /* ignore scan errors */ }
+    }
+    function refreshCommentCounts() {
+        if (window.HshsComments && window.HshsComments.refresh) window.HshsComments.refresh(document);
     }
     function init() {
         scan(document);
+        refreshCommentCounts();
         try {
             var observer = new MutationObserver(function (records) {
                 records.forEach(function (record) {
                     record.addedNodes.forEach(function (node) { if (node.nodeType === 1) scan(node); });
                 });
+                refreshCommentCounts();
             });
             observer.observe(document.body, { childList: true, subtree: true });
         } catch (e) { /* ignore observer errors */ }
-        document.addEventListener('hshs:storechange', function () { try { scan(document); } catch (e) {} });
+        document.addEventListener('hshs:storechange', function () { try { scan(document); refreshCommentCounts(); } catch (e) {} });
         document.addEventListener('hshs:notify', function () { try { scan(document); } catch (e) {} });
-        document.addEventListener('hshs:auth', function () { try { scan(document); } catch (e) {} });
+        document.addEventListener('hshs:auth', function () { try { scan(document); refreshCommentCounts(); } catch (e) {} });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
