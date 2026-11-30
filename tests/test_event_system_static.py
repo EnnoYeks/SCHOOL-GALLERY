@@ -30,7 +30,7 @@ def test_events_page_is_registered_without_homepage_template_changes():
 def test_events_are_real_data_only_and_homepage_design_files_are_not_touched():
     page = read("js/pages/events.js")
     template = read("js/core/templates/events.js")
-    assert "events found" in page and "filter==='upcoming'" in page
+    assert "events found" in page and "filter === 'upcoming'" in page
     assert "No media linked to this event yet" in page
     assert "events" in template.lower()
     assert "mock" not in page.lower()
