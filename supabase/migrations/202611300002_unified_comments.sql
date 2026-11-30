@@ -77,6 +77,7 @@ begin
     limit 1;
 
   new.author_id := verified_uid;
+  new.created_at := now();
   new.author := coalesce(
     profile_name,
     nullif(btrim(auth.jwt() ->> 'name'), ''),
