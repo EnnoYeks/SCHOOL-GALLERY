@@ -302,35 +302,6 @@
     if (global.HshsComments && global.HshsComments.close) global.HshsComments.close();
   }
 
-  async function openComments(videoId) {
-    var drawer = document.getElementById('buzzComments'), api = db();
-    if (!drawer || !api || !api.getVideoComments) return;
-    state.commentsVideoId = videoId; state.comments = [];
-    drawer.hidden = false; drawer.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('buzz-comments-open');
-    var input = document.getElementById('buzzCommentInput');
-    var gate = document.getElementById('buzzCommentGate');
-    var form = document.getElementById('buzzCommentForm');
-    var signedIn = !!state.currentUserId;
-    if (input) { input.disabled = !signedIn; input.placeholder = signedIn ? 'Add a comment…' : 'Sign in to join the conversation'; }
-    if (gate) gate.hidden = signedIn;
-    if (form) form.classList.toggle('is-guest', !signedIn);
-    var list = document.getElementById('buzzCommentList');
-    if (list) list.innerHTML = '<div class="buzz-comments-loading">Loading comments…</div>';
-    try { state.comments = await api.getVideoComments(videoId); renderComments(); }
-    catch (error) {
-      console.warn('[HSHS Vibe] comments failed:', error);
-      if (list) list.innerHTML = '<div class="buzz-comments-empty">Comments could not be loaded. Try again.</div>';
-    }
-  }
-
-  function closeComments() {
-    var drawer = document.getElementById('buzzComments');
-    if (drawer) { drawer.hidden = true; drawer.setAttribute('aria-hidden', 'true'); }
-    document.body.classList.remove('buzz-comments-open');
-    state.commentsVideoId = null;
-  }
-
   async function shareVideo(id) {
     var url = new URL('/buzz/?video=' + encodeURIComponent(id), global.location.origin).toString();
     try {
