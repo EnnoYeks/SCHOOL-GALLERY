@@ -32,6 +32,7 @@
     <a class="hshs-menu-item" href="/trending/"><i class="fas fa-fire"></i><span><b>Trending</b><small>Popular campus posts</small></span><i class="fas fa-chevron-right"></i></a>
     <a class="hshs-menu-item" href="/polls/"><i class="fas fa-square-poll-vertical"></i><span><b>Polls</b><small>Vote and share your opinion</small></span><i class="fas fa-chevron-right"></i></a>
     <a class="hshs-menu-item" href="/memories/"><i class="fas fa-clock-rotate-left"></i><span><b>Memories</b><small>School moments through time</small></span><i class="fas fa-chevron-right"></i></a>
+    <a class="hshs-menu-item" href="/events/"><i class="fas fa-calendar-days"></i><span><b>Events</b><small>School events and their photo stories</small></span><i class="fas fa-chevron-right"></i></a>
     <a class="hshs-menu-item" href="/chat/"><i class="fas fa-comments"></i><span><b>Chat</b><small>Talk with your school community</small></span><i class="fas fa-chevron-right"></i></a>
   </section>
 
