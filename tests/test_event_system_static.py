@@ -64,7 +64,7 @@ def test_student_event_batch_upload_has_no_class_tags_and_shell_parses():
     assert "classTag" not in batch
     assert "batchClass" not in batch
     assert "omitClassTag:true" in batch
-    assert db.count("class_tag: data.omitClassTag ? null") == 2
+    assert db.count("class_tag: data.omitClassTag ? null") == 2\n    assert "class_tag: videoData.omitClassTag ? null" in db
     assert "/js/hshs-batch-upload.js" in html
     assert "\\n" not in shell
 
@@ -73,7 +73,7 @@ def test_student_single_upload_studio_links_selected_event_and_omits_class_tags(
     batch = read("js/hshs-batch-upload.js")
     bridge = read("js/hshs-auth-bridge.js")
     assert "hshsStudentEvent" in batch
-    assert "getUpcomingEvents(60)" in batch
+    assert "getEvents(60)" in batch
     assert "hasOwnProperty.call(payload, 'eventId')" in bridge
     assert "payload.eventId = eventSelect.value || null" in bridge
     assert "payload.omitClassTag = true" in bridge
