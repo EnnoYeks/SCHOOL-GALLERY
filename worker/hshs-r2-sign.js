@@ -124,6 +124,17 @@ export default {
       return new Response(null, { status: 200, headers: cors(false, origin, env) });
     }
 
+    // Public, read-only Home Hero configuration. Only enabled slide metadata is exposed.
+    if (url.pathname === "/home/hero" && request.method === "GET") {
+      try {
+        const rows = await intelligenceRequest(env, "hshs_home_hero_settings", { select: "slides", id: "eq.home", limit: "1" });
+        const slides = Array.isArray(rows) && rows[0] && Array.isArray(rows[0].slides) ? rows[0].slides : [];
+        return reply({ slides: slides.filter(slide => slide && slide.enabled === true && isAllowedHeroImage(slide.url)).slice(0, 8) }, 200, false);
+      } catch (e) {
+        return reply({ slides: [], error: "Hero settings unavailable" }, 503, false);
+      }
+    }
+
     // Admin routes
     if (isAdminRoute) {
       const verified = await verifyFirebaseToken(request);
@@ -132,6 +143,34 @@ export default {
       if (!isAdmin(verified, env)) return reply({ error: "Forbidden" }, 403, true);
 
       const sb = supabaseClient(env);
+
+      if (url.pathname === "/admin/home-hero" && request.method === "GET") {
+        try {
+          const rows = await intelligenceRequest(env, "hshs_home_hero_settings", { select: "*", id: "eq.home", limit: "1" });
+          return reply({ slides: Array.isArray(rows) && rows[0] && Array.isArray(rows[0].slides) ? rows[0].slides : [] }, 200, true);
+        } catch (e) { return reply({ error: "Home Hero settings unavailable: " + safeError(e) }, 503, true); }
+      }
+
+      if (url.pathname === "/admin/home-hero" && request.method === "PUT") {
+        let body = {};
+        try { body = await request.json(); } catch (e) { return reply({ error: "Invalid JSON" }, 400, true); }
+        if (!Array.isArray(body.slides) || body.slides.length > 8) return reply({ error: "Provide up to 8 Hero slides." }, 400, true);
+        const slides = [];
+        for (let i = 0; i < body.slides.length; i++) {
+          const item = body.slides[i] || {};
+          const key = String(item.key || "").trim();
+          const urlValue = String(item.url || "").trim();
+          if (!isAllowedHeroImage(urlValue) || !key || !key.startsWith("admin/" + uid + "/") || key.includes("..")) return reply({ error: "Hero images must be uploaded through the Admin R2 upload flow." }, 400, true);
+          slides.push({ key, url: urlValue, alt: String(item.alt || "").trim().slice(0, 120), enabled: item.enabled === true, order: i });
+        }
+        try {
+          const saved = await intelligenceRequest(env, "hshs_home_hero_settings", { on_conflict: "id" }, {
+            method: "POST", body: { id: "home", slides, updated_at: new Date().toISOString(), updated_by: uid },
+            prefer: "resolution=merge-duplicates,return=representation"
+          });
+          return reply({ ok: true, slides: Array.isArray(saved) && saved[0] ? saved[0].slides : slides }, 200, true);
+        } catch (e) { return reply({ error: "Could not save Home Hero settings: " + safeError(e) }, 503, true); }
+      }
 
       // Intelligence Centre: all endpoints remain behind the existing verified-admin gate.
       if (url.pathname === "/admin/intelligence/overview" && request.method === "GET") {
@@ -589,6 +628,11 @@ async function runScheduledIntelligence(env, scheduledTime) {
     try { await runIntelligenceReport(env,type,at,"scheduled",null,env.MEDIA_BUCKET||env.MEDIA||env.BUCKET||env.hshs_world_media); }
     catch(e) { console.error("Scheduled Intelligence Centre job failed",type,safeError(e)); }
   }
+}
+
+function isAllowedHeroImage(value) {
+  const url = String(value || "").trim();
+  return /^https:\/\/pub-cf880c90c5ff4ca697baac59284a6024\.r2\.dev\/(?:admin|assets)\/[a-zA-Z0-9._/-]+$/i.test(url) && !url.includes("..");
 }
 
 function isAllowedMediaRef(value) {
