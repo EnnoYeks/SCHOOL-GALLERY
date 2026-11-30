@@ -5,3 +5,8 @@ const source = fs.readFileSync("js/hshs-profile-cloud.js", "utf8");
 assert.match(source, /storage\.upload\(file/);
 assert.match(source, /Photo storage is not ready/);
 assert.doesNotMatch(source, /fileToDataUrl|toDataURL\(/);
+
+const uploader = fs.readFileSync("js/hshs-upload.js", "utf8");
+assert.match(uploader, /function ensureStorage\(\)/);
+assert.match(uploader, /\/js\/storage\.js\?v=/);
+assert.match(uploader, /Promise\.all\(\[ensureStorage\(\), loadingReady\]\)/);
