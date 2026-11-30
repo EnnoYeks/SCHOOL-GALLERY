@@ -102,12 +102,32 @@
     });
   }
 
+  function ensureStorage() {
+    if (window.HshsStorage && typeof window.HshsStorage.upload === 'function') return Promise.resolve();
+    if (window.__hshsStorageLoad) return window.__hshsStorageLoad;
+    window.__hshsStorageLoad = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = '/js/storage.js?v=261130audit2';
+      script.async = false;
+      script.onload = function () {
+        if (window.HshsStorage && typeof window.HshsStorage.upload === 'function') resolve();
+        else reject(new Error('R2 storage helper did not initialise.'));
+      };
+      script.onerror = function () { reject(new Error('Could not load R2 storage helper.')); };
+      document.head.appendChild(script);
+    }).catch(function (error) {
+      window.__hshsStorageLoad = null;
+      throw error;
+    });
+    return window.__hshsStorageLoad;
+  }
+
   function loadStudio() {
     ensureStudioCss();
-    var ready = window.HshsLoading && window.HshsLoading.pyramid
+    var loadingReady = window.HshsLoading && window.HshsLoading.pyramid
       ? Promise.resolve()
       : loadScript('/js/components/loading.js?v=261126stale1');
-    ready.then(function () {
+    Promise.all([ensureStorage(), loadingReady]).then(function () {
       var s = document.createElement('script');
       s.src = '/js/hshs-studio.js?v=261129compose2';
       s.async = false;
