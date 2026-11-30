@@ -15,10 +15,11 @@
 3. `js/hshs-profile-cloud.js`: profile photo and cover uploads now require Cloudflare R2. The fallback that saved base64/data URLs into profile metadata has been removed, and the profile uploader lazy-loads the R2 helper when needed.
 4. `js/hshs-upload.js`: the upload studio now loads and verifies `js/storage.js` before loading the camera studio. Previously the page loader did not guarantee that `window.HshsStorage` existed, although the studio requires it to publish.
 5. `worker/hshs-r2-sign.js`: fixed the custom Supabase REST builder so chained filters are preserved, and added the missing `.limit()` and `.maybeSingle()` behavior. Before this, admin post edits/deletes could lose the ID filter, and report endpoints called unsupported builder methods.
-6. New media rows now store `class_tag: null` instead of silently receiving a default `Campus` tag.
+6. Media creation now requires a non-anonymous Firebase user, uses that user's UID as `author_id`, ignores client-supplied author IDs/names, and sends inserts through the Firebase-authenticated Supabase client. This aligns the client with the existing `hshs_firebase_uid()` database helper; the permissive live RLS policies still need a separate migration.
+7. New media rows now store `class_tag: null` instead of silently receiving a default `Campus` tag.
 7. Removed hard-coded preview contacts/messages from the legacy chat module. The active chat module is separate and is handled below.
-8. The active chat module previously stayed on “Connecting…” because the Supabase database layer's chat watchers were no-op stubs. The audit branch now reports the unavailable backend and moves cleanly to local mode instead of hanging; this does not yet make chat live.
-9. Added Node regression tests for date validation, R2-only profile media, upload-studio storage loading, Worker query filters, media-tag defaults and chat fallback; added syntax checks for affected files.
+9. The active chat module previously stayed on “Connecting…” because the Supabase database layer's chat watchers were no-op stubs. The audit branch now reports the unavailable backend and moves cleanly to local mode instead of hanging; this does not yet make chat live.
+10. Added Node regression tests for date validation, R2-only profile media, upload-studio storage loading, Worker query filters, media-tag defaults and chat fallback; added syntax checks for affected files.
 
 ## Confirmed live Supabase findings
 
