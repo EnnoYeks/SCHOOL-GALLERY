@@ -18,7 +18,8 @@
     studio: 'videos',
     clips: 'buzz',
     shorts: 'buzz',
-    contat: 'contact',\n    'events.html': 'events'
+    contat: 'contact',
+    'events.html': 'events'
   };
   var TITLES = {
     home: 'HSHS World',
@@ -29,7 +30,8 @@
     trending: 'Trending',
     spotlight: 'Spotlight',
     polls: 'Polls',
-    memories: 'Memories',\n    events: 'Events',
+    memories: 'Memories',
+    events: 'Events',
     more: 'More',
     about: 'About',
     contact: 'Contact',
@@ -51,7 +53,8 @@
     contact: ['hshs-contact.css'],
     trending: ['trending.css', 'hshs-hub.css'],
     polls: ['polls.css', 'hshs-hub.css'],
-    memories: ['memories.css'],\n    events: ['hshs-events.css'],
+    memories: ['memories.css'],
+    events: ['hshs-events.css'],
     more: ['hshs-more.css', 'hshs-hub.css'],
     search: ['hshs-search.css', 'hshs-account.css'],
     spotlight: ['spotlight.css'],
@@ -94,7 +97,8 @@
       'trending.html': '/trending',
       'spotlight.html': '/spotlight',
       'polls.html': '/polls',
-      'memories.html': '/memories',\n      'events.html': '/events',
+      'memories.html': '/memories',
+      'events.html': '/events',
       'more.html': '/more',
       'about.html': '/about',
       'contact.html': '/contact',
