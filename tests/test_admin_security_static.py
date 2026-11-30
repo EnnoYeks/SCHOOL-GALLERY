@@ -152,7 +152,7 @@ def test_home_hero_customization_is_admin_gated_and_public_read_only():
     assert 'url.pathname === "/admin/home-hero" && request.method === "PUT"' in worker
     assert 'key.startsWith("admin/" + uid + "/")' in worker
     assert 'urlValue !== PUBLIC_MEDIA_BASE + "/" + key' in worker
-    assert "crypto.randomUUID()" in worker and "admin/" + uid + "/"" in worker
+    assert 'crypto.randomUUID()' in worker and 'const key = "admin/" + uid + "/" + crypto.randomUUID()' in worker
     assert "data-custom-hero-layer" in home
     assert "is-custom-hero" in read("css/hshs-vibe-home.css")
     assert "hshs_home_hero_settings" in worker
