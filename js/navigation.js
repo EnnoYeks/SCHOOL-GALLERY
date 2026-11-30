@@ -99,16 +99,8 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('pageshow', function (e) {
         if (e.persisted) reveal();
     });
-    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-        navigator.serviceWorker.getRegistrations().then(function (regs) {
-            regs.forEach(function (reg) { reg.unregister(); });
-        }).catch(function () {});
-    }
-    if (window.caches && caches.keys) {
-        caches.keys().then(function (keys) {
-            keys.forEach(function (key) { caches.delete(key); });
-        }).catch(function () {});
-    }
+    // Do not unregister service workers or clear Cache Storage on every page load.
+    // The stale-boot recovery above only needs to handle the page lifecycle.
 })();
 
 (function loadHshsMobileShell() {
