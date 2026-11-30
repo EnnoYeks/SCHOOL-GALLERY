@@ -233,7 +233,7 @@
         '<img src="' + esc(slide.url || '') + '" alt="' + esc(slide.alt || 'Hero picture preview') + '" loading="lazy">' +
         '<div class="home-hero-slide-controls"><label class="home-hero-enabled"><input type="checkbox" data-hero-field="enabled" data-index="' + index + '"' + (slide.enabled === true ? ' checked' : '') + '> Active</label>' +
         '<input class="home-hero-alt" type="text" maxlength="120" placeholder="Image description (optional)" value="' + esc(slide.alt || '') + '" data-hero-field="alt" data-index="' + index + '">' +
-        '<div class="home-hero-actions"><button type="button" data-hero-action="up" data-index="' + index + '"' + (index === 0 ? ' disabled' : '') + '>↑</button><button type="button" data-hero-action="down" data-index="' + index + '"' + (index === this.heroSlides.length - 1 ? ' disabled' : '') + '>↓</button><button type="button" data-hero-action="remove" data-index="' + index + ' class="home-hero-remove">Remove</button></div></div></article>').join('');
+        '<div class="home-hero-actions"><button type="button" data-hero-action="up" data-index="' + index + '"' + (index === 0 ? ' disabled' : '') + '>↑</button><button type="button" data-hero-action="down" data-index="' + index + '"' + (index === this.heroSlides.length - 1 ? ' disabled' : '') + '>↓</button><button type="button" data-hero-action="remove" data-index="' + index + '" class="home-hero-remove">Remove</button></div></div></article>').join('');
     }
 
     handleHeroSlideAction(event) {
