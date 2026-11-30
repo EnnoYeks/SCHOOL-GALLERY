@@ -121,6 +121,7 @@
           };
         }
       };
+      loadScript('/js/hshs-batch-upload.js?v=261130batch1');
       s.onerror = function () {
         console.error('[HSHS] camera studio failed to load');
       };
