@@ -27,7 +27,10 @@
        card.querySelector('video') ? 'videos' :
        card.classList.contains('photo-card') || card.hasAttribute('data-photo-id') ? 'photos' : 'posts')
     );
-    var id = card.getAttribute('data-comment-id') ||
+    var typedId = collection === 'photos' ? card.getAttribute('data-photo-id') :
+      collection === 'videos' ? (card.getAttribute('data-video-id') || card.getAttribute('data-buzz-id')) :
+      card.getAttribute('data-post-id');
+    var id = card.getAttribute('data-comment-id') || typedId ||
       card.getAttribute('data-post-id') ||
       card.getAttribute('data-photo-id') ||
       card.getAttribute('data-video-id') ||
@@ -189,6 +192,7 @@
     backdrop.addEventListener('click', close);
     closeButton.addEventListener('click', close);
     var busy = false;
+    var currentRows = [];
     var currentUid = await database.getAuthenticatedUid().catch(function () { return null; });
     if (!document.getElementById('hshsCommentSheet')) return;
     if (!currentUid) {
@@ -206,11 +210,11 @@
       list.replaceChildren(textNode('p', 'hshs-comment-empty', 'Loading comments…'));
       error.hidden = true;
       try {
-        var rows = await database.getComments(table, id);
+        currentRows = await database.getComments(table, id);
         if (!document.getElementById('hshsCommentSheet')) return;
-        renderRows(list, rows, currentUid, table, removeComment);
+        renderRows(list, currentRows, currentUid, table, removeComment);
         await refresh(document);
-        return rows;
+        return currentRows;
       } catch (err) {
         list.replaceChildren();
         var message = textNode('p', 'hshs-comment-empty', 'Comments could not be loaded.');
@@ -223,6 +227,14 @@
         return null;
       }
     }
+    async function loadCount() {
+      try {
+        var counts = await database.getCommentCounts(table, [id]);
+        paintCount(card, counts[id] || 0);
+      } catch (err) {
+        console.warn('[HSHS Comments] Could not refresh count:', err && err.message);
+      }
+    }
     async function removeComment(comment, button) {
       if (busy) return;
       busy = true;
@@ -230,7 +242,9 @@
       try {
         var result = await database.deleteComment(table, comment.id);
         if (!result || !result.ok) throw new Error((result && result.error) || 'Could not delete comment.');
-        await load();
+        currentRows = currentRows.filter(function (row) { return String(row.id) !== String(comment.id); });
+        renderRows(list, currentRows, currentUid, table, removeComment);
+        await loadCount();
         await refresh(document);
       } catch (err) {
         error.textContent = err && err.message ? err.message : 'Could not delete comment.';
@@ -251,13 +265,9 @@
         var result = await database.addComment(table, id, draft);
         if (!result || !result.ok) throw new Error((result && result.error) || 'Could not post comment.');
         input.value = '';
-        var existing = Array.from(list.querySelectorAll('.hshs-comment-row'));
-        var rows = existing.map(function () { return null; });
-        // Re-read from the server so the UI reflects the committed record and trigger-derived author.
-        var latest = await database.getComments(table, id);
-        renderRows(list, latest, currentUid, table, removeComment);
-        var counts = await database.getCommentCounts(table, [id]);
-        paintCount(card, counts[id] || 0);
+        currentRows.push(result.comment);
+        renderRows(list, currentRows, currentUid, table, removeComment);
+        await loadCount();
         await refresh(document);
       } catch (err) {
         error.textContent = err && err.message ? err.message : 'Comment could not be posted. Your draft is still here.';
