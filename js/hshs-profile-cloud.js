@@ -181,25 +181,42 @@
     return data;
   }
 
-  function uploadPicked(file, target, fields, okText) {
-    var storage = window.HshsStorage;
-    if (!storage || typeof storage.upload !== 'function') {
-      toast('Photo storage is not ready. Refresh and try again.');
-      return Promise.resolve();
-    }
-    var host = document.getElementById(target);
-    var inline = window.HshsLoading && HshsLoading.inline ? HshsLoading.inline(host, 'sm') : null;
-    var run = storage.upload(file, {
-      kind: 'photo',
-      onProgress: function (info) {
-        if (inline) inline.set(info && info.percent, window.HshsLoading.stageWord(info && info.stage));
-      }
-    }).then(function (res) {
-      if (!res || !/^https?:\/\//i.test(res.url || '')) throw new Error('The photo was not uploaded.');
-      return res.url;
+  function ensureStorage() {
+    if (g.HshsStorage && typeof g.HshsStorage.upload === 'function') return Promise.resolve(g.HshsStorage);
+    if (g.__hshsStorageLoad) return g.__hshsStorageLoad.then(function () { return g.HshsStorage; });
+    g.__hshsStorageLoad = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = '/js/storage.js?v=261130audit2';
+      script.async = false;
+      script.onload = function () {
+        if (g.HshsStorage && typeof g.HshsStorage.upload === 'function') resolve(g.HshsStorage);
+        else reject(new Error('R2 storage helper did not initialise.'));
+      };
+      script.onerror = function () { reject(new Error('Could not load R2 storage helper.')); };
+      document.head.appendChild(script);
+    }).catch(function (error) {
+      g.__hshsStorageLoad = null;
+      throw error;
     });
-    return run.then(function (url) {
-      if (inline) inline.done();
+    return g.__hshsStorageLoad;
+  }
+
+  function uploadPicked(file, target, fields, okText) {
+    var inline = null;
+    return ensureStorage().then(function (storage) {
+      var host = document.getElementById(target);
+      inline = window.HshsLoading && HshsLoading.inline ? HshsLoading.inline(host, 'sm') : null;
+      return storage.upload(file, {
+        kind: 'photo',
+        onProgress: function (info) {
+          if (inline) inline.set(info && info.percent, window.HshsLoading.stageWord(info && info.stage));
+        }
+      }).then(function (res) {
+        if (!res || !/^https?:\/\//i.test(res.url || '')) throw new Error('The photo was not uploaded.');
+        if (inline) inline.done();
+        return res.url;
+      });
+    }).then(function (url) {
       if (target === 'pfCover') applyCover(url);
       else applyAvatar(url, (cloudProfile() || {}).fullName);
       return savePhotoFields(fields(url));
