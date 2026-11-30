@@ -157,6 +157,21 @@ class Database {
         }
     }
 
+    async getEvents(limitCount = 60) {
+        try {
+            const { data, error } = await supabase
+                .from("events")
+                .select("*")
+                .order("date", { ascending: false })
+                .limit(limitCount);
+            if (error) throw error;
+            return data || [];
+        } catch (e) {
+            console.warn("getEvents", e);
+            return [];
+        }
+    }
+
     async getUpcomingEvents(limitCount = 2) {
         try {
             const today = new Date().toISOString().slice(0, 10);
@@ -275,7 +290,7 @@ class Database {
                 title: String(videoData.title || "Video").slice(0, 200),
                 description: String(videoData.description || "").slice(0, 2000),
                 category: videoData.category || "events",
-                class_tag: videoData.classTag || "Campus",
+                class_tag: videoData.omitClassTag ? null : (videoData.classTag || "Campus"),
                 image: videoData.image || videoData.thumbnailUrl || videoData.imageUrl || "",
                 image_url: videoData.imageUrl || videoData.image || "",
                 thumbnail_url: videoData.thumbnailUrl || videoData.imageUrl || videoData.image || "",
