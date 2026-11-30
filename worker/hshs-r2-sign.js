@@ -766,7 +766,8 @@ function contentPayload(body, target, uid, partial = false) {
         const n = Number(body[field]);
         if (!Number.isSafeInteger(n) || n <= 0) return { ok: false, error: "Invalid media dimensions" };
         data[field] = n;
-      } else if (field === "event_id") { const eventId = String(body.event_id ?? "").slice(0, 64); if (eventId && !/^[A-Za-z0-9-]{1,64}$/.test(eventId)) return { ok: false, error: "Invalid event ID" }; data.event_id = eventId || null; }\n      else if (field === "featured") {
+      } else if (field === "event_id") { const eventId = String(body.event_id ?? "").slice(0, 64); if (eventId && !/^[A-Za-z0-9-]{1,64}$/.test(eventId)) return { ok: false, error: "Invalid event ID" }; data.event_id = eventId || null; }
+      else if (field === "featured") {
         if (typeof body.featured !== "boolean") return { ok: false, error: "featured must be boolean" };
         data.featured = body.featured;
       }
@@ -798,7 +799,8 @@ function contentPayload(body, target, uid, partial = false) {
   if (target === "photos" && !image_url && !media_key) return { ok: false, error: "Photo requires media" };
   if (target === "videos" && !video_url && !media_key) return { ok: false, error: "Video requires media" };
   if (target === "posts" && !description && !image_url && !media_key) return { ok: false, error: "Description or media required" };
-  const data = { title: title || (target === "photos" ? "Photo" : target === "videos" ? "Video" : "Untitled"), description, category, class_tag, image: image_url, image_url, thumbnail_url, media_key, media_provider: media_key ? "cloudflare-r2" : null, width, height, author: body.author || "HSHS Admin", author_id: uid };\n  if (body.event_id) { const eventId = String(body.event_id).slice(0, 64); if (!/^[A-Za-z0-9-]{1,64}$/.test(eventId)) return { ok: false, error: "Invalid event ID" }; data.event_id = eventId; }
+  const data = { title: title || (target === "photos" ? "Photo" : target === "videos" ? "Video" : "Untitled"), description, category, class_tag, image: image_url, image_url, thumbnail_url, media_key, media_provider: media_key ? "cloudflare-r2" : null, width, height, author: body.author || "HSHS Admin", author_id: uid };
+  if (body.event_id) { const eventId = String(body.event_id).slice(0, 64); if (!/^[A-Za-z0-9-]{1,64}$/.test(eventId)) return { ok: false, error: "Invalid event ID" }; data.event_id = eventId; }
   if (target !== "videos") data.updated_at = new Date().toISOString();
   if (poster_key && target === "videos") data.poster_key = poster_key;
   if (target === "posts") { data.type = type; data.status = ["draft", "published", "hidden"].includes(body.status) ? body.status : "published"; data.is_official = true; data.author_role = "admin"; }
