@@ -162,7 +162,7 @@
         '<div id="officialList" class="admin-item-list"><div class="admin-empty">Loading…</div></div></section>',
         '<section class="admin-panel admin-reports-panel" id="adminReportsPanel" style="margin-top:18px"><div class="admin-panel-head"><div><p class="admin-eyebrow">COMMUNITY SAFETY</p><h2>Reports</h2><p class="admin-muted">Review reports and hide or remove content when needed.</p></div><button type="button" class="admin-btn admin-btn-quiet" id="adminReportsRefresh">Refresh reports</button></div>',
         '<div id="adminReportsList" class="admin-report-list"><div class="admin-empty">Loading reports…</div></div></section>',
-        '<section class="admin-panel home-hero-admin" id="homeHeroAdmin"><div class="admin-panel-head"><div><p class="admin-eyebrow">HOMEPAGE PERSONALIZATION</p><h2>Hero pictures</h2><p class="admin-muted">Choose up to 8 images. Enabled pictures rotate in the Home Hero. Uploads use the existing R2 pipeline.</p></div></div>',
+        '<section class="admin-panel home-hero-admin" id="homeHeroAdmin"><div class="admin-panel-head"><div><p class="admin-eyebrow">HOMEPAGE PERSONALIZATION</p><h2>Hero pictures</h2><p class="admin-muted">Choose up to 8 images. Enabled pictures rotate in the Home Hero. Uploads use the existing R2 pipeline; removing a slide does not delete its stored R2 file.</p></div></div>',
         '<div class="home-hero-upload-row"><input id="homeHeroFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple><button type="button" class="admin-btn admin-btn-primary" id="homeHeroUpload">Upload pictures</button><button type="button" class="admin-btn admin-btn-quiet" id="homeHeroSave">Save changes</button></div>',
         '<p class="admin-feedback" id="homeHeroFeedback" role="status" aria-live="polite"></p><div class="home-hero-slides" id="homeHeroSlides"><div class="admin-empty">Loading Hero settings…</div></div></section>'
       ].join('');
@@ -277,11 +277,13 @@
           const uploaded = await window.HshsStorage.uploadAdmin(file);
           if (!uploaded || !uploaded.key || !uploaded.url) throw new Error('Upload did not return a valid R2 image.');
           this.heroSlides.push({ key: uploaded.key, url: uploaded.url, alt: file.name.slice(0, 120), enabled: true, order: this.heroSlides.length });
+          this.renderHomeHeroSlides();
         }
         if (input) input.value = '';
         this.renderHomeHeroSlides();
         await this.saveHomeHero(true);
       } catch (error) {
+        this.renderHomeHeroSlides();
         this.setFeedback('homeHeroFeedback', 'Upload failed: ' + (error.message || 'Please try again.'), false);
       } finally {
         this.heroBusy = false;
