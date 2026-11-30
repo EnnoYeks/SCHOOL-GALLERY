@@ -56,15 +56,20 @@ class Database {
     }
 
     async getAuthorMeta() {
-        const uid = await this.getCurrentUserId();
-        let name = "Campus student";
-        try {
-            if (window.HshsStore && typeof window.HshsStore.currentUser === "function") {
-                const u = window.HshsStore.currentUser();
-                if (u && u.name) name = u.name;
-            }
-        } catch (e) {}
-        return { authorId: uid, author: name };
+        const user = auth?.currentUser;
+        if (!user || user.isAnonymous) {
+            throw new Error("Sign in with your HSHS account before publishing.");
+        }
+        let profile = window.hshsProfile || null;
+        if (!profile) {
+            try { profile = JSON.parse(localStorage.getItem("userProfile") || "null"); } catch (e) {}
+        }
+        const name = String(
+            (profile && (profile.fullName || profile.name)) ||
+            user.displayName ||
+            "HSHS Student"
+        ).trim().slice(0, 80) || "HSHS Student";
+        return { authorId: user.uid, author: name };
     }
 
     normalizeItem(item) {
@@ -210,8 +215,8 @@ class Database {
                 destinations: Array.isArray(data.destinations) ? data.destinations : ["gallery"],
                 sound_id: data.soundId || null,
                 filter: data.filter || null,
-                author: data.author || meta.author,
-                author_id: data.authorId || meta.authorId,
+                author: meta.author,
+                author_id: meta.authorId,
                 likes: 0,
                 views: 0,
                 comments: 0,
@@ -249,8 +254,8 @@ class Database {
                 media_provider: data.mediaProvider || "cloudflare-r2",
                 width: Number.isInteger(data.width) && data.width > 0 ? data.width : null,
                 height: Number.isInteger(data.height) && data.height > 0 ? data.height : null,
-                author: data.author || meta.author,
-                author_id: data.authorId || meta.authorId,
+                author: meta.author,
+                author_id: meta.authorId,
                 likes: 0,
                 views: 0,
                 comments: 0
@@ -285,8 +290,8 @@ class Database {
                 width: Number.isInteger(videoData.width) && videoData.width > 0 ? videoData.width : null,
                 height: Number.isInteger(videoData.height) && videoData.height > 0 ? videoData.height : null,
                 duration: videoData.duration || "",
-                author: videoData.author || meta.author,
-                author_id: videoData.authorId || meta.authorId,
+                author: meta.author,
+                author_id: meta.authorId,
                 likes: 0,
                 views: 0,
                 comments: 0,
