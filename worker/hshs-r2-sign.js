@@ -129,7 +129,7 @@ export default {
       try {
         const rows = await intelligenceRequest(env, "hshs_home_hero_settings", { select: "slides", id: "eq.home", limit: "1" });
         const slides = Array.isArray(rows) && rows[0] && Array.isArray(rows[0].slides) ? rows[0].slides : [];
-        return reply({ slides: slides.filter(slide => slide && slide.enabled === true && isAllowedHeroImage(slide.url)).slice(0, 8) }, 200, false);
+        return reply({ slides: slides.filter(slide => slide && slide.enabled === true && isAllowedHeroImage(slide.url)).slice(0, 8).map(slide => ({ url: slide.url, alt: String(slide.alt || "").slice(0, 120), order: Number(slide.order) || 0 })) }, 200, false);
       } catch (e) {
         return reply({ slides: [], error: "Hero settings unavailable" }, 503, false);
       }
