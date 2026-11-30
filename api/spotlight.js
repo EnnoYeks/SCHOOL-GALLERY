@@ -5,8 +5,8 @@ const CATEGORIES = new Set(["academics", "sports", "arts", "leadership", "commun
 const clean = (value, max) => String(value ?? "").trim().slice(0, max);
 
 module.exports = async function handler(req, res) {
-  const sb = supabaseAdmin();
   try {
+    const sb = supabaseAdmin();
     if (req.method === "GET") {
       const [hall, settings] = await Promise.all([
         sb.from("spotlight_hall_of_fame").select("id,name,title,category,portrait_url,editorial,achievement,position").eq("published", true).order("position", { ascending: true }).order("updated_at", { ascending: false }).limit(60),
