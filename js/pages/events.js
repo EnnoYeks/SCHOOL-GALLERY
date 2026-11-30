@@ -86,17 +86,22 @@
   }
   function mount() {
     if (!(g.HshsPaths && HshsPaths.key()==='events') && !(g.HshsRoute&&g.HshsRoute.is('events'))) return;
-    if(!g.HshsRender||g.__hshsEventsMounted)return;
+    if(!g.HshsRender)return;
     root=document.getElementById('hshs-page'); if(!root)return;
     var tpl=g.HshsTemplates&&g.HshsTemplates.events;if(!tpl)return;
-    g.HshsRender.mountHTML?g.HshsRender.mountHTML(root,tpl):root.innerHTML=tpl;
-    g.__hshsEventsMounted=true;
+    if(!root.dataset.hshsEventsReady){
+      g.HshsRender.mountHTML?g.HshsRender.mountHTML(root,tpl):root.innerHTML=tpl;
+      root.dataset.hshsEventsReady='1';
+      root.querySelectorAll('[data-events-filter]').forEach(function(btn){btn.addEventListener('click',function(){filter=btn.getAttribute('data-events-filter');root.querySelectorAll('[data-events-filter]').forEach(function(b){b.classList.toggle('is-active',b===btn);});renderList();});});
+      root.addEventListener('click',function(e){if(e.target.closest('[data-events-retry]'))loadEvents();});
+    }
     eventId=new URLSearchParams(location.search).get('id')||'';
-    root.querySelectorAll('[data-events-filter]').forEach(function(btn){btn.addEventListener('click',function(){filter=btn.getAttribute('data-events-filter');root.querySelectorAll('[data-events-filter]').forEach(function(b){b.classList.toggle('is-active',b===btn);});renderList();});});
-    root.addEventListener('click',function(e){if(e.target.closest('[data-events-retry]'))loadEvents();});
-    loadEvents();
+    renderList();
+    if(!events.length)loadEvents();
     if(g.HshsRoute)g.HshsRoute.reveal();
   }
+  function onRoute(e){if(e&&e.detail&&e.detail.page==='events')mount();}
+  document.addEventListener('hshs:page',onRoute);
   function boot(){var go=function(){if(!g.HshsRender){setTimeout(go,50);return;}mount();};if(g.HshsApp&&g.HshsApp.whenReady)g.HshsApp.whenReady(go);else document.addEventListener('hshs:foundation-ready',go,{once:true});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })(typeof window!=='undefined'?window:this);
