@@ -83,6 +83,7 @@ def test_shared_sheet_uses_supabase_and_preserves_failed_drafts():
     assert "if (busy || !currentUid) return;" in ui
     assert ui.index("await database.addComment(table, id, draft)") < ui.index("input.value = '';")
     assert "Your draft is still here." in ui
+    assert "loadCount()" not in ui
     assert "localStorage" not in ui
     assert "HshsStore" not in ui
 
