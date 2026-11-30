@@ -261,7 +261,11 @@
     function scan(root) {
         try {
             var scope = root || document;
-            scope.querySelectorAll('[data-post-id], [data-photo-id], .vibe-feat, .vibe-row').forEach(function (card) {
+            var selector = '[data-post-id], [data-photo-id], [data-video-id], .vibe-feat, .vibe-row';
+            var cards = [];
+            if (scope.nodeType === 1 && scope.matches && scope.matches(selector)) cards.push(scope);
+            if (scope.querySelectorAll) cards = cards.concat(Array.from(scope.querySelectorAll(selector)));
+            cards.forEach(function (card) {
                 try {
                     if (!card.getAttribute('data-post-id')) stableLegacyId(card);
                     wireCard(card);
