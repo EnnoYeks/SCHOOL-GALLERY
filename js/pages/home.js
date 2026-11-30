@@ -219,6 +219,44 @@
     });
   }
 
+  function heroWorkerBase() {
+    var sign = global.CONFIG && global.CONFIG.r2 && global.CONFIG.r2.signUrl || '';
+    return String(sign).replace(/\/sign\/?$/i, '').replace(/\/$/, '');
+  }
+
+  async function applyCustomHero() {
+    var base = heroWorkerBase();
+    if (!base) return;
+    try {
+      var response = await fetch(base + '/home/hero', { cache: 'no-store' });
+      if (!response.ok) return;
+      var payload = await response.json();
+      var slides = Array.isArray(payload && payload.slides) ? payload.slides.filter(function (slide) {
+        return slide && slide.enabled === true && /^https:\/\/pub-cf880c90c5ff4ca697baac59284a6024\.r2\.dev\/[a-zA-Z0-9._/-]+$/i.test(String(slide.url || '')) && !String(slide.url || '').includes('..');
+      }).slice(0, 8) : [];
+      if (!slides.length) return;
+      var hero = document.querySelector('.vibe-hero-photos');
+      if (!hero) return;
+      var spans = hero.querySelectorAll('span');
+      if (!spans.length) {
+        for (var layer = 0; layer < 4; layer++) {
+          var span = document.createElement('span');
+          span.setAttribute('data-custom-hero-layer', String(layer));
+          hero.appendChild(span);
+        }
+        spans = hero.querySelectorAll('span[data-custom-hero-layer]');
+      }
+      slides.sort(function (a, b) { return Number(a.order || 0) - Number(b.order || 0); });
+      for (var i = 0; i < spans.length; i++) {
+        var slide = slides[i % slides.length];
+        spans[i].style.backgroundImage = "url('" + slide.url.replace(/'/g, '%27') + "')";
+        spans[i].classList.add('is-custom-hero');
+      }
+    } catch (error) {
+      console.warn('[HSHS] Custom Hero unavailable; using default:', error && error.message || error);
+    }
+  }
+
   function animateHeroPhotos(posts) {
     var spans = document.querySelectorAll('.vibe-hero-photos span');
     if (!spans.length) return;
@@ -309,6 +347,7 @@
       ]);
       if (token !== renderToken) return;
       paintStats(results[1] || {});
+      await applyCustomHero();
       var trendSection = document.getElementById('homeTrendA') && document.getElementById('homeTrendA').closest('.home-section');
       var trendA = document.getElementById('homeTrendA');
       var trendB = document.getElementById('homeTrendB');

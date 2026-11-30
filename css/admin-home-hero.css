@@ -1,0 +1,17 @@
+/* HSHS World · Home Hero customization */
+.home-hero-upload-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 14px}
+.home-hero-upload-row input[type=file]{min-width:0;flex:1 1 220px;color:#a9bddb;font-size:.82rem}
+.home-hero-slides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.home-hero-slide{min-width:0;overflow:hidden;border:1px solid rgba(145,174,222,.16);border-radius:16px;background:rgba(5,13,30,.48)}
+.home-hero-slide>img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#071329}
+.home-hero-slide-controls{display:grid;gap:10px;padding:12px}
+.home-hero-enabled{display:flex;align-items:center;gap:8px;color:#dbeafe;font-size:.82rem;font-weight:800}
+.home-hero-enabled input{accent-color:#60a5fa;width:18px;height:18px}
+.home-hero-alt{width:100%;box-sizing:border-box;min-height:40px;padding:9px 10px;border:1px solid rgba(145,174,222,.18);border-radius:10px;background:rgba(4,12,29,.5);color:#edf4ff;font:inherit;font-size:.8rem}
+.home-hero-actions{display:flex;gap:7px}
+.home-hero-actions button{flex:1;min-height:38px;border:1px solid rgba(145,174,222,.18);border-radius:10px;background:rgba(255,255,255,.045);color:#dbeafe;font:inherit;font-weight:800;cursor:pointer}
+.home-hero-actions button:disabled{opacity:.35;cursor:not-allowed}
+.home-hero-actions .home-hero-remove{color:#fca5a5;border-color:rgba(248,113,113,.2)}
+@media(max-width:760px){.home-hero-slides{grid-template-columns:repeat(2,minmax(0,1fr))}.home-hero-upload-row button{flex:1 1 130px}}
+@media(max-width:440px){.home-hero-slides{grid-template-columns:1fr}.home-hero-slide>img{aspect-ratio:16/9}}
+
