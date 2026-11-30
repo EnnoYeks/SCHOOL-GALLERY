@@ -563,12 +563,22 @@ class Database {
     async createComment(collection, itemId, text) { return this.addComment(collection, itemId, text); }
     async addLike() { return false; }
     async listChats() { return []; }
-    watchChats() { return function () {}; }
+    watchChats(uid, callback) {
+        if (typeof callback === "function") {
+            Promise.resolve().then(() => callback([], new Error("Chat backend is not configured.")));
+        }
+        return function () {};
+    }
     async upsertChat() { return false; }
     async listMessages() { return []; }
     async sendMessage() { return null; }
     async updateMessage() { return false; }
-    watchMessages() { return function () {}; }
+    watchMessages(chatId, callback) {
+        if (typeof callback === "function") {
+            Promise.resolve().then(() => callback([], new Error("Chat backend is not configured.")));
+        }
+        return function () {};
+    }
     realUid() { return ""; }
     followDocId(a, b) { return String(a) + "_" + String(b); }
     shapeUser(id, raw) { return { id, uid: id, ...(raw || {}) }; }
