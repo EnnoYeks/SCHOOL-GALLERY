@@ -20,7 +20,7 @@ module.exports = async function handler(req, res) {
       res.setHeader("Allow", "GET, POST");
       return res.status(405).end();
     }
-    const token = String(req.headers.authorization || "").match(/^Bearer\\s+(.+)$/i)?.[1]?.trim();
+    const token = String(req.headers.authorization || "").match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
     if (!token) return res.status(401).json({ error: "Sign in to nominate." });
     let user;
     try {
