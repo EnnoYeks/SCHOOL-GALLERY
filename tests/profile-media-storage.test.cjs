@@ -3,7 +3,8 @@ const fs = require("node:fs");
 
 const source = fs.readFileSync("js/hshs-profile-cloud.js", "utf8");
 assert.match(source, /storage\.upload\(file/);
-assert.match(source, /Photo storage is not ready/);
+assert.match(source, /function ensureStorage\(\)/);
+assert.match(source, /Could not load R2 storage helper/);
 assert.doesNotMatch(source, /fileToDataUrl|toDataURL\(/);
 
 const uploader = fs.readFileSync("js/hshs-upload.js", "utf8");
