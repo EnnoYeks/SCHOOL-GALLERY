@@ -92,16 +92,14 @@ def test_studio_loader_metadata_drafts_and_cancellation():
     assert "cdn.jsdelivr.net/gh/EnnoYeks/SCHOOL-GALLERY@" in studio
     assert "load(CDN, function () { load(FIX); });" in studio
     assert "hshs-studio.js" in upload
-    assert "new AbortController()" in cancel
-    assert "signal: ac.signal" in cancel
+    assert "__hshsAbortUpload" in cancel
+    assert "signal: options.signal" in storage
     assert "function uploadPoster(file, options)" in storage
     assert 'key = "thumbnails/"' in storage
-    assert "signal: options.signal" in storage
     assert "payload.alt_text" in db
     assert "payload.event_id" in db
     assert "payload.poster_key" in db
     assert "alert(" not in studio
-
 
 def test_studio_migrations_add_only_requested_columns():
     sql = read("supabase-migration-studio-fields.sql")
