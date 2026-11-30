@@ -1,0 +1,50 @@
+name: Unified comments verification
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "js/db.js"
+      - "js/hshs-comments.js"
+      - "js/hshs-social-actions.js"
+      - "js/hshs-engage.js"
+      - "js/navigation.js"
+      - "js/pages/buzz.js"
+      - "js/core/templates/buzz.js"
+      - "js/photos.js"
+      - "js/videos.js"
+      - "css/hshs-engage.css"
+      - "supabase/migrations/**"
+      - "tests/test_comments_security_static.py"
+      - ".github/workflows/comments-verify.yml"
+
+jobs:
+  comments-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check js/db.js
+          node --check js/hshs-comments.js
+          node --check js/hshs-social-actions.js
+          node --check js/hshs-engage.js
+          node --check js/navigation.js
+          node --check js/pages/buzz.js
+          node --check js/core/templates/buzz.js
+          node --check js/photos.js
+          node --check js/videos.js
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run comments security contract tests
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_comments_security_static.py
