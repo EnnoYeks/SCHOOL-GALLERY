@@ -27,6 +27,11 @@ jobs:
       - name: Run pytest
         run: python -m pytest tests/ -q --tb=short
 
+      - name: Check batch upload JavaScript syntax
+        run: |
+          node --check js/admin-batch-publish.js
+          node --check js/hshs-batch-upload.js
+
       - name: Run site_check (dry, expect exit 1 if issues)
         run: |
           python tools/site_check.py --base-url https://hshsgallery.vercel.app --max-pages 5 || true
