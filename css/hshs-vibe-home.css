@@ -120,3 +120,6 @@ body.has-mobile-shell .navbar, .navbar.hshs-flat-top, html.hshs-nav-scrolled .na
 .home-trend-thumb{display:block;overflow:hidden}
 .home-trend-thumb img{display:block;width:100%;height:100%;object-fit:cover}
 @media(prefers-reduced-motion:reduce){.vibe-hero-photos span{animation:none!important}.vibe-hero-photos span:first-child{opacity:.5}}
+
+/* Managed Home Hero images: keep the existing timed crossfade, but render custom photos more clearly. */
+.vibe-hero-photos span.is-custom-hero{mix-blend-mode:normal;filter:brightness(.72) saturate(1.08)}
