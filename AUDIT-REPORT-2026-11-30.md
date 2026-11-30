@@ -44,8 +44,8 @@ Do not apply all SQL blindly. Review dependencies and RLS together, then apply t
 
 ## Confirmed application integration gaps
 
-- Account/profile lookup and persistence in `js/hshs-auth-api.js` still use Firestore (`users` and `userIndex`).
-- Chat in `js/hshs-chat.js` still uses Firestore collections and contains hard-coded preview contacts/messages. It is not a Supabase chat implementation.
+- Account/profile lookup and persistence in `js/hshs-auth-api.js` use Firestore (`users` and `userIndex`), and chat in `js/hshs-chat.js` uses Firestore collections. This matches the current `BACKEND.md`, which explicitly documents Firestore as the metadata store. It is therefore not automatically classified as a defect. It does conflict with an earlier no-Firestore project constraint, so the architecture source of truth needs to be confirmed before migrating or removing anything.
+- `js/hshs-chat.js` contains hard-coded preview contacts/messages; these are not real conversations and should not be presented as live school data.
 - `js/hshs-people.js` expects `db.listUsers()` and `db.searchUsers()`, but the current `js/db.js` Database class does not implement those methods. Its fallback reads the local HshsStore, which is not the Supabase user directory.
 - Generic social-action handlers call `HshsStore.toggleLike/toggleSave`, but the current `js/hshs-store.js` does not define those methods. The legacy `js/reactions.js` instead expects `db.hasLiked/addLike/removeLike`, which are also absent from the current `js/db.js`. Video-specific Supabase likes exist, but this does not provide a complete generic like/save implementation.
 
@@ -70,5 +70,5 @@ These are architectural/data-flow issues. They should be fixed by wiring the UI 
 1. Create a controlled Supabase development branch (requires cost approval if Supabase requests it).
 2. Reconcile and apply the missing schema migrations in that branch.
 3. Replace public write policies with Firebase-UID-owned RLS policies and align the browser clients to send the Firebase JWT.
-4. Complete the Supabase user directory, persistent likes/saves and chat implementation; remove Firestore dependencies only after parity tests pass.
+4. Resolve the Firestore-versus-Supabase metadata decision. If Firestore remains the intended metadata store, audit and tighten its deployed security rules; if Supabase is intended to replace it, migrate account/chat data and verify parity before removing Firestore.
 5. Obtain read access to the deployed Cloudflare Worker and Vercel project, then run end-to-end preview tests before merging.
