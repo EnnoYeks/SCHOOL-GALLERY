@@ -1,4 +1,4 @@
-const { requireAdmin } = require("../_auth");
+const { requireAdmin, firebaseAuth } = require("../_auth");
 const { supabaseAdmin } = require("../_supabase");
 const CATEGORIES = new Set(["academics","sports","arts","leadership","community","events"]);
 const clean = (v,n=500)=>String(v??"").trim().slice(0,n);
@@ -7,8 +7,7 @@ module.exports = async function handler(req,res){
     const header=String(req.headers.authorization||"");
     const token=header.match(/^Bearer\s+(.+)$/i)?.[1];
     if(!token)return res.status(401).json({error:"Sign in to nominate."});
-    const {firebaseAuth}=require("./_auth"); // intentionally unavailable; verified through admin gate below
-    return res.status(501).json({error:"Nomination endpoint not yet enabled. Apply the migration and deploy the verified-auth route."});
+    try {\n      const user=await firebaseAuth().verifyIdToken(token,true);\n      if(!user.uid || user.email_verified!==true || user.isAnonymous) return res.status(403).json({error:"Verified sign-in required"});\n      const d=req.body||{}; const category=clean(d.category,24).toLowerCase();\n      if(!CATEGORIES.has(category)) return res.status(400).json({error:"Invalid category"});\n      const name=clean(d.nominee_name,80), achievement=clean(d.achievement,500);\n      if(!name||achievement.length<5) return res.status(400).json({error:"Name and a meaningful nomination are required"});\n      const {data,error}=await supabaseAdmin().from("spotlight_nominations").insert({nominee_name:name,category,achievement,nominated_by:user.uid}).select("id,created_at,status").single();\n      if(error) throw error; return res.status(201).json(data);\n    } catch(e){ return res.status(401).json({error:"Could not verify account or save nomination"}); }
   }
   const admin=await requireAdmin(req,res); if(!admin)return;
   const sb=supabaseAdmin();
