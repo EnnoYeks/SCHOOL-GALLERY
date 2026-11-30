@@ -24,8 +24,8 @@ const record = (d) => ({
 module.exports = async function handler(req, res) {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
-  const sb = supabaseAdmin();
   try {
+    const sb = supabaseAdmin();
     if (req.method === "GET") {
       const [nominations, hall, settings] = await Promise.all([
         sb.from("spotlight_nominations").select("*").order("created_at", { ascending: false }).limit(200),
