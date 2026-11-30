@@ -5,7 +5,7 @@ This feature lets verified admins upload and manage up to 8 Home Hero images. Im
 ## Setup
 
 1. Review and apply `supabase/migrations/202611300001_hshs_home_hero.sql` in the existing Supabase project.
-2. Deploy the updated `worker/hshs-r2-sign.js` to the existing `hshs-r2-sign` Worker. Do not create another bucket or Worker.
+2. Confirm the existing Worker has its current `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` configuration, then deploy the updated `worker/hshs-r2-sign.js` to the existing `hshs-r2-sign` Worker. Do not create another bucket or Worker.
 3. Deploy the frontend as a Vercel Preview.
 4. Sign in with a verified account already listed in the Worker `ADMIN_EMAILS` allowlist.
 5. Open Admin → Hero pictures, upload images, enable/disable, reorder and Save.
