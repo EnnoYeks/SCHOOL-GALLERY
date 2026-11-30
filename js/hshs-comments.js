@@ -54,8 +54,11 @@
       '.comment-action .action-count, [data-action="comment"] .count, ' +
       '[data-buzz-action="comments"] span, [data-count="comments"], [data-comment-count]'
     );
-    nodes.forEach(function (node) { node.textContent = String(Number(count || 0)); });
-    card.setAttribute('data-comments', String(Number(count || 0)));
+    var value = String(Number(count || 0));
+    nodes.forEach(function (node) {
+      if (node.textContent !== value) node.textContent = value;
+    });
+    if (card.getAttribute('data-comments') !== value) card.setAttribute('data-comments', value);
   }
   function refresh(root) {
     var database = api();
