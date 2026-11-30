@@ -577,3 +577,7 @@
 .admin-report-actions .admin-btn{padding:7px 11px;font-size:11px;min-height:34px}
 .admin-btn-danger{background:#7f1d1d!important;color:#fff!important;border:1px solid rgba(248,113,113,.25)!important}
 @media(max-width:640px){.admin-report-row{align-items:flex-start;flex-wrap:wrap}.admin-report-thumb{width:56px;height:56px;flex-basis:56px}.admin-report-copy{width:calc(100% - 72px)}.admin-report-actions{width:100%;justify-content:flex-start}.admin-tabs{position:sticky;top:60px;z-index:5;background:var(--bg-primary,#080d1d);padding:8px 0}}
+
+/* Event manager enhancements */
+.admin-event-row{align-items:flex-start;gap:12px}.admin-event-copy{min-width:0;flex:1}.admin-event-copy p{margin:6px 0 0;color:var(--text-secondary,#9db0d0);font-size:.86rem;line-height:1.5}.admin-event-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.admin-event-actions a{text-decoration:none;display:inline-flex;align-items:center}.admin-event-cover-preview{margin:4px 0 10px;max-width:420px}.admin-event-cover-preview img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:14px;border:1px solid var(--glass-border,rgba(255,255,255,.1))}.admin-event-form textarea{min-height:90px;resize:vertical}
+@media(max-width:600px){.admin-event-row{flex-direction:column}.admin-event-actions{width:100%}.admin-event-actions .admin-btn{flex:1;justify-content:center}}
