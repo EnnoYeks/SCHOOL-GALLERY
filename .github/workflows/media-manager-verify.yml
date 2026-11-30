@@ -61,5 +61,6 @@ jobs:
           node tests/spotlight-date-validation.test.cjs
           node tests/profile-media-storage.test.cjs
           node tests/worker-supabase-client.test.cjs
+          node tests/media-no-class-tags.test.cjs
       - name: Validate package manifest
         run: node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
