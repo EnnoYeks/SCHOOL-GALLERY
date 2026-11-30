@@ -35,6 +35,11 @@ async function call(method, path, body, isJson = true) {
 
 export const adminApi = {
   async me() { return call("GET", "/admin/me"); },
+  async intelligenceOverview() { return call("GET", "/admin/intelligence/overview"); },
+  async runIntelligence(type) { return call("POST", "/admin/intelligence/run", { type }); },
+  async askIntelligence(question) { return call("POST", "/admin/intelligence/ask", { question }); },
+  async draftIntelligence(brief) { return call("POST", "/admin/intelligence/draft", { brief }); },
+  async intelligenceReports() { return call("GET", "/admin/intelligence/reports"); },
   async listReports() { return call("GET", "/admin/reports"); },
   async updateReport(id, status) { return call("PATCH", "/admin/reports/" + encodeURIComponent(id), { status }); },
   async listPosts() { return call("GET", "/admin/posts"); },
@@ -51,7 +56,7 @@ export const adminApi = {
   },
   async feature(id, featured, col = "posts") { return call("POST", "/admin/feature", { id, featured, col }); },
   async createEvent(data) { return call("POST", "/admin/events", data); },
-  async deleteEvent(id) { return call("DELETE", "/admin/events/" + encodeURIComponent(id)); }
+  async deleteEvent(id) { return call("DELETE", "/admin/events/" + encodeURIComponent(id)); },
 };
 
 window.adminApi = adminApi;

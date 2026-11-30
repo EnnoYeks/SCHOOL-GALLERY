@@ -1,6 +1,7 @@
-"""Create a weekly admin report from Supabase data.
+"""Create a weekly admin report from real, aggregate Supabase data.
 
-Queries real tables when credentials are present. Clearly shows when data is missing instead of faking it.
+No student identities or private report narratives are queried. R2 storage
+usage is intentionally omitted unless an authoritative metric is available.
 """
 
 from __future__ import annotations
@@ -10,91 +11,140 @@ import html
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 try:
     from supabase import create_client
-except Exception:  # pragma: no cover
-    create_client = None  # type: ignore
+except Exception:  # pragma: no cover - optional dependency for local setup
+    create_client = None  # type: ignore[assignment]
 
 
-def fetch_summary() -> dict:
+def _count(client: Any, table: str, start: datetime | None = None, end: datetime | None = None) -> int:
+    query = client.table(table).select("id", count="exact", head=True)
+    if start is not None:
+        query = query.gte("created_at", start.isoformat())
+    if end is not None:
+        query = query.lt("created_at", end.isoformat())
+    result = query.execute()
+    if result.count is None:
+        raise RuntimeError(f"Exact count unavailable for {table}")
+    return int(result.count)
+
+
+def fetch_summary(now: datetime | None = None) -> dict[str, Any]:
     url = os.getenv("SUPABASE_URL")
     key = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
     if not url or not key or create_client is None:
         return {
             "status": "missing-credentials",
-            "message": "Supabase URL or service role key not configured. No live data available.",
+            "message": "Supabase URL, service-role key, or supabase-py dependency is unavailable. No live data was queried.",
             "total_posts": None,
-            "top_posts": [],
+            "new_posts": None,
+            "new_photos": None,
+            "new_videos": None,
+            "photo_count": None,
+            "video_count": None,
             "new_uploads": None,
             "storage_used_mb": None,
+            "warnings": ["Live data unavailable; configure credentials and dependencies."],
         }
 
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    current = current.astimezone(timezone.utc)
+    week_start = current - timedelta(days=7)
     client = create_client(url, key)
-    summary = {"status": "live"}
-    try:
-        posts = client.table("posts").select("id,title,created_at").order("created_at", desc=True).limit(50).execute()
-        rows = posts.data or []
-        summary["total_posts"] = len(rows)
-        summary["top_posts"] = [row.get("title") or "Untitled" for row in rows[:5]]
-        summary["new_uploads"] = len(rows)
-    except Exception as exc:
-        summary["posts_error"] = str(exc)
-        summary["total_posts"] = None
+    summary: dict[str, Any] = {
+        "status": "live",
+        "period_start": week_start.isoformat(),
+        "period_end": current.isoformat(),
+        "warnings": [],
+    }
+
+    for field, table in (("total_posts", "posts"), ("photo_count", "photos"), ("video_count", "videos")):
+        try:
+            summary[field] = _count(client, table)
+        except Exception as exc:
+            summary[field] = None
+            summary["warnings"].append(f"{table} total unavailable: {exc}")
+
+    recent_counts: dict[str, int | None] = {}
+    for field, table in (("new_posts", "posts"), ("new_photos", "photos"), ("new_videos", "videos")):
+        try:
+            recent_counts[field] = _count(client, table, week_start, current)
+        except Exception as exc:
+            recent_counts[field] = None
+            summary["warnings"].append(f"{table} weekly count unavailable: {exc}")
+    summary.update(recent_counts)
+
+    if all(value is not None for value in recent_counts.values()):
+        summary["new_uploads"] = sum(int(value) for value in recent_counts.values())
+    else:
+        summary["new_uploads"] = None
 
     try:
-        photos = client.table("photos").select("id").execute()
-        summary["photo_count"] = len(photos.data or [])
+        # Only official school posts are listed; no student-authored content is exported.
+        result = (
+            client.table("posts")
+            .select("title,created_at")
+            .eq("is_official", True)
+            .order("created_at", desc=True)
+            .limit(5)
+            .execute()
+        )
+        summary["top_posts"] = [
+            {"title": row.get("title") or "Untitled", "created_at": row.get("created_at")}
+            for row in (result.data or [])
+        ]
     except Exception as exc:
-        summary["photos_error"] = str(exc)
+        summary["top_posts"] = []
+        summary["warnings"].append(f"Official post titles unavailable: {exc}")
 
-    # Storage estimate is approximate; real usage would come from R2 metrics
+    # The Supabase API does not provide authoritative account-level R2 usage.
     summary["storage_used_mb"] = None
-    summary["note"] = "Storage figure requires R2 metrics API; not available in this tool."
-
+    summary["note"] = "R2 storage usage is not reported because no authoritative usage metric is configured."
+    if summary["warnings"]:
+        summary["status"] = "partial"
     return summary
 
 
-def render_html(summary: dict) -> str:
+def render_html(summary: dict[str, Any]) -> str:
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    status = summary.get("status", "unknown")
-    total = summary.get("total_posts")
-    total_display = total if total is not None else "data missing"
-    uploads = summary.get("new_uploads")
-    uploads_display = uploads if uploads is not None else "data missing"
-    storage = summary.get("storage_used_mb")
-    storage_display = f"{storage} MB" if storage is not None else "not available"
 
-    posts_html = "".join(f"<li>{html.escape(str(item))}</li>" for item in summary.get("top_posts", []))
-    if not posts_html:
-        posts_html = "<li>No post data available.</li>"
+    def display(value: Any) -> str:
+        return "unavailable" if value is None else html.escape(str(value))
 
+    posts_html = "".join(
+        "<li>" + html.escape(str(item.get("title") or "Untitled")) +
+        " <small>" + html.escape(str(item.get("created_at") or "")) + "</small></li>"
+        for item in summary.get("top_posts", [])
+    ) or "<li>No official post data available.</li>"
+    warnings_html = "".join("<li>" + html.escape(str(item)) + "</li>" for item in summary.get("warnings", []))
     return f"""<!doctype html>
 <html lang="en">
-  <head><meta charset="utf-8" /><title>HSHS Weekly Staff Report</title></head>
-  <body>
-    <h1>HSHS World — Weekly Report</h1>
-    <p>Generated: {now}</p>
-    <p>Status: {html.escape(status)}</p>
-    <ul>
-      <li><strong>Total posts:</strong> {total_display}</li>
-      <li><strong>New uploads:</strong> {uploads_display}</li>
-      <li><strong>Storage used:</strong> {storage_display}</li>
-    </ul>
-    <h2>Recent posts</h2>
-    <ol>{posts_html}</ol>
-    <p><em>{html.escape(summary.get('note', ''))}</em></p>
-  </body>
-</html>"""
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HSHS World Weekly Report</title>
+<style>body{{font:16px system-ui,sans-serif;max-width:850px;margin:40px auto;padding:0 18px;color:#172033}}li{{margin:8px 0}}small{{color:#64748b}}.muted{{color:#64748b}}</style></head>
+<body>
+<h1>HSHS World — Weekly Report</h1>
+<p class="muted">Generated {html.escape(now)} · Status: {html.escape(str(summary.get("status","unknown")))}</p>
+<p class="muted">Period: {html.escape(str(summary.get("period_start","unavailable")))} to {html.escape(str(summary.get("period_end","unavailable")))}</p>
+<h2>Platform totals</h2>
+<ul><li>Total posts: {display(summary.get("total_posts"))}</li><li>Total photos: {display(summary.get("photo_count"))}</li><li>Total videos: {display(summary.get("video_count"))}</li></ul>
+<h2>Last seven days</h2>
+<ul><li>New posts: {display(summary.get("new_posts"))}</li><li>New photos: {display(summary.get("new_photos"))}</li><li>New videos: {display(summary.get("new_videos"))}</li><li>New uploads: {display(summary.get("new_uploads"))}</li></ul>
+<h2>Recent official posts</h2><ol>{posts_html}</ol>
+<p>{html.escape(str(summary.get("note","")))}</p>
+<h2>Data warnings</h2><ul>{warnings_html or "<li>None.</li>"}</ul>
+</body></html>"""
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Create a weekly admin report from Supabase data.")
+    parser = argparse.ArgumentParser(description="Create a weekly HSHS admin report from Supabase.")
     parser.add_argument("--output", default="./reports/weekly-report.html", help="Output HTML report path")
     args = parser.parse_args()
-
     summary = fetch_summary()
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
