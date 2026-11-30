@@ -235,7 +235,17 @@
         return slide && slide.enabled === true && /^https:\/\/pub-cf880c90c5ff4ca697baac59284a6024\.r2\.dev\/[a-zA-Z0-9._/-]+$/i.test(String(slide.url || '')) && !String(slide.url || '').includes('..');
       }).slice(0, 8) : [];
       if (!slides.length) return;
-      var spans = document.querySelectorAll('.vibe-hero-photos span');
+      var hero = document.querySelector('.vibe-hero-photos');
+      if (!hero) return;
+      var spans = hero.querySelectorAll('span');
+      if (!spans.length) {
+        for (var layer = 0; layer < 4; layer++) {
+          var span = document.createElement('span');
+          span.setAttribute('data-custom-hero-layer', String(layer));
+          hero.appendChild(span);
+        }
+        spans = hero.querySelectorAll('span[data-custom-hero-layer]');
+      }
       slides.sort(function (a, b) { return Number(a.order || 0) - Number(b.order || 0); });
       for (var i = 0; i < spans.length; i++) {
         var slide = slides[i % slides.length];
