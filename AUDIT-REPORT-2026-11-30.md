@@ -14,7 +14,9 @@
 2. `api/admin/spotlight.js`: anniversary dates must now be real calendar dates, not merely strings matching `YYYY-MM-DD`.
 3. `js/hshs-profile-cloud.js`: profile photo and cover uploads now require Cloudflare R2. The fallback that saved base64/data URLs into profile metadata has been removed, and the profile uploader lazy-loads the R2 helper when needed.
 4. `js/hshs-upload.js`: the upload studio now loads and verifies `js/storage.js` before loading the camera studio. Previously the page loader did not guarantee that `window.HshsStorage` existed, although the studio requires it to publish.
-5. Added Node regression tests for date validation, R2-only profile media and upload-studio storage loading; added syntax checks for the affected files.
+5. `worker/hshs-r2-sign.js`: fixed the custom Supabase REST builder so chained filters are preserved, and added the missing `.limit()` and `.maybeSingle()` behavior. Before this, admin post edits/deletes could lose the ID filter, and report endpoints called unsupported builder methods.
+6. New media rows now store `class_tag: null` instead of silently receiving a default `Campus` tag.
+7. Added Node regression tests for date validation, R2-only profile media, upload-studio storage loading, Worker query filters and media-tag defaults; added syntax checks for affected files.
 
 ## Confirmed live Supabase findings
 
@@ -47,6 +49,7 @@ Do not apply all SQL blindly. Review dependencies and RLS together, then apply t
 
 - Account/profile lookup and persistence in `js/hshs-auth-api.js` use Firestore (`users` and `userIndex`), and chat in `js/hshs-chat.js` uses Firestore collections. This matches the current `BACKEND.md`, which explicitly documents Firestore as the metadata store. It is therefore not automatically classified as a defect. It does conflict with an earlier no-Firestore project constraint, so the architecture source of truth needs to be confirmed before migrating or removing anything.
 - `js/hshs-chat.js` contains hard-coded preview contacts/messages; these are not real conversations and should not be presented as live school data.
+- The admin Worker used a custom Supabase REST query builder that only stored one equality filter and did not implement `.limit()` or `.maybeSingle()`. The audit branch fixes this; regression tests now check that admin routes preserve every filter.
 - `js/hshs-people.js` expects `db.listUsers()` and `db.searchUsers()`, but the current `js/db.js` Database class does not implement those methods. Its fallback reads the local HshsStore, which is not the Supabase user directory.
 - Generic social-action handlers call `HshsStore.toggleLike/toggleSave`, but the current `js/hshs-store.js` does not define those methods. The legacy `js/reactions.js` instead expects `db.hasLiked/addLike/removeLike`, which are also absent from the current `js/db.js`. Video-specific Supabase likes exist, but this does not provide a complete generic like/save implementation.
 
