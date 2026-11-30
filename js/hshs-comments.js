@@ -232,14 +232,6 @@
         return null;
       }
     }
-    async function loadCount() {
-      try {
-        var counts = await database.getCommentCounts(table, [id]);
-        paintCount(card, counts[id] || 0);
-      } catch (err) {
-        console.warn('[HSHS Comments] Could not refresh count:', err && err.message);
-      }
-    }
     async function removeComment(comment, button) {
       if (busy) return;
       busy = true;
@@ -249,7 +241,6 @@
         if (!result || !result.ok || !result.deleted) throw new Error((result && result.error) || 'You can only delete your own comments.');
         currentRows = currentRows.filter(function (row) { return String(row.id) !== String(comment.id); });
         renderRows(list, currentRows, currentUid, table, removeComment);
-        await loadCount();
         await refresh(document);
       } catch (err) {
         error.textContent = err && err.message ? err.message : 'Could not delete comment.';
