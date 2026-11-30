@@ -82,7 +82,9 @@
     payload.authorUsername = p.username || payload.authorUsername || '';
     var eventSelect = document.getElementById('hshsStudentEvent');
     if (eventSelect) {
-      payload.eventId = eventSelect.value || null;
+      if (!Object.prototype.hasOwnProperty.call(payload, 'eventId')) {
+        payload.eventId = eventSelect.value || null;
+      }
       payload.omitClassTag = true;
     } else {
       payload.classTag = payload.classTag || p.classYear || 'Campus';
