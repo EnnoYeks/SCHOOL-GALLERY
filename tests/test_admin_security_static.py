@@ -12,7 +12,7 @@ def test_admin_ui_requires_worker_verified_admin():
     assert "OPEN_ACCESS" not in source
     assert "openAccess" not in source
     assert "adminApi.me()" in source
-    assert "me.admin === true" in source
+    assert "me.admin !== true" in source  # deny unless the server explicitly returns admin=true
     assert "Sign in required" in source
     assert "You do not have permission" in source
 
@@ -83,24 +83,22 @@ def test_lockdown_trigger_null_checks_do_not_block_default_nulls():
     assert "not in ('null'::jsonb, '\"user\"'::jsonb)" in sql
 
 
-def test_studio_compose_metadata_drafts_and_cancellation():
+def test_studio_loader_uses_pinned_compose_and_local_dock_fix():
     studio = read("js/hshs-studio.js")
+    dock_fix = read("js/hshs-studio-dock-fix.js")
     storage = read("js/storage.js")
     db = read("js/db.js")
-    assert "function renderCompose()" in studio
-    assert "maxlength=\"500\"" in studio
-    assert "hshs_studio_draft_" in studio
-    assert "new AbortController()" in studio
-    assert "signal: ac.signal" in studio
-    assert "Only post people who are happy to be shown. No private info." in studio
+    assert "ce906cf3e27d744c35f26b2bbee33620a7814b21/js/hshs-studio.js" in studio
+    assert "hshs-studio-dock-fix.js" in studio
+    assert "load(CDN, function () { load(FIX); });" in studio
+    assert "window.__hshsStudioDockFix" in dock_fix
+    assert "enhanceComposeBoards" in dock_fix
     assert "function uploadPoster(file, options)" in storage
     assert 'key = "thumbnails/"' in storage
-    assert "up.processedKey" in studio
     assert "payload.alt_text" in db
     assert "payload.event_id" in db
     assert "payload.poster_key" in db
-    assert "alert(" not in studio
-
+    assert "alert(" not in dock_fix
 
 def test_studio_migrations_add_only_requested_columns():
     sql = read("supabase-migration-studio-fields.sql")
