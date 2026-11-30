@@ -35,3 +35,19 @@ def test_events_are_real_data_only_and_homepage_design_files_are_not_touched():
     assert "events" in template.lower()
     assert "mock" not in page.lower()
     assert "demo" not in page.lower()
+
+def test_event_admin_crud_cover_and_upload_association_are_admin_worker_backed():
+    admin = read("js/admin.js")
+    api = read("js/admin-api.js")
+    worker = read("worker/hshs-r2-sign.js")
+    migration = read("supabase/migrations/202611300002_hshs_event_details.sql")
+    assert "updateEvent" in api
+    assert "PATCH" in worker and "/admin/events/" in worker
+    assert "cover_url" in worker and "description" in worker
+    assert "uploadAdmin(coverFile)" in admin
+    assert "data-action=\"edit\"" in admin
+    assert "data-action=\"delete\"" in admin
+    assert "event_id:" in admin
+    assert "event_id" in worker
+    assert "add column if not exists description" in migration
+    assert "add column if not exists cover_url" in migration
