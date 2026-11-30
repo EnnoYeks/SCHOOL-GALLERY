@@ -669,78 +669,109 @@ function supabaseClient(env) {
   const url = env.SUPABASE_URL;
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error("Missing Supabase config");
+
+  function addFilters(query, filters) {
+    filters.forEach(({ col, val }) => query.searchParams.append(col, "eq." + String(val)));
+  }
+  function normalizeRows(data, single) {
+    return single ? (Array.isArray(data) ? (data[0] || null) : data) : data;
+  }
+  function responseError(data, response) {
+    return response.ok ? null : data;
+  }
+
   return {
     from(table) {
       return {
         select(cols) {
-          return {
-            eq(col, val) { this._eq = { col, val }; return this; },
-            order(col, opts) { this._order = { col, opts }; return this; },
-            single() { this._single = true; return this; },
-            async then(resolve) {
-              const q = new URL(url + "/rest/v1/" + table);
-              q.searchParams.set("select", cols || "*");
-              if (this._eq) q.searchParams.set(this._eq.col, "eq." + this._eq.val);
-              if (this._order) q.searchParams.set("order", this._order.col + "." + (this._order.opts?.ascending === false ? "desc" : "asc"));
-              const res = await fetch(q, {
-                headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" }
-              });
-              const data = await res.json();
-              const normalized = this._single ? (Array.isArray(data) ? (data[0] || null) : data) : data;
-              resolve({ data: normalized, error: res.ok ? null : data });
+          const state = { filters: [], order: null, limit: null, single: false, columns: cols || "*" };
+          const builder = {
+            eq(col, val) { state.filters.push({ col, val }); return builder; },
+            order(col, opts) { state.order = { col, opts }; return builder; },
+            limit(value) {
+              const n = Number(value);
+              if (Number.isSafeInteger(n) && n > 0) state.limit = n;
+              return builder;
+            },
+            single() { state.single = true; return builder; },
+            maybeSingle() { state.single = true; return builder; },
+            then(resolve, reject) {
+              const execute = async () => {
+                const query = new URL(url + "/rest/v1/" + table);
+                query.searchParams.set("select", state.columns);
+                addFilters(query, state.filters);
+                if (state.order) query.searchParams.set("order", state.order.col + "." + (state.order.opts?.ascending === false ? "desc" : "asc"));
+                if (state.limit !== null) query.searchParams.set("limit", String(state.limit));
+                const response = await fetch(query, {
+                  headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" }
+                });
+                const data = await response.json().catch(() => null);
+                return { data: normalizeRows(data, state.single), error: responseError(data, response) };
+              };
+              return execute().then(resolve, reject);
             }
           };
+          return builder;
         },
         insert(payload) {
           return {
             select() { return this; },
             async single() {
-              const res = await fetch(url + "/rest/v1/" + table, {
+              const response = await fetch(url + "/rest/v1/" + table, {
                 method: "POST",
                 headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=representation" },
                 body: JSON.stringify(payload)
               });
-              const data = await res.json();
-              return { data: Array.isArray(data) ? data[0] : data, error: res.ok ? null : data };
+              const data = await response.json().catch(() => null);
+              return { data: normalizeRows(data, true), error: responseError(data, response) };
             }
           };
         },
         update(payload) {
-          return {
-            eq(col, val) { this._eq = { col, val }; return this; },
-            select() { return this; },
-            async single() {
-              const q = new URL(url + "/rest/v1/" + table);
-              if (this._eq) q.searchParams.set(this._eq.col, "eq." + this._eq.val);
-              const res = await fetch(q, {
-                method: "PATCH",
-                headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=representation" },
-                body: JSON.stringify(payload)
-              });
-              const data = await res.json();
-              return { data: Array.isArray(data) ? data[0] : data, error: res.ok ? null : data };
-            }
+          const filters = [];
+          const builder = {
+            eq(col, val) { filters.push({ col, val }); return builder; },
+            select() { return builder; },
+            async single() { return execute(true); },
+            async maybeSingle() { return execute(true); }
           };
+          async function execute(single) {
+            const query = new URL(url + "/rest/v1/" + table);
+            addFilters(query, filters);
+            const response = await fetch(query, {
+              method: "PATCH",
+              headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=representation" },
+              body: JSON.stringify(payload)
+            });
+            const data = await response.json().catch(() => null);
+            return { data: normalizeRows(data, single), error: responseError(data, response) };
+          }
+          return builder;
         },
         delete() {
-          return {
-            eq(col, val) { this._eq = { col, val }; return this; },
-            async then(resolve) {
-              const q = new URL(url + "/rest/v1/" + table);
-              if (this._eq) q.searchParams.set(this._eq.col, "eq." + this._eq.val);
-              const res = await fetch(q, {
-                method: "DELETE",
-                headers: { apikey: key, Authorization: "Bearer " + key }
-              });
-              resolve({ error: res.ok ? null : await res.json().catch(() => ({ message: res.statusText })) });
+          const filters = [];
+          const builder = {
+            eq(col, val) { filters.push({ col, val }); return builder; },
+            then(resolve, reject) {
+              const execute = async () => {
+                const query = new URL(url + "/rest/v1/" + table);
+                addFilters(query, filters);
+                const response = await fetch(query, {
+                  method: "DELETE",
+                  headers: { apikey: key, Authorization: "Bearer " + key }
+                });
+                const error = response.ok ? null : await response.json().catch(() => ({ message: response.statusText }));
+                return { error };
+              };
+              return execute().then(resolve, reject);
             }
           };
+          return builder;
         }
       };
     }
   };
 }
-
 
 function contentPayload(body, target, uid, partial = false) {
   if (partial) {
