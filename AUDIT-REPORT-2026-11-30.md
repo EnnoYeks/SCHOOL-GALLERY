@@ -1,0 +1,74 @@
+# HSHS World engineering audit — 30 November 2026
+
+## Scope and limits
+
+- Repository: `EnnoYeks/SCHOOL-GALLERY`
+- Audited ref: `main` at `1da8d3f25ab31ed23fa75d4685d5a8cef34c94af`
+- Repository tree: 367 tracked files (173 JavaScript, 81 CSS, 46 HTML, 14 SQL, 16 Python, plus configuration, tests and documentation).
+- Reviewed high-risk application paths: browser bootstrap/navigation, auth/profile, database access, media upload/storage, admin APIs, Worker source, SQL migrations, and current Supabase schema/policies.
+- This is an evidence-based first audit pass, not a claim that every line or every live runtime path has been exhaustively tested. Vercel project/deployment reads and deployed Cloudflare Worker reads were unavailable through the connected integrations.
+
+## Fixes in this draft PR
+
+1. `js/navigation.js`: removed the page-load routine that unregistered all service workers and deleted all Cache Storage entries. Boot recovery now only handles the page lifecycle.
+2. `api/admin/spotlight.js`: anniversary dates must now be real calendar dates, not merely strings matching `YYYY-MM-DD`.
+3. `js/hshs-profile-cloud.js`: profile photo and cover uploads now require Cloudflare R2. The fallback that saved base64/data URLs into profile metadata has been removed.
+4. Added Node regression tests for date validation and R2-only profile media handling; added syntax checks for the affected files.
+
+## Confirmed live Supabase findings
+
+RLS is enabled on the inspected tables, but several policies still permit unrestricted browser writes:
+
+| Table | Live policy | Risk |
+|---|---|---|
+| `users` | `App manage users`, command `ALL`, role `public`, `USING true`; also public read | Anyone with Data API access can potentially alter or delete profile rows. The table contains an `email` column. |
+| `likes` | `App insert likes`, role `public`, `WITH CHECK true`; public read | Unauthenticated inserts are permitted by policy. No delete policy was present, so unlike operations can fail. |
+| `comments` | `App insert comments`, role `public`, `WITH CHECK true`; public read | The older unrestricted insert policy remains live. |
+| `posts`, `photos`, `videos` | `hshs_public_insert_*`, roles `anon, authenticated`, `WITH CHECK true` | Anonymous clients can insert arbitrary content rows unless another database constraint/trigger blocks them. |
+
+The inspected tables currently returned zero rows for `users`, `likes`, `posts`, `photos`, and `videos`. Therefore this audit confirms unsafe policies, not that existing student email data has already been exposed.
+
+The live `likes` table also has a unique index on `(item_id, user_id)` that omits `type`; the key should be reviewed before enabling likes across multiple content collections.
+
+## Live schema and migration drift
+
+The live Supabase migration history does not include several migrations currently referenced by application code:
+
+- `supabase/migrations/202611300001_hshs_home_hero.sql` is in GitHub, but `hshs_home_hero_settings` was absent from the live schema. The Worker home-hero endpoints depend on it.
+- `supabase-migration-content-reports.sql` exists in the repository, but `content_reports` was absent from the live schema. The report submission/admin flow depends on it.
+- `supabase-migration-buzz-social.sql` exists in the repository, but `video_follows` was absent from the live schema. Video follow actions depend on it.
+- `supabase/migrations/20261130130000_unified_comments.sql` exists in GitHub, but is absent from the live migration history. The browser code intentionally fails closed when its `hshs_comment_counts` RPC is unavailable, so comments may remain unavailable until this migration is reviewed and applied.
+- The Hall of Fame/nomination migration is present in the live migration history.
+
+Do not apply all SQL blindly. Review dependencies and RLS together, then apply through a controlled migration process and verify each table, policy and API flow.
+
+## Confirmed application integration gaps
+
+- Account/profile lookup and persistence in `js/hshs-auth-api.js` still use Firestore (`users` and `userIndex`).
+- Chat in `js/hshs-chat.js` still uses Firestore collections and contains hard-coded preview contacts/messages. It is not a Supabase chat implementation.
+- `js/hshs-people.js` expects `db.listUsers()` and `db.searchUsers()`, but the current `js/db.js` Database class does not implement those methods. Its fallback reads the local HshsStore, which is not the Supabase user directory.
+- Generic social-action handlers call `HshsStore.toggleLike/toggleSave`, but the current `js/hshs-store.js` does not define those methods. The legacy `js/reactions.js` instead expects `db.hasLiked/addLike/removeLike`, which are also absent from the current `js/db.js`. Video-specific Supabase likes exist, but this does not provide a complete generic like/save implementation.
+
+These are architectural/data-flow issues. They should be fixed by wiring the UI to verified Firebase identities and Supabase-backed user/social tables, not by adding local-only mock behavior.
+
+## Verification observed
+
+- Latest main-branch Python Tools CI: 34 tests passed.
+- Main-branch site check: 0 findings across the five-page check; the workflow currently uses `|| true`, so findings would not fail that job.
+- Main-branch Media Manager Verification and Pages build completed successfully.
+- Audit branch Media Manager Verification passed after the changes in this PR, including the new regression tests.
+
+## Not verified
+
+- Live Vercel project/deployment/build-log access was unavailable in the connector.
+- Deployed Cloudflare Worker scripts/settings/logs were unavailable because the connector rejected the required request scope.
+- Browser-level authenticated upload, chat, likes, saves, admin edits and mobile visual regression were not exercised end-to-end.
+- No production database migration or infrastructure change was made.
+
+## Recommended next sequence
+
+1. Create a controlled Supabase development branch (requires cost approval if Supabase requests it).
+2. Reconcile and apply the missing schema migrations in that branch.
+3. Replace public write policies with Firebase-UID-owned RLS policies and align the browser clients to send the Firebase JWT.
+4. Complete the Supabase user directory, persistent likes/saves and chat implementation; remove Firestore dependencies only after parity tests pass.
+5. Obtain read access to the deployed Cloudflare Worker and Vercel project, then run end-to-end preview tests before merging.
