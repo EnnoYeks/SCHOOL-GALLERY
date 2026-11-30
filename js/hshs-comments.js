@@ -5,6 +5,7 @@
   var ALLOWED = ['posts', 'photos', 'videos'];
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   var refreshes = new Map();
+  var activeKeyHandler = null;
 
   function api() { return global.db || null; }
   function validCollection(value) {
@@ -137,6 +138,8 @@
   }
   function close() {
     var sheet = document.getElementById('hshsCommentSheet');
+    if (activeKeyHandler) document.removeEventListener('keydown', activeKeyHandler);
+    activeKeyHandler = null;
     if (sheet) sheet.remove();
   }
   async function open(collection, itemId, card) {
@@ -191,6 +194,8 @@
     requestAnimationFrame(function () { sheet.classList.add('open'); });
     backdrop.addEventListener('click', close);
     closeButton.addEventListener('click', close);
+    activeKeyHandler = function (event) { if (event.key === 'Escape') close(); };
+    document.addEventListener('keydown', activeKeyHandler);
     var busy = false;
     var currentRows = [];
     var currentUid = await database.getAuthenticatedUid().catch(function () { return null; });
@@ -241,7 +246,7 @@
       button.disabled = true;
       try {
         var result = await database.deleteComment(table, comment.id);
-        if (!result || !result.ok) throw new Error((result && result.error) || 'Could not delete comment.');
+        if (!result || !result.ok || !result.deleted) throw new Error((result && result.error) || 'You can only delete your own comments.');
         currentRows = currentRows.filter(function (row) { return String(row.id) !== String(comment.id); });
         renderRows(list, currentRows, currentUid, table, removeComment);
         await loadCount();
