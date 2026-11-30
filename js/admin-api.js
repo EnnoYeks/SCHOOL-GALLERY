@@ -58,6 +58,7 @@ export const adminApi = {
   },
   async feature(id, featured, col = "posts") { return call("POST", "/admin/feature", { id, featured, col }); },
   async createEvent(data) { return call("POST", "/admin/events", data); },
+  async updateEvent(id, data) { return call("PATCH", "/admin/events/" + encodeURIComponent(id), data); },
   async deleteEvent(id) { return call("DELETE", "/admin/events/" + encodeURIComponent(id)); },
 };
 
