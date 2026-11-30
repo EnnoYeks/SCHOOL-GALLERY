@@ -71,3 +71,19 @@
     border: 0; border-radius: 999px; padding: 10px 16px;
     background: var(--primary-color, #6366f1); color: #fff; font-weight: 700; cursor: pointer;
 }
+
+
+/* Shared Supabase comment sheet details. */
+.hshs-comment-row{display:flex;align-items:flex-start;gap:10px;padding:0 0 13px;border-bottom:1px solid rgba(180,205,255,.10)}
+.hshs-comment-avatar{width:34px;height:34px;min-width:34px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:rgba(90,145,255,.22);color:#eaf1ff;font-weight:900}
+.hshs-comment-copy{min-width:0;flex:1}
+.hshs-comment-meta{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.hshs-comment-meta strong{color:#f7faff;font-size:14px;font-weight:900}
+.hshs-comment-meta time{color:#91a7ce;font-size:11px}
+.hshs-comment-row .hshs-comment-copy p{margin:3px 0 0;color:#d5e0f5;font-size:15px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.hshs-comment-delete,.hshs-comment-retry{border:0;background:transparent;color:#9bbcff;font:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:6px}
+.hshs-comment-error{color:#ffb4b4;font-size:13px;padding:0 16px;margin:0}
+.hshs-comment-gate{padding:0 16px 10px;color:#aebfdf;font-size:13px}
+.hshs-comment-gate a{color:#9fc4ff;font-weight:800}
+.hshs-comment-form button:disabled{opacity:.55;cursor:wait}
+@media(prefers-reduced-motion:reduce){.hshs-comment-sheet,.hshs-comment-panel{transition:none!important}}
