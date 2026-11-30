@@ -350,16 +350,26 @@ class Database {
         };
         if (!ids.length) return result;
 
-        const [likesResult, commentsResult, followsResult] = await Promise.all([
+        const [likesResult, commentCounts, followsResult] = await Promise.all([
             supabaseSocial.from("likes").select("item_id,user_id").eq("type", "video").in("item_id", ids),
-            supabaseSocial.from("comments").select("post_id").eq("collection", "videos").in("post_id", ids),
+            this.getCommentCounts("videos", ids).catch(async error => {
+                // Keep the feed readable before the secure comments migration is installed.
+                const fallback = await supabaseSocial.from("comments").select("post_id")
+                    .eq("collection", "videos").in("post_id", ids);
+                if (fallback.error) throw error;
+                const counts = {};
+                (fallback.data || []).forEach(row => {
+                    const id = String(row.post_id);
+                    counts[id] = (counts[id] || 0) + 1;
+                });
+                return counts;
+            }),
             result.currentUserId
                 ? supabaseSocial.from("video_follows").select("creator_id").eq("follower_id", result.currentUserId)
                 : Promise.resolve({ data: [], error: null })
         ]);
 
         if (likesResult.error) throw likesResult.error;
-        if (commentsResult.error) throw commentsResult.error;
         if (followsResult.error) console.warn("[HSHS] Video follows are not ready:", followsResult.error.message);
 
         (likesResult.data || []).forEach(row => {
@@ -367,10 +377,7 @@ class Database {
             result.likeCounts[id] = (result.likeCounts[id] || 0) + 1;
             if (result.currentUserId && row.user_id === result.currentUserId) result.likedIds.push(id);
         });
-        (commentsResult.data || []).forEach(row => {
-            const id = String(row.post_id);
-            result.commentCounts[id] = (result.commentCounts[id] || 0) + 1;
-        });
+        Object.assign(result.commentCounts, commentCounts || {});
         (followsResult.data || []).forEach(row => {
             if (row.creator_id) result.followedCreatorIds.push(String(row.creator_id));
         });
@@ -433,43 +440,127 @@ class Database {
         return { ok: true, following: true };
     }
 
-    async getVideoComments(videoId) {
+    async hydrateComments(rows = []) {
+        const comments = Array.isArray(rows) ? rows : [];
+        const uids = Array.from(new Set(comments.map(row => String(row.author_id || "")).filter(Boolean)));
+        if (!uids.length) return comments.map(row => ({ ...row, author_avatar: null, author_username: null }));
+        try {
+            const { data: profiles, error } = await supabaseSocial.from("users")
+                .select("firebase_uid,full_name,username,photo_url")
+                .in("firebase_uid", uids);
+            if (error) throw error;
+            const byUid = new Map((profiles || []).map(profile => [String(profile.firebase_uid), profile]));
+            return comments.map(row => {
+                const profile = byUid.get(String(row.author_id || ""));
+                return {
+                    ...row,
+                    author: (profile && (profile.full_name || profile.username)) || row.author || "HSHS Student",
+                    author_username: profile && profile.username ? profile.username : null,
+                    author_avatar: profile && profile.photo_url ? profile.photo_url : null
+                };
+            });
+        } catch (error) {
+            console.warn("[HSHS] Comment profile details unavailable:", error && error.message);
+            return comments.map(row => ({ ...row, author_avatar: null, author_username: null }));
+        }
+    }
+
+    async getCommentCounts(collection, itemIds = []) {
+        const allowed = ["posts", "photos", "videos"];
+        const table = String(collection || "").trim().toLowerCase();
+        const ids = Array.from(new Set((itemIds || []).filter(Boolean).map(String)));
+        if (!allowed.includes(table)) throw new Error("Invalid comment collection.");
+        const counts = {};
+        if (!ids.length) return counts;
+        const { data, error } = await supabaseSocial.rpc("hshs_comment_counts", {
+            p_collection: table,
+            p_post_ids: ids
+        });
+        if (error) throw error;
+        (data || []).forEach(row => { counts[String(row.post_id)] = Number(row.comment_count || 0); });
+        ids.forEach(id => { if (counts[id] == null) counts[id] = 0; });
+        return counts;
+    }
+
+    async getComments(collection, itemId) {
+        const table = String(collection || "").trim().toLowerCase();
+        const id = String(itemId || "").trim();
+        if (!["posts", "photos", "videos"].includes(table)) throw new Error("Invalid comment collection.");
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+            throw new Error("This item does not have a valid published media ID.");
+        }
         const { data, error } = await supabaseSocial.from("comments")
-            .select("id,post_id,text,author,author_id,created_at")
-            .eq("post_id", String(videoId))
-            .eq("collection", "videos")
+            .select("id,post_id,collection,text,author,author_id,created_at")
+            .eq("post_id", id)
+            .eq("collection", table)
             .order("created_at", { ascending: true })
             .limit(100);
         if (error) throw error;
-        return data || [];
+        return this.hydrateComments(data || []);
+    }
+
+    async addComment(collection, itemId, commentText) {
+        const uid = await this.getAuthenticatedUid();
+        if (!uid) return { ok: false, requiresAuth: true, error: "Sign in to comment." };
+        const table = String(collection || "").trim().toLowerCase();
+        const id = String(itemId || "").trim();
+        const text = String(commentText == null ? "" : commentText).trim();
+        if (!["posts", "photos", "videos"].includes(table)) return { ok: false, error: "Invalid comment destination." };
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+            return { ok: false, error: "This item is not available for comments yet." };
+        }
+        if (!text) return { ok: false, error: "Write a comment first." };
+        if (text.length > 240) return { ok: false, error: "Comments must be 240 characters or fewer." };
+
+        // Fail closed until the secure database migration exists. This prevents preview builds
+        // from writing into the live project's older unrestricted comments policy.
+        const readiness = await supabaseSocial.rpc("hshs_comment_counts", {
+            p_collection: table,
+            p_post_ids: [id]
+        });
+        if (readiness.error) {
+            return { ok: false, requiresMigration: true, error: "Secure comments setup is not installed yet. No comment was posted." };
+        }
+
+        // The database trigger derives author_id and author from the verified Firebase token/profile.
+        const { data, error } = await supabaseSocial.from("comments").insert({
+            post_id: id,
+            collection: table,
+            text
+        }).select("id,post_id,collection,text,author,author_id,created_at").single();
+        if (error) return { ok: false, error: error.message || "Comment could not be saved." };
+        const [comment] = await this.hydrateComments([data]);
+        return { ok: true, comment };
+    }
+
+    async deleteComment(collection, commentId) {
+        const uid = await this.getAuthenticatedUid();
+        if (!uid) return { ok: false, requiresAuth: true, error: "Sign in to delete comments." };
+        const table = String(collection || "").trim().toLowerCase();
+        const id = String(commentId || "").trim();
+        if (!["posts", "photos", "videos"].includes(table) || !id) return { ok: false, error: "Invalid comment." };
+        const { data, error } = await supabaseSocial.from("comments")
+            .delete()
+            .eq("id", id)
+            .eq("collection", table)
+            .select("id")
+            .maybeSingle();
+        if (error) return { ok: false, error: error.message || "Comment could not be deleted." };
+        return { ok: true, deleted: !!data };
+    }
+
+    async getVideoComments(videoId) {
+        return this.getComments("videos", videoId);
     }
 
     async addVideoComment(videoId, commentText) {
-        const uid = await this.getAuthenticatedUid();
-        if (!uid) return { ok: false, requiresAuth: true, error: "Sign in to comment." };
-        const text = String(commentText || "").trim().slice(0, 240);
-        if (!text) return { ok: false, error: "Write a comment first." };
-
-        const user = auth.currentUser;
-        const profile = window.hshsProfile || {};
-        const author = profile.fullName || profile.name || user.displayName ||
-            (user.email ? user.email.split("@")[0] : "HSHS Student");
-        const { data, error } = await supabaseSocial.from("comments").insert({
-            post_id: String(videoId),
-            collection: "videos",
-            text,
-            author: String(author).slice(0, 80),
-            author_id: uid
-        }).select("id,post_id,text,author,author_id,created_at").single();
-        if (error) return { ok: false, error: error.message };
-        return { ok: true, comment: data };
+        return this.addComment("videos", videoId, commentText);
     }
 
     async getById() { return null; }
     async deletePost() { return false; }
     async deleteVideo() { return false; }
-    async getComments() { return []; }
-    async createComment() { return null; }
+    async createComment(collection, itemId, text) { return this.addComment(collection, itemId, text); }
     async addLike() { return false; }
     async listChats() { return []; }
     watchChats() { return function () {}; }
