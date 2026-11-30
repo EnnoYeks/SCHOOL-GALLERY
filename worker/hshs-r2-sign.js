@@ -762,7 +762,7 @@ function supabaseClient(env) {
 function contentPayload(body, target, uid, partial = false) {
   if (partial) {
     const data = {};
-    const fields = ["title", "description", "category", "class_tag", "image_url", "thumbnail_url", "video_url", "media_key", "width", "height", "featured"];
+    const fields = ["title", "description", "category", "class_tag", "image_url", "thumbnail_url", "video_url", "media_key", "width", "height", "featured", "event_id"];
     for (const field of fields) {
       if (!Object.prototype.hasOwnProperty.call(body, field)) continue;
       if (field === "title") data.title = String(body.title ?? "").slice(0, 200);
@@ -815,7 +815,7 @@ function contentPayload(body, target, uid, partial = false) {
   if (target === "photos" && !image_url && !media_key) return { ok: false, error: "Photo requires media" };
   if (target === "videos" && !video_url && !media_key) return { ok: false, error: "Video requires media" };
   if (target === "posts" && !description && !image_url && !media_key) return { ok: false, error: "Description or media required" };
-  const data = { title: title || (target === "photos" ? "Photo" : target === "videos" ? "Video" : "Untitled"), description, category, class_tag, image: image_url, image_url, thumbnail_url, media_key, media_provider: media_key ? "cloudflare-r2" : null, width, height, author: body.author || "HSHS Admin", author_id: uid };
+  const event_id = body.event_id == null || body.event_id === "" ? null : String(body.event_id);\n  if (event_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event_id)) return { ok: false, error: "Invalid event id" };\n  const data = { title: title || (target === "photos" ? "Photo" : target === "videos" ? "Video" : "Untitled"), description, category, class_tag, image: image_url, image_url, thumbnail_url, media_key, media_provider: media_key ? "cloudflare-r2" : null, width, height, author: body.author || "HSHS Admin", author_id: uid, event_id };
   if (target !== "videos") data.updated_at = new Date().toISOString();
   if (poster_key && target === "videos") data.poster_key = poster_key;
   if (target === "posts") { data.type = type; data.status = ["draft", "published", "hidden"].includes(body.status) ? body.status : "published"; data.is_official = true; data.author_role = "admin"; }
