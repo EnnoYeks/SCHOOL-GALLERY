@@ -218,8 +218,7 @@ export default {
           const output = await env.AI.run(env.AI_MODEL || "@cf/meta/llama-3.1-8b-instruct", {
             messages: [
               { role: "system", content: "You are the HSHS World admin operations assistant. Answer only from the aggregate operational context supplied. Never infer missing numbers, identify students, request personal data, or make disciplinary decisions. If data is unavailable, say so. Keep answers concise and practical." },
-              { role: "user", content: "Operational context (aggregated only): " + JSON.stringify(safeContext) + "
-Administrator question: " + question }
+              { role: "user", content: "Operational context (aggregated only): " + JSON.stringify(safeContext) + "\nAdministrator question: " + question }
             ]
           });
           return reply({ answer: String(output && (output.response || output.result || "") || "No answer returned.") }, 200, true);
