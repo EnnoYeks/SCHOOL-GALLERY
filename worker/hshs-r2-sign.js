@@ -677,7 +677,7 @@ function supabaseClient(env) {
     return single ? (Array.isArray(data) ? (data[0] || null) : data) : data;
   }
   function responseError(data, response) {
-    return response.ok ? null : data;
+    return response.ok ? null : (data || { message: response.statusText || "Supabase request failed", status: response.status });
   }
 
   return {
