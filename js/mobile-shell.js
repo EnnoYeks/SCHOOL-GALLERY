@@ -18,7 +18,7 @@
     studio: 'videos',
     clips: 'buzz',
     shorts: 'buzz',
-    contat: 'contact'
+    contat: 'contact',\n    'events.html': 'events'
   };
   var TITLES = {
     home: 'HSHS World',
@@ -29,7 +29,7 @@
     trending: 'Trending',
     spotlight: 'Spotlight',
     polls: 'Polls',
-    memories: 'Memories',
+    memories: 'Memories',\n    events: 'Events',
     more: 'More',
     about: 'About',
     contact: 'Contact',
@@ -125,7 +125,7 @@
   }
   var PAGE_FILES = {
     'gallery.html': 1, 'photos.html': 1, 'videos.html': 1, 'trending.html': 1,
-    'spotlight.html': 1, 'polls.html': 1, 'memories.html': 1, 'about.html': 1,
+    'spotlight.html': 1, 'polls.html': 1, 'memories.html': 1, 'events.html': 1, 'about.html': 1,
     'contact.html': 1, 'contat.html': 1, 'profile.html': 1, 'settings.html': 1,
     'admin.html': 1, 'clips.html': 1, 'shorts.html': 1, 'buzz.html': 1,
     'chat.html': 1, 'more.html': 1, 'search.html': 1, 'saved.html': 1,
@@ -246,7 +246,7 @@
   }
   function markActive() {
     var file = currentFile();
-    var moreFiles = ['photos.html', 'videos.html', 'polls.html', 'memories.html', 'about.html', 'contact.html', 'contat.html', 'profile.html', 'settings.html', 'trending.html', 'spotlight.html', 'chat.html', 'search.html', 'saved.html', 'notifications.html', 'more.html'];
+    var moreFiles = ['photos.html', 'videos.html', 'polls.html', 'memories.html', 'about.html', 'contact.html', 'contat.html', 'profile.html', 'settings.html', 'trending.html', 'spotlight.html', 'chat.html', 'search.html', 'saved.html', 'notifications.html', 'events.html', 'more.html'];
     document.querySelectorAll('.mobile-tabbar a').forEach(function (a) {
       var tab = a.getAttribute('data-tab');
       if (!tab || tab === 'upload') return;
