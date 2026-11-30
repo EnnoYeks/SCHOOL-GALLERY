@@ -56,16 +56,6 @@ import {
         }
     };
 
-    var PREVIEW_SEED = {
-        'u-prefect': { text: 'Assembly at 8 sharp 📋', time: '11:39', unread: 2 },
-        'u-maya': { text: 'New campus shots 📸', time: '11:25', unread: 0 },
-        'u-brian': { text: 'Match day vibes ⚽', time: '10:12', unread: 5 },
-        'u-sports': { text: 'Training moved to field B', time: '09:40', unread: 1 },
-        'u-choir': { text: 'Sticker', time: 'Yesterday', unread: 0, sticker: true },
-        'u-lab': { text: 'Lab report due Friday 🔬', time: '09:05', unread: 0 },
-        'u-house': { text: 'House points updated 🏆', time: '08:50', unread: 3 }
-    };
-
     var state = {
         me: null, contacts: [], activeId: null, unsub: null, live: false,
         emojiOpen: false, emojiTab: 'smile', pendingImage: null,
@@ -201,13 +191,6 @@ import {
                 });
             });
         }
-        if (!list.length) {
-            list = [
-                { id: 'u-prefect', name: 'Joel Wambede', username: 'joel_pref', role: 'Prefect', classYear: 'S6' },
-                { id: 'u-maya', name: 'Maya Okello', username: 'maya_lens', role: 'Student', classYear: 'S5' },
-                { id: 'u-brian', name: 'Brian Kato', username: 'brian_k', role: 'Student', classYear: 'S3' }
-            ];
-        }
         state.contacts = list;
         return list;
     }
@@ -222,8 +205,6 @@ import {
     function previewFor(c) {
         var live = state.previews[c.id];
         if (live) return live;
-        var seed = PREVIEW_SEED[c.id];
-        if (seed) return seed;
         return { text: 'Tap to say hi 👋', time: '', unread: 0 };
     }
 
@@ -232,7 +213,10 @@ import {
         if (!box) return;
         var rows = filteredContacts();
         if (!rows.length) {
-            box.innerHTML = '<div class="hshs-chat-empty">No chats found</div>';
+            var search = document.getElementById('hshsChatSearch');
+            var searching = !!(search && String(search.value || '').trim());
+            var emptyText = state.contacts.length || searching ? 'No chats match your search' : 'No conversations yet';
+            box.innerHTML = '<div class="hshs-chat-empty">' + emptyText + '</div>';
             return;
         }
         var s = window.HshsStore;
@@ -376,7 +360,6 @@ import {
         closeEmojiPanel();
         syncFab();
         if (state.previews[peer.id]) state.previews[peer.id].unread = 0;
-        else if (PREVIEW_SEED[peer.id]) state.previews[peer.id] = Object.assign({}, PREVIEW_SEED[peer.id], { unread: 0 });
         stopListen();
         var firestore = db();
         if (!firestore) { setStatus('Firestore not loaded.', true); renderMessages([]); return; }
