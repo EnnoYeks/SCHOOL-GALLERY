@@ -3,7 +3,6 @@
   if (global.__hshsSpotlightPageModule) return;
   global.__hshsSpotlightPageModule = true;
   var PAGE = 'spotlight';
-  var STORE = 'hshs-spotlight-nominations';
   var HALLS = [
     { id: 'all', label: 'All', icon: 'fa-border-all' },
     { id: 'academics', label: 'Academics', icon: 'fa-book' },
@@ -13,43 +12,26 @@
     { id: 'community', label: 'Community', icon: 'fa-heart' },
     { id: 'events', label: 'Events', icon: 'fa-calendar' }
   ];
-  var state = { posts: [], filter: 'all' };
-  function isPage() {
-    var f = (window.HshsPaths ? HshsPaths.key() : '');
-    return f === PAGE || (global.HshsRoute && global.HshsRoute.is(PAGE));
-  }
+  var state = { posts: [], hall: [], filter: 'all', anniversary: null };
+  function isPage() { var f = global.HshsPaths ? HshsPaths.key() : ''; return f === PAGE || (global.HshsRoute && global.HshsRoute.is(PAGE)); }
   function base() { return '/'; }
   function loadCss() {
     if (document.querySelector('link[data-hshs-css="css/spotlight.css"]')) return;
-    var l = document.createElement('link');
-    l.rel = 'stylesheet';
-    l.href = base() + 'css/spotlight.css?v=261102ready';
-    l.setAttribute('data-hshs-css', 'css/spotlight.css');
-    document.head.appendChild(l);
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = base() + 'css/spotlight.css?v=261130hall1'; l.setAttribute('data-hshs-css', 'css/spotlight.css'); document.head.appendChild(l);
   }
-  function esc(v) {
-    return String(v == null ? '' : v).replace(/[&<>'"]/g, function (c) {
-      return { '&': '&', '<': '<', '>': '>', "'": '&#39;', '"': '"' }[c];
-    });
-  }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>'"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]; }); }
   function dateValue(v) { var d = v && v.toDate ? v.toDate() : new Date(v || 0); return isNaN(d.getTime()) ? 0 : d.getTime(); }
   function score(p) { return Number(p.likes || 0) * 3 + Number(p.comments || 0) * 2 + Number(p.views || 0) * 0.05 + Number(p.shares || 0); }
   function media(p) { return p.imageUrl || p.image || p.thumbnailUrl || p.mediaURL || p.mediaUrl || ''; }
   function author(p) { return p.author || p.authorName || p.displayName || p.userName || 'HSHS Student'; }
   function hallOf(p) {
     var raw = String(p.category || p.type || 'community').toLowerCase();
-    if (/sport/.test(raw)) return 'sports';
-    if (/art|music|drama/.test(raw)) return 'arts';
-    if (/lead/.test(raw)) return 'leadership';
-    if (/event|grad/.test(raw)) return 'events';
-    if (/academ|science|book|study/.test(raw)) return 'academics';
-    if (/communit|club|service/.test(raw)) return 'community';
-    return 'community';
+    if (/sport/.test(raw)) return 'sports'; if (/art|music|drama/.test(raw)) return 'arts'; if (/lead/.test(raw)) return 'leadership';
+    if (/event|grad/.test(raw)) return 'events'; if (/academ|science|book|study/.test(raw)) return 'academics'; return 'community';
   }
   function hallLabel(id) { var hit = HALLS.filter(function (h) { return h.id === id; })[0]; return hit ? hit.label : 'Community'; }
   function initial(name) { return esc(String(name || 'H').trim().charAt(0).toUpperCase() || 'H'); }
-  function readNoms() { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (e) { return []; } }
-  function writeNoms(list) { localStorage.setItem(STORE, JSON.stringify(list.slice(0, 24))); }
+  function safeImage(url) { return /^https:\/\/pub-cf880c90c5ff4ca697baac59284a6024\.r2\.dev\/[\w./-]+$/i.test(String(url || '')) || /^\/assets\/[\w./-]+$/i.test(String(url || '')); }
   function featureHtml(p) {
     if (!p) return '<div class="sp-empty"><i class="fas fa-star"></i><strong>The week is still open</strong><p>When a school post is shared, the most active moment becomes the featured spotlight.</p></div>';
     var img = media(p);
@@ -63,7 +45,7 @@
   function renderStats() {
     var box = document.getElementById('spStats'); if (!box) return;
     var people = {}; state.posts.forEach(function (p) { people[author(p)] = 1; });
-    box.innerHTML = [[state.posts.length, 'Moments'], [Object.keys(people).length, 'Groups'], [readNoms().length, 'Nominations']].map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
+    box.innerHTML = [[state.posts.length, 'Moments'], [Object.keys(people).length, 'Creators'], [state.hall.length, 'Hall of Fame']].map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
   }
   function renderFilters() {
     var box = document.getElementById('spFilters'); if (!box) return;
@@ -71,20 +53,18 @@
     box.onclick = function (e) { var btn = e.target.closest('[data-filter]'); if (!btn) return; state.filter = btn.getAttribute('data-filter'); renderBoard(); };
   }
   function renderBoard() {
-    var grid = document.getElementById('spotlightGrid');
-    var featured = document.getElementById('featuredStudent');
-    var list = visible();
+    var grid = document.getElementById('spotlightGrid'), featured = document.getElementById('featuredStudent'), list = visible();
     if (featured) featured.innerHTML = featureHtml(list[0] || state.posts[0] || null);
-    if (!grid) return;
-    grid.innerHTML = list.length ? list.slice(0, 12).map(cardHtml).join('') : '<div class="sp-empty"><i class="fas fa-compass"></i><strong>Nothing in this hall yet</strong><p>Share a photo or video in that area, or nominate someone below.</p></div>';
+    if (grid) grid.innerHTML = list.length ? list.slice(0, 12).map(cardHtml).join('') : '<div class="sp-empty"><i class="fas fa-compass"></i><strong>Nothing in this hall yet</strong><p>Share a photo or video in that area, or nominate someone below.</p></div>';
     renderFilters(); renderStats(); renderHall(); renderCats(); wireModal();
   }
   function renderHall() {
-    var hall = document.getElementById('hallOfFameList'); if (!hall) return;
-    var by = {};
-    state.posts.forEach(function (p) { var n = author(p); if (!by[n]) by[n] = { name: n, points: 0 }; by[n].points += Math.round(score(p)); });
-    var people = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.points - a.points; }).slice(0, 6);
-    hall.innerHTML = people.length ? people.map(function (x, i) { return '<div class="sp-rank"><b>' + (i + 1) + '</b><span>' + esc(x.name) + '</span><em>' + x.points + '</em></div>'; }).join('') : '<div class="sp-empty compact"><strong>Hall of Fame starts with real posts</strong><p>Likes, comments, and views decide the order.</p></div>';
+    var box = document.getElementById('hallOfFameList'); if (!box) return;
+    box.innerHTML = state.hall.length ? state.hall.map(function (p) {
+      var img = safeImage(p.portrait_url) ? '<img src="' + esc(p.portrait_url) + '" alt="Portrait of ' + esc(p.name) + '">' : '<span class="sp-hof-initial">' + initial(p.name) + '</span>';
+      return '<article class="sp-hof-card"><div class="sp-hof-photo">' + img + '</div><div class="sp-hof-copy"><span class="sp-pill">' + esc(hallLabel(p.category)) + '</span><h3>' + esc(p.name) + '</h3><strong>' + esc(p.title) + '</strong><p>' + esc(p.editorial || p.achievement || '') + '</p><button type="button" class="sp-hof-more" data-hof-id="' + esc(p.id) + '">Read their story <i class="fas fa-arrow-right"></i></button></div></article>';
+    }).join('') : '<div class="sp-empty compact"><strong>Hall of Fame is being prepared</strong><p>Recognitions will appear here once published by the school.</p></div>';
+    box.onclick = function (e) { var btn = e.target.closest('[data-hof-id]'); if (!btn) return; var person = state.hall.find(function (x) { return String(x.id) === btn.dataset.hofId; }); if (person) openHall(person); };
   }
   function renderCats() {
     var cats = document.getElementById('spotlightCategories'); if (!cats) return;
@@ -94,58 +74,70 @@
     }).join('');
     cats.onclick = function (e) { var btn = e.target.closest('[data-filter]'); if (!btn) return; state.filter = btn.getAttribute('data-filter'); var board = document.querySelector('.sp-board'); if (board) board.scrollIntoView({ behavior: 'smooth', block: 'start' }); renderBoard(); };
   }
-  function renderNoms() {
-    var box = document.getElementById('spNominations'); if (!box) return;
-    var list = readNoms();
-    box.innerHTML = list.length ? '<h3>Saved on this device</h3>' + list.map(function (n) { return '<article><b>' + esc(n.name) + '</b><span>' + esc(n.category) + (n.classTag ? ' · ' + esc(n.classTag) : '') + '</span><p>' + esc(n.note) + '</p></article>'; }).join('') : '';
-    renderStats();
+  function openContent(title, subtitle, image, detail) {
+    var modal = document.getElementById('studentModal'), body = document.getElementById('modalBody'); if (!modal || !body) return;
+    body.innerHTML = (image ? '<img src="' + esc(image) + '" alt="">' : '') + '<span class="sp-pill">' + esc(subtitle) + '</span><h2 id="spSheetTitle">' + esc(title) + '</h2><p>' + esc(detail || '') + '</p>';
+    modal.hidden = false;
+  }
+  function openHall(person) { openContent(person.name, person.title + ' · ' + hallLabel(person.category), safeImage(person.portrait_url) ? person.portrait_url : '', person.achievement || person.editorial); }
+  function wireModal() {
+    var modal = document.getElementById('studentModal'), close = document.getElementById('closeModal'), overlay = document.getElementById('modalOverlay');
+    if (!modal || modal.dataset.ready) return; modal.dataset.ready = '1';
+    function shut() { modal.hidden = true; }
+    document.getElementById('hshs-page').addEventListener('click', function (e) { var btn = e.target.closest('[data-spotlight-id]'); if (!btn) return; var p = state.posts.find(function (x) { return String(x.id) === btn.dataset.spotlightId; }); if (p) openContent(author(p), hallLabel(hallOf(p)), media(p), p.description || p.title); });
+    if (close) close.onclick = shut; if (overlay) overlay.onclick = shut;
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
+  }
+  function renderAnniversary() {
+    var box = document.getElementById('spAnniversary'); if (!box) return;
+    var a = state.anniversary;
+    if (!a || a.enabled !== true || !/^\d{4}-\d{2}-\d{2}$/.test(String(a.date || ''))) { box.hidden = true; return; }
+    box.hidden = false;
+    var target = new Date(a.date + 'T00:00:00+03:00'), now = new Date(), days = Math.ceil((target.getTime() - now.getTime()) / 86400000);
+    box.innerHTML = '<div><span class="sp-eyebrow">COUNTING DOWN TO</span><h2>' + esc(a.title || 'HSHS Anniversary') + '</h2><p>' + esc(a.description || '') + '</p></div><strong class="sp-countdown">' + (days > 0 ? days + '<small>days to go</small>' : days === 0 ? 'Today!' : 'Celebrating our story') + '</strong>';
+  }
+  async function token() {
+    var user = global.hshsAuthUser || (global.firebase && global.firebase.auth && global.firebase.auth().currentUser);
+    if (!user || user.isAnonymous || user.emailVerified !== true) throw new Error('Sign in with a verified email before submitting a nomination.');
+    return user.getIdToken();
   }
   function wireForm() {
     var form = document.getElementById('spNominateForm'); if (!form || form.dataset.ready) return; form.dataset.ready = '1';
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var data = new FormData(form);
-      var item = { name: String(data.get('name') || '').trim(), classTag: String(data.get('classTag') || '').trim(), category: String(data.get('category') || 'Community'), note: String(data.get('note') || '').trim(), at: Date.now() };
-      if (!item.name || !item.note) return;
-      var list = readNoms(); list.unshift(item); writeNoms(list); form.reset();
-      var status = document.getElementById('spFormStatus'); if (status) status.textContent = 'Nomination saved on this device.';
-      renderNoms();
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault(); var submit = form.querySelector('[type="submit"]'), status = document.getElementById('spFormStatus');
+      if (submit) submit.disabled = true; if (status) status.textContent = 'Submitting securely…';
+      try {
+        var data = new FormData(form), idToken = await token();
+        var response = await fetch('/api/spotlight', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + idToken }, body: JSON.stringify({ nominee_name: data.get('name'), category: String(data.get('category') || '').toLowerCase(), achievement: data.get('note') }) });
+        var result = await response.json().catch(function () { return {}; });
+        if (!response.ok) throw new Error(result.error || 'Could not submit nomination.');
+        form.reset(); if (status) status.textContent = 'Nomination received. The school team will review it before publication.';
+      } catch (error) { if (status) status.textContent = error.message || 'Could not submit nomination.'; }
+      finally { if (submit) submit.disabled = false; }
     });
   }
-  function wireModal() {
-    var modal = document.getElementById('studentModal'); var body = document.getElementById('modalBody');
-    if (!modal || !body || modal.dataset.ready) return; modal.dataset.ready = '1';
-    function shut() { modal.hidden = true; }
-    function open(id) {
-      var p = state.posts.filter(function (x) { return String(x.id) === String(id); })[0]; if (!p) return;
-      var img = media(p);
-      body.innerHTML = (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="sp-sheet-mark">' + initial(author(p)) + '</div>') + '<span class="sp-pill">' + esc(hallLabel(hallOf(p))) + '</span><h2 id="spSheetTitle">' + esc(author(p)) + '</h2><p><strong>' + esc(p.title || 'HSHS Spotlight') + '</strong></p><p>' + esc(p.description || '') + '</p>';
-      modal.hidden = false;
-    }
-    document.getElementById('hshs-page').addEventListener('click', function (e) { var btn = e.target.closest('[data-spotlight-id]'); if (btn) open(btn.getAttribute('data-spotlight-id')); });
-    var close = document.getElementById('closeModal'); var overlay = document.getElementById('modalOverlay');
-    if (close) close.onclick = shut; if (overlay) overlay.onclick = shut;
+  async function loadData() {
+    var posts = [];
+    try { if (global.db && global.db.getPosts) posts = await global.db.getPosts(60, 0); } catch (e) { posts = []; }
+    state.posts = (posts || []).filter(function (p) { return p && p.id; }).sort(function (a, b) { return score(b) - score(a) || dateValue(b.createdAt || b.timestamp) - dateValue(a.createdAt || a.timestamp); });
+    try {
+      var response = await fetch('/api/spotlight', { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('Spotlight data unavailable');
+      var data = await response.json(); state.hall = Array.isArray(data.hall) ? data.hall : []; state.anniversary = data.anniversary || null;
+    } catch (e) { state.hall = []; state.anniversary = null; }
+    renderBoard(); renderAnniversary();
   }
   function mount() {
     if (!isPage() || !global.HshsRender) return;
     var root = document.getElementById('hshs-page'); if (!root) return;
     var tpl = global.HshsTemplates && global.HshsTemplates[PAGE];
     if (tpl && !document.getElementById('featuredStudent')) { if (global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl); else root.innerHTML = tpl; }
-    loadCss(); state.posts = []; renderBoard(); renderNoms(); wireForm(); loadData();
+    loadCss(); state.posts = []; state.hall = []; renderBoard(); wireForm(); loadData();
     if (global.HshsRoute) global.HshsRoute.reveal();
-  }
-  async function loadData() {
-    var posts = [];
-    try { if (global.db && global.db.getPosts) posts = await global.db.getPosts(60, 0); } catch (e) { posts = []; }
-    posts = (posts || []).filter(function (p) { return p && p.id; });
-    if (!posts.length) posts = [];
-    state.posts = posts.sort(function (a, b) { return score(b) - score(a) || dateValue(b.createdAt || b.timestamp) - dateValue(a.createdAt || a.timestamp); });
-    renderBoard();
   }
   function boot() {
     function go() { if (!isPage()) return; if (global.HshsRender) mount(); else setTimeout(go, 40); }
-    if (global.HshsApp && global.HshsApp.whenReady) global.HshsApp.whenReady(go);
-    else document.addEventListener('hshs:foundation-ready', go, { once: true });
+    if (global.HshsApp && global.HshsApp.whenReady) global.HshsApp.whenReady(go); else document.addEventListener('hshs:foundation-ready', go, { once: true });
     go(); setTimeout(go, 500);
   }
   document.addEventListener('hshs:page', function () { if (isPage()) boot(); });

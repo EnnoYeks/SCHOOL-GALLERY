@@ -37,4 +37,4 @@ async function requireAdmin(req, res) {
   }
 }
 
-module.exports = { requireAdmin };
+module.exports = { requireAdmin, firebaseAuth };
