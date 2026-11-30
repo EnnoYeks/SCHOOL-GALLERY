@@ -36,7 +36,7 @@ def test_admin_worker_uses_verified_firebase_jwks():
 
 def test_worker_partial_updates_are_whitelisted_and_preserve_fields():
     source = read("worker/hshs-r2-sign.js")
-    assert "const fields = [\"title\", \"description\", \"category\", \"class_tag\", \"image_url\", \"thumbnail_url\", \"video_url\", \"media_key\", \"width\", \"height\", \"featured\"]" in source
+    assert "const fields = [\"title\", \"description\", \"category\", \"class_tag\", \"image_url\", \"thumbnail_url\", \"video_url\", \"media_key\", \"width\", \"height\", \"featured\", \"event_id\"]" in source
     assert "if (Object.prototype.hasOwnProperty.call(body, \"status\"))" in source
     assert 'const allowedStatus = target === "posts" ? ["draft", "published", "hidden"] : ["published", "hidden"]' in source
     assert 'if (target !== "videos") data.updated_at = new Date().toISOString();' in source
