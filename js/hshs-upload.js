@@ -145,6 +145,8 @@
         console.error('[HSHS] camera studio failed to load');
       };
       document.head.appendChild(s);
+    }).catch(function (error) {
+      console.error('[HSHS] upload studio could not start:', error && error.message);
     });
   }
 
