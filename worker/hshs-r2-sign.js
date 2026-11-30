@@ -399,9 +399,9 @@ Administrator question: " + question }
         if (error) return reply({ error: error.message }, 500, true);
         return reply(data, 200, true);
       }
-      const eventIdMatch = url.pathname.match(/^\/admin\/events\/([^/]+)$/);
-      if (eventIdMatch && request.method === "DELETE") {
-        const id = eventIdMatch[1];
+      const eventDeleteMatch = url.pathname.match(/^\/admin\/events\/([^/]+)$/);
+      if (eventDeleteMatch && request.method === "DELETE") {
+        const id = eventDeleteMatch[1];
         const { error } = await sb.from("events").delete().eq("id", id);
         if (error) return reply({ error: error.message }, 500, true);
         return new Response(null, { status: 204, headers: cors(true, origin, env) });
@@ -487,8 +487,7 @@ function looksLikePersonalData(value) {
 
 function safeError(error) {
   const message = String(error && error.message || error || "Unknown error");
-  return message.slice(0, 240).replace(/[\r
-]/g, " ");
+  return message.slice(0, 240).replace(/[\r\n]/g, " ");
 }
 
 function supabaseRestUrl(env, table, params) {
