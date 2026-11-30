@@ -51,3 +51,19 @@ def test_event_admin_crud_cover_and_upload_association_are_admin_worker_backed()
     assert "event_id" in worker
     assert "add column if not exists description" in migration
     assert "add column if not exists cover_url" in migration
+
+def test_student_event_batch_upload_has_no_class_tags_and_shell_parses():
+    batch = read("js/hshs-batch-upload.js")
+    db = read("js/db.js")
+    html = read("index.html")
+    shell = read("js/mobile-shell.js")
+
+    assert "batchEvent" in batch
+    assert "batchCaption" in batch
+    assert "eventId:eventId||null" in batch
+    assert "classTag" not in batch
+    assert "batchClass" not in batch
+    assert "omitClassTag:true" in batch
+    assert db.count("class_tag: data.omitClassTag ? null") == 2
+    assert "/js/hshs-batch-upload.js" in html
+    assert r"\\n" not in shell
