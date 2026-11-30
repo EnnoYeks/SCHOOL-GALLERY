@@ -783,7 +783,7 @@ function contentPayload(body, target, uid, partial = false) {
         const n = Number(body[field]);
         if (!Number.isSafeInteger(n) || n <= 0) return { ok: false, error: "Invalid media dimensions" };
         data[field] = n;
-      } else if (field === "featured") {
+      } else if (field === "event_id") {\n        const eventId = body.event_id == null || body.event_id === "" ? null : String(body.event_id);\n        if (eventId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(eventId)) return { ok: false, error: "Invalid event id" };\n        data.event_id = eventId;\n      } else if (field === "featured") {
         if (typeof body.featured !== "boolean") return { ok: false, error: "featured must be boolean" };
         data.featured = body.featured;
       }
