@@ -160,7 +160,7 @@ export default {
           const item = body.slides[i] || {};
           const key = String(item.key || "").trim();
           const urlValue = String(item.url || "").trim();
-          if (!isAllowedHeroImage(urlValue) || !key || !key.startsWith("admin/" + uid + "/") || key.includes("..")) return reply({ error: "Hero images must be uploaded through the Admin R2 upload flow." }, 400, true);
+          if (!isAllowedHeroImage(urlValue) || !key || !key.startsWith("admin/" + uid + "/") || key.includes("..") || urlValue !== PUBLIC_MEDIA_BASE + "/" + key) return reply({ error: "Hero images must be uploaded through the Admin R2 upload flow." }, 400, true);
           slides.push({ key, url: urlValue, alt: String(item.alt || "").trim().slice(0, 120), enabled: item.enabled === true, order: i });
         }
         try {
