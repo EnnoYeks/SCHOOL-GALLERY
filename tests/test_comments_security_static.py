@@ -98,7 +98,7 @@ def test_legacy_social_actions_no_longer_use_local_comment_store():
 def test_vibe_feed_uses_shared_sheet_and_has_no_second_comment_drawer():
     source = read("js/pages/buzz.js")
     template = read("js/core/templates/buzz.js")
-    assert "global.HshsComments.open('videos', videoId, card)" in source
+    assert "comments.open('videos', videoId, card)" in source
     assert "buzzCommentForm" not in source
     assert 'id="buzzComments"' not in template
 
