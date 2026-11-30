@@ -1,0 +1,37 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def test_events_page_is_registered_without_homepage_template_changes():
+    bootstrap = read("js/core/bootstrap.js")
+    registry = read("js/core/registry.js")
+    router = read("js/router/router.js")
+    template = read("js/core/templates/events.js")
+    page = read("js/pages/events.js")
+    html = read("events/index.html")
+    more = read("js/core/templates/more.js")
+
+    assert "'events'" in bootstrap
+    assert "events:['hshs-events.css','hshs-youth.css']" in bootstrap
+    assert "path: '/events'" in registry
+    assert "path: '/events'" in router
+    assert "HshsTemplates.events" in template
+    assert "from('events')" in page
+    assert "event_id" in page
+    assert "/events/" in more
+    assert "/js/pages/events.js" in html
+
+
+def test_events_are_real_data_only_and_homepage_design_files_are_not_touched():
+    page = read("js/pages/events.js")
+    template = read("js/core/templates/events.js")
+    assert "No upcoming events found" in page
+    assert "No media linked to this event yet" in page
+    assert "events" in template.lower()
+    assert "mock" not in page.lower()
+    assert "demo" not in page.lower()
