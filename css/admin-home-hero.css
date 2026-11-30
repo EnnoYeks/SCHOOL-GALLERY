@@ -15,5 +15,3 @@
 @media(max-width:760px){.home-hero-slides{grid-template-columns:repeat(2,minmax(0,1fr))}.home-hero-upload-row button{flex:1 1 130px}}
 @media(max-width:440px){.home-hero-slides{grid-template-columns:1fr}.home-hero-slide>img{aspect-ratio:16/9}}
 
-/* Custom images remain visible while preserving the Hero's timed crossfade. */
-.vibe-hero-photos span.is-custom-hero{mix-blend-mode:normal;filter:brightness(.72) saturate(1.08)}
