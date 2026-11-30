@@ -157,6 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
     addCss('hshs-social-css', 'hshs-social.css');
     addCss('hshs-social-loop-css', 'hshs-social-loop.css');
     addCss('hshs-social-actions-css', 'hshs-social-actions.css');
+    addCss('hshs-engage-css', 'hshs-engage.css');
     addCss('hshs-motion-css', 'gallery-transitions.css');
     addCss('hshs-page-swipe-css', 'page-swipe.css');
     addCss('hshs-chat-spring-css', 'hshs-chat-spring.css');
