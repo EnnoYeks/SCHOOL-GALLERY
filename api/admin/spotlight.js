@@ -4,7 +4,7 @@ const { supabaseAdmin } = require("../_supabase");
 const CATEGORIES = new Set(["academics", "sports", "arts", "leadership", "community", "events"]);
 const clean = (v, n = 500) => String(v ?? "").trim().slice(0, n);
 const isValidDateOnly = (value) => {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + "T00:00:00.000Z");
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 };
