@@ -16,7 +16,7 @@
   }
   function title(ev) { return String(ev.title || ev.name || 'School event'); }
   function cover(ev) { return ev.cover_url || ev.coverUrl || ev.cover_image || ev.image_url || ev.image || ''; }
-  function card(ev) {
+  function wireImages(scope) {\n    scope.querySelectorAll('img').forEach(function(img){ if(img.dataset.eventsErrorWired) return; img.dataset.eventsErrorWired='1'; img.addEventListener('error',function(){img.hidden=true;}); });\n  }\n  function card(ev) {
     var d = dateValue(ev), image = cover(ev);
     return '<a class="events-card" href="/events/?id=' + encodeURIComponent(ev.id) + '">' +
       '<div class="events-card-cover">' + (image ? '<img loading="lazy" src="' + esc(image) + '" alt="" onerror="this.parentNode.classList.add(\'no-image\');this.remove()">' : '') +
@@ -39,7 +39,7 @@
       list.innerHTML = '<div class="events-state"><i class="fas fa-calendar-xmark"></i><strong>No ' + (filter==='past'?'past':filter==='upcoming'?'upcoming':'') + ' events found</strong><p>When events are added, they will appear here.</p></div>';
       return;
     }
-    list.innerHTML = shown.map(card).join('');
+    list.innerHTML = shown.map(card).join('');\n    wireImages(list);
   }
   function renderDetail() {
     var ev = events.find(function(x){return String(x.id)===eventId;});
@@ -47,11 +47,11 @@
     if (!ev) { box.innerHTML = '<div class="events-state"><strong>Event not found</strong><a href="/events/">Back to events</a></div>';return; }
     var img = cover(ev), d = dateValue(ev);
     box.innerHTML = '<a class="events-back-link" href="/events/"><i class="fas fa-arrow-left"></i> All events</a>' +
-      '<article class="events-detail-hero">' + (img ? '<img src="'+esc(img)+'" alt="" onerror="this.remove()">' : '') + '<div class="events-detail-shade"></div>' +
+      '<article class="events-detail-hero">' + (img ? '<img src="'+esc(img)+'" alt="">' : '') + '<div class="events-detail-shade"></div>' +
       '<div class="events-detail-title"><span class="events-eyebrow">HSHS EVENT</span><h1>'+esc(title(ev))+'</h1><p><i class="fas fa-calendar"></i> '+esc(dateLabel(d))+(ev.location?' &nbsp;·&nbsp; <i class="fas fa-location-dot"></i> '+esc(ev.location):'')+'</p></div></article>' +
       (ev.description || ev.details ? '<section class="events-description"><h2>About this event</h2><p>'+esc(ev.description||ev.details)+'</p></section>' : '') +
       '<section class="events-media-section"><div class="events-section-title"><div><span class="events-eyebrow">THE EVENT ALBUM</span><h2>Moments from the event</h2></div></div><div id="eventMedia" class="events-media-grid"><div class="events-state"><i class="fas fa-images"></i><strong>Loading event photos…</strong></div></div></section>';
-    loadMedia(ev.id);
+    wireImages(box);\n    loadMedia(ev.id);
   }
   async function loadMedia(id) {
     var target = root.querySelector('#eventMedia');
