@@ -15,4 +15,4 @@ assert.match(home, /bounded\(loadHomeStats\(\),\s*6500/, 'analytics should not b
 assert.match(home, /setTimeout\(finish, 5000\)/, 'home media-card script loading should have a fallback timeout');
 assert.match(bootstrap, /setTimeout\(function\(\)[\s\S]*?8000/, 'bootstrap scripts should time out instead of waiting forever');
 
-console.log('Homepage loading timeout checks passed.');
+assert.ok(home.includes('Home is taking longer than expected'), 'home should have a boot-time retry fallback');\nassert.ok(home.includes('Featured media could not load'), 'failed slots should replace skeletons with an error state');\nassert.ok(home.includes('Events feed is not connected on this page yet'), 'events should not leave permanent skeleton placeholders');\nassert.ok(home.includes('if (!tpl)'), 'missing home template should be handled');\n\nconsole.log('Homepage loading timeout checks passed.');
