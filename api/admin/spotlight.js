@@ -3,6 +3,11 @@ const { supabaseAdmin } = require("../_supabase");
 
 const CATEGORIES = new Set(["academics", "sports", "arts", "leadership", "community", "events"]);
 const clean = (v, n = 500) => String(v ?? "").trim().slice(0, n);
+const isValidDateOnly = (value) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
 const safePortrait = (value) => {
   const url = clean(value, 500);
   if (!url) return "";
@@ -42,7 +47,7 @@ module.exports = async function handler(req, res) {
         const title = clean(req.body.title, 100);
         const description = clean(req.body.description, 300);
         const date = clean(req.body.date, 10);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !title) return res.status(400).json({ error: "A title and valid anniversary date are required." });
+        if (!isValidDateOnly(date) || !title) return res.status(400).json({ error: "A title and valid anniversary date are required." });
         const value = { title, description, date, enabled: req.body.enabled === true };
         const { data, error } = await sb.from("spotlight_settings").upsert({ setting_key: "anniversary", setting_value: value, updated_at: new Date().toISOString() }, { onConflict: "setting_key" }).select("setting_value").single();
         if (error) throw error;

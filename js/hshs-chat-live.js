@@ -227,7 +227,7 @@ import { db } from "./db.js";
     state.unsubList = db.watchChats(state.uid, function (rows, err) {
       if (err) {
         if (state.live) setBanner("Chat list paused — reconnecting when the network returns.", "warn");
-        else goLocal("Chat is on this device until Firestore is available.");
+        else goLocal("Chat is on this device until the chat service is connected.");
         return;
       }
       markMode("live");
@@ -346,7 +346,7 @@ import { db } from "./db.js";
       if (open) watch(open);
     } catch (err) {
       console.warn("Chat stays local:", err);
-      goLocal("Chat is on this device until Firestore is available.");
+      goLocal("Chat is on this device until the chat service is connected.");
     }
   }
 

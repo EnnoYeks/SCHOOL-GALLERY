@@ -56,15 +56,20 @@ class Database {
     }
 
     async getAuthorMeta() {
-        const uid = await this.getCurrentUserId();
-        let name = "Campus student";
-        try {
-            if (window.HshsStore && typeof window.HshsStore.currentUser === "function") {
-                const u = window.HshsStore.currentUser();
-                if (u && u.name) name = u.name;
-            }
-        } catch (e) {}
-        return { authorId: uid, author: name };
+        const user = auth?.currentUser;
+        if (!user || user.isAnonymous) {
+            throw new Error("Sign in with your HSHS account before publishing.");
+        }
+        let profile = window.hshsProfile || null;
+        if (!profile) {
+            try { profile = JSON.parse(localStorage.getItem("userProfile") || "null"); } catch (e) {}
+        }
+        const name = String(
+            (profile && (profile.fullName || profile.name)) ||
+            user.displayName ||
+            "HSHS Student"
+        ).trim().slice(0, 80) || "HSHS Student";
+        return { authorId: user.uid, author: name };
     }
 
     normalizeItem(item) {
@@ -198,7 +203,7 @@ class Database {
                 title: String(data.title || "Untitled moment").slice(0, 200),
                 description: String(data.description || data.caption || "").slice(0, 2000),
                 category: data.category || "events",
-                class_tag: data.classTag || "Campus",
+                class_tag: null,
                 image: data.image || data.imageUrl || "",
                 image_url: data.imageUrl || data.image || "",
                 thumbnail_url: data.thumbnailUrl || data.imageUrl || data.image || "",
@@ -210,8 +215,8 @@ class Database {
                 destinations: Array.isArray(data.destinations) ? data.destinations : ["gallery"],
                 sound_id: data.soundId || null,
                 filter: data.filter || null,
-                author: data.author || meta.author,
-                author_id: data.authorId || meta.authorId,
+                author: meta.author,
+                author_id: meta.authorId,
                 likes: 0,
                 views: 0,
                 comments: 0,
@@ -222,7 +227,7 @@ class Database {
             };
             if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
             if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
-            const { data: row, error } = await supabase.from("posts").insert(payload).select().single();
+            const { data: row, error } = await supabaseSocial.from("posts").insert(payload).select().single();
             if (error) throw error;
             return this.normalizeItem(row);
         } catch (error) {
@@ -240,7 +245,7 @@ class Database {
                 title: String(data.title || "Photo").slice(0, 200),
                 description: String(data.description || "").slice(0, 2000),
                 category: data.category || "events",
-                class_tag: data.classTag || "Campus",
+                class_tag: null,
                 image: data.image || data.imageUrl || "",
                 image_url: data.imageUrl || data.image || "",
                 thumbnail_url: data.thumbnailUrl || data.imageUrl || data.image || "",
@@ -249,15 +254,15 @@ class Database {
                 media_provider: data.mediaProvider || "cloudflare-r2",
                 width: Number.isInteger(data.width) && data.width > 0 ? data.width : null,
                 height: Number.isInteger(data.height) && data.height > 0 ? data.height : null,
-                author: data.author || meta.author,
-                author_id: data.authorId || meta.authorId,
+                author: meta.author,
+                author_id: meta.authorId,
                 likes: 0,
                 views: 0,
                 comments: 0
             };
             if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
             if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
-            const { data: row, error } = await supabase.from("photos").insert(payload).select().single();
+            const { data: row, error } = await supabaseSocial.from("photos").insert(payload).select().single();
             if (error) throw error;
             return this.normalizeItem(row);
         } catch (error) {
@@ -275,7 +280,7 @@ class Database {
                 title: String(videoData.title || "Video").slice(0, 200),
                 description: String(videoData.description || "").slice(0, 2000),
                 category: videoData.category || "events",
-                class_tag: videoData.classTag || "Campus",
+                class_tag: null,
                 image: videoData.image || videoData.thumbnailUrl || videoData.imageUrl || "",
                 image_url: videoData.imageUrl || videoData.image || "",
                 thumbnail_url: videoData.thumbnailUrl || videoData.imageUrl || videoData.image || "",
@@ -285,8 +290,8 @@ class Database {
                 width: Number.isInteger(videoData.width) && videoData.width > 0 ? videoData.width : null,
                 height: Number.isInteger(videoData.height) && videoData.height > 0 ? videoData.height : null,
                 duration: videoData.duration || "",
-                author: videoData.author || meta.author,
-                author_id: videoData.authorId || meta.authorId,
+                author: meta.author,
+                author_id: meta.authorId,
                 likes: 0,
                 views: 0,
                 comments: 0,
@@ -296,7 +301,7 @@ class Database {
             if (videoData.posterKey || videoData.poster_key) payload.poster_key = videoData.posterKey || videoData.poster_key;
             if (videoData.altText || videoData.alt_text) payload.alt_text = String(videoData.altText || videoData.alt_text).slice(0, 150);
             if (videoData.eventId || videoData.event_id) payload.event_id = videoData.eventId || videoData.event_id;
-            const { data: row, error } = await supabase.from("videos").insert(payload).select().single();
+            const { data: row, error } = await supabaseSocial.from("videos").insert(payload).select().single();
             if (error) throw error;
             return this.normalizeItem(row);
         } catch (error) {
@@ -563,12 +568,22 @@ class Database {
     async createComment(collection, itemId, text) { return this.addComment(collection, itemId, text); }
     async addLike() { return false; }
     async listChats() { return []; }
-    watchChats() { return function () {}; }
+    watchChats(uid, callback) {
+        if (typeof callback === "function") {
+            Promise.resolve().then(() => callback([], new Error("Chat backend is not configured.")));
+        }
+        return function () {};
+    }
     async upsertChat() { return false; }
     async listMessages() { return []; }
     async sendMessage() { return null; }
     async updateMessage() { return false; }
-    watchMessages() { return function () {}; }
+    watchMessages(chatId, callback) {
+        if (typeof callback === "function") {
+            Promise.resolve().then(() => callback([], new Error("Chat backend is not configured.")));
+        }
+        return function () {};
+    }
     realUid() { return ""; }
     followDocId(a, b) { return String(a) + "_" + String(b); }
     shapeUser(id, raw) { return { id, uid: id, ...(raw || {}) }; }
