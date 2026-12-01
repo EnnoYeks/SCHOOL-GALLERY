@@ -358,7 +358,17 @@ export async function loadSlots(keys, containers, options = {}) {
   });
   if (!unique.length) return {};
   const url = PUBLIC_API + "?keys=" + encodeURIComponent(unique.join(","));
-  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;\n  const timeout = controller ? setTimeout(() => controller.abort(), 6500) : null;\n  let response;\n  try { response = await fetch(url, { cache: options.noStore ? "no-store" : "default", signal: controller ? controller.signal : undefined }); }\n  finally { if (timeout) clearTimeout(timeout); }
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timeout = controller ? setTimeout(() => controller.abort(), 6500) : null;
+  let response;
+  try {
+    response = await fetch(url, {
+      cache: options.noStore ? "no-store" : "default",
+      signal: controller ? controller.signal : undefined
+    });
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
   if (!response.ok) throw new Error("Media slots could not be loaded (" + response.status + ")");
   const payload = await response.json();
   const byKey = new Map((payload.slots || []).map(slot => [slot.key, slot]));
