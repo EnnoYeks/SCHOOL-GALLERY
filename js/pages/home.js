@@ -438,10 +438,31 @@
     document.dispatchEvent(new CustomEvent('hshs:page'));
   }
 
+  function showBootFallback() {
+    if (global.__hshsHomeMounted) return;
+    var root = document.getElementById('hshs-page');
+    if (!root) {
+      root = document.createElement('main');
+      root.id = 'hshs-page';
+      document.body.appendChild(root);
+    }
+    if (root.querySelector('.hshs-home-boot-fallback')) return;
+    root.innerHTML = '<section class="hshs-home-boot-fallback" style="min-height:65vh;display:grid;place-content:center;text-align:center;padding:24px;color:#fff;background:#071433"><h1>HSHS World</h1><p>Home is taking longer than expected to start.</p><p>Check your connection, or retry.</p><button type="button" id="hshsHomeBootRetry" style="padding:12px 20px;border:0;border-radius:14px;background:#6d7cff;color:#fff;font-weight:700">Retry</button></section>';
+    var retry = document.getElementById('hshsHomeBootRetry');
+    if (retry) retry.addEventListener('click', function () { location.reload(); });
+    if (typeof window.__hshsRevealPage === 'function') window.__hshsRevealPage();
+    else {
+      document.documentElement.classList.remove('hshs-booting');
+      document.documentElement.classList.add('hshs-ready');
+    }
+  }
+
   function boot() {
+    var bootFallbackTimer = setTimeout(showBootFallback, 9000);
     function go() {
       if (!isPage()) return;
       if (!global.HshsRender) { setTimeout(go, 40); return; }
+      clearTimeout(bootFallbackTimer);
       mount();
     }
     if (global.HshsApp && typeof global.HshsApp.whenReady === 'function') global.HshsApp.whenReady(go);
