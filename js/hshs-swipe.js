@@ -126,7 +126,8 @@
         pendingNav = null;
         x = 0; v = 0; target = 0;
         paint();
-        if (typeof window.__hshsNavigate === 'function') window.__hshsNavigate(href);\n        else location.assign(href);
+        if (typeof window.__hshsNavigate === 'function') window.__hshsNavigate(href);
+        else location.assign(href);
         requestAnimationFrame(function () {
             x = 0; v = 0; target = 0;
             var s = stage();
