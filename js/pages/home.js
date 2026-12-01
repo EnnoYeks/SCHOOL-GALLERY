@@ -128,7 +128,7 @@
 
   function eventCard(ev) {
     if (!ev) return '<div class="home-empty"><i class="fas fa-calendar-days"></i><strong>No events yet</strong></div>';
-    var d = new Date(ev.date || ev.startsAt || Date.now());
+    var rawDate = ev.date || ev.starts_at || ev.startsAt || ev.start_date || ev.startDate || Date.now();\n    var d = typeof rawDate === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(rawDate) ? new Date(rawDate + 'T00:00:00') : new Date(rawDate);\n    if (isNaN(d)) d = new Date();
     return '<article class="home-event-card"><div class="home-event-date"><small>' +
       esc(d.toLocaleString('en-US', { month: 'short' })) + '</small><strong>' + esc(String(d.getDate())) +
       '</strong></div><div><h3>' + esc(ev.title || ev.name || 'School event') + '</h3><p>' +
