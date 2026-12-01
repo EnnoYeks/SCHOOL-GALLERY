@@ -56,7 +56,7 @@
       var node = document.getElementById(id);
       if (node && node.parentNode) node.parentNode.removeChild(node);
     });
-    releaseStuckSkeletons();
+    // Skeletons and home background stay. Real mounts remove them.
   }
 
   function section(host, state, opts) {
@@ -79,27 +79,19 @@
   }
 
   function releaseStuckSkeletons() {
-    document.querySelectorAll('.hshs-load-skel, .hshs-section-skel, .home-skeleton').forEach(function (sk) {
+    // Only clear section-level stuck skels. Full-page skeletons + home bg remain.
+    document.querySelectorAll('.hshs-section-skel').forEach(function (sk) {
       if (sk.parentNode) sk.parentNode.removeChild(sk);
     });
   }
 
-  // Immediate paint
   paintNow();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintNow);
   else paintNow();
   global.__hshsRevealPage = paintNow;
 
-  // Hard safety: never leave the user on a perpetual loading screen
-  setTimeout(function () {
-    paintNow();
-    releaseStuckSkeletons();
-    // If the page is still completely empty, inject a minimal visible fallback
-    var page = document.getElementById('hshs-page');
-    if (page && !page.children.length && !document.querySelector('.hshs-home-boot-fallback, .hshs-account-page, .gallery-grid, .vibe-hero')) {
-      page.innerHTML = '<section style="min-height:70vh;display:grid;place-content:center;text-align:center;padding:28px;color:#e8eefc;background:#071433"><h1 style="margin:0 0 12px;font-size:1.6rem">HSHS World</h1><p style="opacity:.85;margin:0 0 18px">Taking longer than usual to load.</p><button type="button" onclick="location.reload()" style="padding:12px 22px;border:0;border-radius:14px;background:#6d7cff;color:#fff;font-weight:700;cursor:pointer">Retry</button></section>';
-    }
-  }, 5000);
+  // Soft safety: after 12s only clear stuck section skels
+  setTimeout(releaseStuckSkeletons, 12000);
 
   function repeat(html, n) {
     n = n || 1;
