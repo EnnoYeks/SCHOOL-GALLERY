@@ -3,8 +3,20 @@
   if (g.__hshsEventsPage) return;
   g.__hshsEventsPage = true;
   var root, events = [], filter = 'upcoming', eventId = '';
-  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
-  function dateValue(ev) { var v = ev.date || ev.starts_at || ev.startsAt || ev.start_date || ev.startDate; var d = v ? new Date(v) : null; return d && !isNaN(d) ? d : null; }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'})[c]; }); }
+  function dateValue(ev) {
+    var v = ev.date || ev.starts_at || ev.startsAt || ev.start_date || ev.startDate;
+    if (!v) return null;
+    // Date-only strings (YYYY-MM-DD) must be treated as local calendar dates,
+    // otherwise UTC midnight shifts the day in western timezones.
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+      var parts = v.split('-');
+      var local = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+      return isNaN(local) ? null : local;
+    }
+    var d = new Date(v);
+    return d && !isNaN(d) ? d : null;
+  }
   function dateLabel(d) { return d ? d.toLocaleDateString(undefined, {weekday:'short',month:'short',day:'numeric',year:'numeric'}) : 'Date to be announced'; }
   function mediaUrl(item) {
     if (g.HshsStorage && typeof g.HshsStorage.mediaUrl === 'function') { try { var u = g.HshsStorage.mediaUrl(item); if (u) return u; } catch (e) {} }
@@ -66,6 +78,14 @@
       try { var q=g.supabase.from(table).select('*').eq('event_id',id).limit(80); if(table==='posts')q=q.eq('status','published'); var r=await q; if(r.error)throw r.error; return (r.data||[]).map(function(row){row.__table=table;row.__video=table==='videos'||/video/i.test(row.type||'');return row;}); } catch(e){return [];}
     }));
     var items=results.flat().filter(function(x){return !!mediaUrl(x);});
+    // Deduplicate: batch uploads can write both a post and a photo row for the same media.
+    var seen = Object.create(null);
+    items = items.filter(function(item){
+      var key = item.media_key || item.mediaKey || item.image_url || item.image || item.thumbnail_url || item.id || mediaUrl(item);
+      if (!key || seen[key]) return false;
+      seen[key] = true;
+      return true;
+    });
     items.sort(function(a,b){return new Date(b.created_at||b.createdAt||0)-new Date(a.created_at||a.createdAt||0);});
     if(!items.length){target.innerHTML='<div class="events-state"><i class="fas fa-camera"></i><strong>No media linked to this event yet</strong><p>Photos and videos uploaded with this event association will appear here.</p></div>';return;}
     target.innerHTML=items.map(function(item){var url=mediaUrl(item),isVideo=item.__video;return '<a class="events-media-item '+(isVideo?'is-video':'')+'" href="'+esc(url)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+esc(item.thumbnail_url||item.image_url||item.image||url)+'" alt="'+esc(item.title||item.description||'Event memory')+'"><span class="events-media-overlay">'+(isVideo?'<i class="fas fa-play"></i>':'<i class="fas fa-expand"></i>')+'</span><span class="events-media-caption">'+esc(item.title||item.description||item.caption||'')+'</span></a>';}).join('');
