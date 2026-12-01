@@ -343,12 +343,16 @@
     ['totalPhotos', 'totalVideos', 'totalStudents', 'totalLikes'].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
+      if (id === 'totalStudents' && stats[id] == null) {
+        el.removeAttribute('data-count');
+        el.textContent = '—';
+        return;
+      }
       el.setAttribute('data-count', String(Number(stats[id] || 0)));
       el.textContent = formatCount(Number(stats[id] || 0));
     });
     animateCounts();
   }
-
   function bounded(promise, ms, fallback) {
     return new Promise(function (resolve) {
       var done = false;
