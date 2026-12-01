@@ -362,7 +362,23 @@
       ]);
       if (token !== renderToken) return;
       paintStats(results[1] || {});
+      if (!results[0]) {
+        var failedGrid = document.getElementById("featuredGrid");
+        if (failedGrid) {
+          failedGrid.innerHTML = '<div class="home-empty home-feature-empty"><strong>Featured media could not load</strong><p>Check your connection and try again.</p><button type="button" data-hshs-home-retry>Retry</button></div>';
+          var retryButton = failedGrid.querySelector("[data-hshs-home-retry]");
+          if (retryButton) retryButton.addEventListener("click", renderData);
+        }
+        ["homeTrendA", "homeTrendB"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.innerHTML = '<div class="home-empty"><strong>Trending is temporarily unavailable</strong></div>';
+        });
+      }
       bounded(applyCustomHero(), 3500, null);
+      var eventA = document.getElementById("homeEventA");
+      var eventB = document.getElementById("homeEventB");
+      if (eventA) eventA.innerHTML = '<div class="home-empty"><strong>Events feed is not connected on this page yet</strong></div>';
+      if (eventB) eventB.hidden = true;
       var trendSection = document.getElementById('homeTrendA') && document.getElementById('homeTrendA').closest('.home-section');
       var trendA = document.getElementById('homeTrendA');
       var trendB = document.getElementById('homeTrendB');
