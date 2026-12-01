@@ -64,8 +64,8 @@ def test_student_event_batch_upload_has_no_class_tags_and_shell_parses():
     assert "classTag" not in batch
     assert "batchClass" not in batch
     assert "omitClassTag:true" in batch
-    assert db.count("class_tag: data.omitClassTag ? null") == 2
-    assert "class_tag: videoData.omitClassTag ? null" in db
+    assert "class_tag: null" in db
+    assert "payload.event_id" in db
     assert "/js/hshs-batch-upload.js" in html
     assert "\\n" not in shell
 

@@ -121,77 +121,6 @@
         card.appendChild(actions);
         return actions;
     }
-    function ensureComments(card, post) {
-        try {
-            if (!card || card.querySelector('.hshs-comments-panel')) return;
-            var panel = document.createElement('div');
-            panel.className = 'hshs-comments-panel';
-            panel.hidden = true;
-
-            var head = document.createElement('div');
-            head.className = 'hshs-comments-head';
-            head.innerHTML = '<strong>Comments</strong>';
-            var closeBtn = document.createElement('button');
-            closeBtn.type = 'button';
-            closeBtn.className = 'hshs-comments-close';
-            closeBtn.setAttribute('aria-label', 'Close comments');
-            closeBtn.textContent = '\u00d7';
-            head.appendChild(closeBtn);
-
-            var list = document.createElement('div');
-            list.className = 'hshs-comments-list';
-
-            var form = document.createElement('form');
-            form.className = 'hshs-comment-form';
-            var input = document.createElement('input');
-            input.type = 'text';
-            input.placeholder = 'Write a comment';
-            input.required = true;
-            var submit = document.createElement('button');
-            submit.type = 'submit';
-            submit.className = 'hshs-btn';
-            submit.textContent = 'Post';
-            form.appendChild(input);
-            form.appendChild(submit);
-
-            panel.appendChild(head);
-            panel.appendChild(list);
-            panel.appendChild(form);
-            card.appendChild(panel);
-
-            function render() {
-                try {
-                    var s = store();
-                    var rows = s && s.getState ? (s.getState().comments || []).filter(function (c) { return c.postId === post.id; }).slice(0, 30) : [];
-                    list.innerHTML = '';
-                    if (!rows.length) {
-                        var p = document.createElement('div'); p.className = 'hshs-no-comments'; p.textContent = 'No comments yet'; list.appendChild(p); return;
-                    }
-                    rows.forEach(function (c) {
-                        var r = document.createElement('div'); r.className = 'hshs-comment-row';
-                        var b = document.createElement('b'); b.innerHTML = escapeHtml(c.author || 'Student');
-                        var span = document.createElement('span'); span.innerHTML = escapeHtml(c.text);
-                        r.appendChild(b); r.appendChild(span); list.appendChild(r);
-                    });
-                } catch (e) { /* ignore render errors */ }
-            }
-            closeBtn.onclick = function () { panel.hidden = true; };
-            form.onsubmit = function (e) {
-                e.preventDefault();
-                var s = store();
-                if (!s || !s.addComment) return;
-                var result;
-                try { result = s.addComment(post.id, input.value); } catch (e) { result = { ok: false, error: 'Failed' }; }
-                if (!result || !result.ok) { toast(result && result.error || 'Could not post comment'); return; }
-                input.value = '';
-                var count = card.querySelector('.comment-action .action-count');
-                if (count) count.textContent = formatCount(post.comments);
-                render();
-            };
-            panel.__render = render;
-            render();
-        } catch (e) { /* ignore */ }
-    }
     function wireCard(card) {
         try {
             var s = store();
@@ -247,17 +176,17 @@
             }
             if (comment) {
                 comment.onclick = function (e) {
-                    e.preventDefault(); e.stopPropagation();
-                    ensureComments(card, post);
-                    var panel = card.querySelector('.hshs-comments-panel');
-                    if (!panel) return;
-                    panel.hidden = false;
-                    if (panel.__render) panel.__render();
-                    var input = panel.querySelector('input');
-                    if (input) setTimeout(function () { input.focus(); }, 30);
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var comments = window.HshsComments;
+                    var target = comments && comments.resolveTarget ? comments.resolveTarget(card, post) : null;
+                    if (!target) {
+                        toast('Comments are available for published posts, photos and videos.');
+                        return;
+                    }
+                    comments.open(target.collection, target.id, card);
                 };
             }
-            ensureComments(card, post);
         } catch (e) { /* ignore wiring errors */ }
     }
 
@@ -332,7 +261,11 @@
     function scan(root) {
         try {
             var scope = root || document;
-            scope.querySelectorAll('[data-post-id], [data-photo-id], .vibe-feat, .vibe-row').forEach(function (card) {
+            var selector = '[data-post-id], [data-photo-id], [data-video-id], .vibe-feat, .vibe-row';
+            var cards = [];
+            if (scope.nodeType === 1 && scope.matches && scope.matches(selector)) cards.push(scope);
+            if (scope.querySelectorAll) cards = cards.concat(Array.from(scope.querySelectorAll(selector)));
+            cards.forEach(function (card) {
                 try {
                     if (!card.getAttribute('data-post-id')) stableLegacyId(card);
                     wireCard(card);
@@ -341,19 +274,33 @@
             wirePeople(scope);
         } catch (e) { /* ignore scan errors */ }
     }
+    function refreshCommentCounts() {
+        if (window.HshsComments && window.HshsComments.refresh) window.HshsComments.refresh(document);
+    }
     function init() {
         scan(document);
+        refreshCommentCounts();
         try {
             var observer = new MutationObserver(function (records) {
+                var cardsChanged = false;
+                var selector = '[data-post-id], [data-photo-id], [data-video-id], [data-buzz-id], [data-id], .vibe-feat, .vibe-row';
                 records.forEach(function (record) {
-                    record.addedNodes.forEach(function (node) { if (node.nodeType === 1) scan(node); });
+                    record.addedNodes.forEach(function (node) {
+                        if (node.nodeType !== 1 || (node.closest && node.closest('#hshsCommentSheet'))) return;
+                        var hasMediaCard = (node.matches && node.matches(selector)) ||
+                            (node.querySelector && node.querySelector(selector));
+                        if (!hasMediaCard) return;
+                        scan(node);
+                        cardsChanged = true;
+                    });
                 });
+                if (cardsChanged) refreshCommentCounts();
             });
             observer.observe(document.body, { childList: true, subtree: true });
         } catch (e) { /* ignore observer errors */ }
-        document.addEventListener('hshs:storechange', function () { try { scan(document); } catch (e) {} });
+        document.addEventListener('hshs:storechange', function () { try { scan(document); refreshCommentCounts(); } catch (e) {} });
         document.addEventListener('hshs:notify', function () { try { scan(document); } catch (e) {} });
-        document.addEventListener('hshs:auth', function () { try { scan(document); } catch (e) {} });
+        document.addEventListener('hshs:auth', function () { try { scan(document); refreshCommentCounts(); } catch (e) {} });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();

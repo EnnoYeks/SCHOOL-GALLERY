@@ -2,7 +2,7 @@
 // NAVIGATION & UI INTERACTIONS
 // ============================================
 
-var HSHS_ASSET_VER = '261129reports1';
+var HSHS_ASSET_VER = '261130comments1';
 window.__hshsAssetVer = HSHS_ASSET_VER;
 
 (function () {
@@ -99,16 +99,8 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('pageshow', function (e) {
         if (e.persisted) reveal();
     });
-    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-        navigator.serviceWorker.getRegistrations().then(function (regs) {
-            regs.forEach(function (reg) { reg.unregister(); });
-        }).catch(function () {});
-    }
-    if (window.caches && caches.keys) {
-        caches.keys().then(function (keys) {
-            keys.forEach(function (key) { caches.delete(key); });
-        }).catch(function () {});
-    }
+    // Do not unregister service workers or clear Cache Storage on every page load.
+    // The stale-boot recovery above only needs to handle the page lifecycle.
 })();
 
 (function loadHshsMobileShell() {
@@ -157,6 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
     addCss('hshs-social-css', 'hshs-social.css');
     addCss('hshs-social-loop-css', 'hshs-social-loop.css');
     addCss('hshs-social-actions-css', 'hshs-social-actions.css');
+    addCss('hshs-engage-css', 'hshs-engage.css');
     addCss('hshs-motion-css', 'gallery-transitions.css');
     addCss('hshs-page-swipe-css', 'page-swipe.css');
     addCss('hshs-chat-spring-css', 'hshs-chat-spring.css');
@@ -182,6 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
     add('hshs-local-social-js', 'hshs-local-social.js');
     add('hshs-people-js', 'hshs-people.js');
     add('hshs-social-js', 'hshs-social.js');
+    add('hshs-comments-js', 'hshs-comments.js');
     add('hshs-social-actions-js', 'hshs-social-actions.js');
     add('hshs-report-actions-js', 'hshs-report-actions.js');
     add('hshs-notify-js', 'hshs-notify.js');

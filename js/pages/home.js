@@ -32,8 +32,11 @@
       script.src = src;
       script.async = false;
       if (id) script.id = id;
-      script.onload = resolve;
-      script.onerror = resolve;
+      var settled = false;
+      function finish() { if (settled) return; settled = true; clearTimeout(timer); resolve(); }
+      var timer = setTimeout(finish, 5000);
+      script.onload = finish;
+      script.onerror = finish;
       document.head.appendChild(script);
     });
   }
@@ -228,7 +231,11 @@
     var base = heroWorkerBase();
     if (!base) return;
     try {
-      var response = await fetch(base + '/home/hero', { cache: 'no-store' });
+      var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 3000) : null;
+      var response;
+      try { response = await fetch(base + '/home/hero', { cache: 'no-store', signal: controller ? controller.signal : undefined }); }
+      finally { if (timer) clearTimeout(timer); }
       if (!response.ok) return;
       var payload = await response.json();
       var slides = Array.isArray(payload && payload.slides) ? payload.slides.filter(function (slide) {
@@ -330,6 +337,14 @@
     animateCounts();
   }
 
+  function bounded(promise, ms, fallback) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(fallback); } }, ms);
+      Promise.resolve(promise).then(function (value) { if (done) return; done = true; clearTimeout(timer); resolve(value); }, function () { if (done) return; done = true; clearTimeout(timer); resolve(fallback); });
+    });
+  }
+
   async function renderData() {
     var token = ++renderToken;
     var containers = {
@@ -340,14 +355,30 @@
     };
     try {
       var results = await Promise.all([
-        import('/js/media-slots.js?v=261129reports1').then(function (mediaSlots) {
+        bounded(import('/js/media-slots.js?v=261201homefix1').then(function (mediaSlots) {
           return mediaSlots.loadSlots(Object.keys(containers), containers, { skeletonCount: 3 });
-        }),
-        loadHomeStats()
+        }), 8000, null),
+        bounded(loadHomeStats(), 6500, { totalPhotos: 0, totalVideos: 0, totalStudents: 0, totalLikes: 0 })
       ]);
       if (token !== renderToken) return;
       paintStats(results[1] || {});
-      await applyCustomHero();
+      if (!results[0]) {
+        var failedGrid = document.getElementById("featuredGrid");
+        if (failedGrid) {
+          failedGrid.innerHTML = '<div class="home-empty home-feature-empty"><strong>Featured media could not load</strong><p>Check your connection and try again.</p><button type="button" data-hshs-home-retry>Retry</button></div>';
+          var retryButton = failedGrid.querySelector("[data-hshs-home-retry]");
+          if (retryButton) retryButton.addEventListener("click", renderData);
+        }
+        ["homeTrendA", "homeTrendB"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.innerHTML = '<div class="home-empty"><strong>Trending is temporarily unavailable</strong></div>';
+        });
+      }
+      bounded(applyCustomHero(), 3500, null);
+      var eventA = document.getElementById("homeEventA");
+      var eventB = document.getElementById("homeEventB");
+      if (eventA) eventA.innerHTML = '<div class="home-empty"><strong>Events feed is not connected on this page yet</strong></div>';
+      if (eventB) eventB.hidden = true;
       var trendSection = document.getElementById('homeTrendA') && document.getElementById('homeTrendA').closest('.home-section');
       var trendA = document.getElementById('homeTrendA');
       var trendB = document.getElementById('homeTrendB');
@@ -410,8 +441,15 @@
     loadOnce('/css/hshs-glass.css?v=261124mediafix1', 'hshs-glass-css');
     loadOnce('/css/hshs-media-cards.css?v=261124mediafix1', 'hshs-media-cards-css');
     var tpl = global.HshsTemplates && global.HshsTemplates.home;
-    if (tpl && global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl);
-    else if (tpl) root.innerHTML = tpl;
+    if (!tpl) {
+      showBootFallback();
+      global.__hshsHomeMounted = true;
+      if (typeof window.__hshsRevealPage === "function") window.__hshsRevealPage();
+      document.dispatchEvent(new CustomEvent("hshs:page"));
+      return;
+    }
+    if (global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl);
+    else root.innerHTML = tpl;
     var grid = document.getElementById('featuredGrid');
     if (grid && !grid.querySelector('.home-feature-card') && !grid.querySelector('.home-skeleton')) {
       grid.innerHTML = '<div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div>';
@@ -423,10 +461,31 @@
     document.dispatchEvent(new CustomEvent('hshs:page'));
   }
 
+  function showBootFallback() {
+    if (global.__hshsHomeMounted) return;
+    var root = document.getElementById('hshs-page');
+    if (!root) {
+      root = document.createElement('main');
+      root.id = 'hshs-page';
+      document.body.appendChild(root);
+    }
+    if (root.querySelector('.hshs-home-boot-fallback')) return;
+    root.innerHTML = '<section class="hshs-home-boot-fallback" style="min-height:65vh;display:grid;place-content:center;text-align:center;padding:24px;color:#fff;background:#071433"><h1>HSHS World</h1><p>Home is taking longer than expected to start.</p><p>Check your connection, or retry.</p><button type="button" id="hshsHomeBootRetry" style="padding:12px 20px;border:0;border-radius:14px;background:#6d7cff;color:#fff;font-weight:700">Retry</button></section>';
+    var retry = document.getElementById('hshsHomeBootRetry');
+    if (retry) retry.addEventListener('click', function () { location.reload(); });
+    if (typeof window.__hshsRevealPage === 'function') window.__hshsRevealPage();
+    else {
+      document.documentElement.classList.remove('hshs-booting');
+      document.documentElement.classList.add('hshs-ready');
+    }
+  }
+
   function boot() {
+    var bootFallbackTimer = setTimeout(showBootFallback, 9000);
     function go() {
       if (!isPage()) return;
       if (!global.HshsRender) { setTimeout(go, 40); return; }
+      clearTimeout(bootFallbackTimer);
       mount();
     }
     if (global.HshsApp && typeof global.HshsApp.whenReady === 'function') global.HshsApp.whenReady(go);

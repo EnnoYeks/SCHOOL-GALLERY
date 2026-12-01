@@ -3,7 +3,7 @@
   if (g.__hshsEventsPage) return;
   g.__hshsEventsPage = true;
   var root, events = [], filter = 'upcoming', eventId = '';
-  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'})[c]; }); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function dateValue(ev) {
     var v = ev.date || ev.starts_at || ev.startsAt || ev.start_date || ev.startDate;
     if (!v) return null;
