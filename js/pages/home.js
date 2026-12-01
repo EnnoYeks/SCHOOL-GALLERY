@@ -228,7 +228,7 @@
     var base = heroWorkerBase();
     if (!base) return;
     try {
-      var response = await fetch(base + '/home/hero', { cache: 'no-store' });
+      var response = await fetch(base + '/home/hero', { cache: 'no-store', signal: (function () { var c = new AbortController(); setTimeout(function () { c.abort(); }, 3500); return c.signal; })() });
       if (!response.ok) return;
       var payload = await response.json();
       var slides = Array.isArray(payload && payload.slides) ? payload.slides.filter(function (slide) {
@@ -330,7 +330,7 @@
     animateCounts();
   }
 
-  async function renderData() {
+  function bounded(promise, ms, label) {\n    return new Promise(function (resolve, reject) {\n      var timer = setTimeout(function () { reject(new Error(label + ' timed out')); }, ms);\n      Promise.resolve(promise).then(function (value) { clearTimeout(timer); resolve(value); }, function (error) { clearTimeout(timer); reject(error); });\n    });\n  }\n\n  async function renderData() {
     var token = ++renderToken;
     var containers = {
       home_hero: document.querySelector('.vibe-hero-photos'),
@@ -340,14 +340,14 @@
     };
     try {
       var results = await Promise.all([
-        import('/js/media-slots.js?v=261129reports1').then(function (mediaSlots) {
+        import('/js/media-slots.js?v=261201fix1').then(function (mediaSlots) {
           return mediaSlots.loadSlots(Object.keys(containers), containers, { skeletonCount: 3 });
         }),
         loadHomeStats()
       ]);
       if (token !== renderToken) return;
       paintStats(results[1] || {});
-      await applyCustomHero();
+      await bounded(applyCustomHero(), 4000, 'Home hero');
       var trendSection = document.getElementById('homeTrendA') && document.getElementById('homeTrendA').closest('.home-section');
       var trendA = document.getElementById('homeTrendA');
       var trendB = document.getElementById('homeTrendB');
@@ -404,11 +404,11 @@
     }
     document.documentElement.setAttribute('data-hshs-page', 'home');
     if (global.HshsPaint) global.HshsPaint.now();
-    loadOnce('/css/home.css?v=261124mediafix1', 'hshs-home-css');
-    loadOnce('/css/hshs-home-polish.css?v=261124mediafix1', 'hshs-home-polish-css');
-    loadOnce('/css/hshs-vibe-home.css?v=261124mediafix1', 'hshs-vibe-home-css');
-    loadOnce('/css/hshs-glass.css?v=261124mediafix1', 'hshs-glass-css');
-    loadOnce('/css/hshs-media-cards.css?v=261124mediafix1', 'hshs-media-cards-css');
+    loadOnce('/css/home.css?v=261201fix1', 'hshs-home-css');
+    loadOnce('/css/hshs-home-polish.css?v=261201fix1', 'hshs-home-polish-css');
+    loadOnce('/css/hshs-vibe-home.css?v=261201fix1', 'hshs-vibe-home-css');
+    loadOnce('/css/hshs-glass.css?v=261201fix1', 'hshs-glass-css');
+    loadOnce('/css/hshs-media-cards.css?v=261201fix1', 'hshs-media-cards-css');
     var tpl = global.HshsTemplates && global.HshsTemplates.home;
     if (tpl && global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl);
     else if (tpl) root.innerHTML = tpl;
@@ -416,7 +416,7 @@
     if (grid && !grid.querySelector('.home-feature-card') && !grid.querySelector('.home-skeleton')) {
       grid.innerHTML = '<div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div>';
     }
-    await loadScriptOnce('/js/hshs-media-cards.js?v=261124mediafix1', 'hshs-media-cards');
+    await loadScriptOnce('/js/hshs-media-cards.js?v=261201fix1', 'hshs-media-cards');
     renderData();
     global.__hshsHomeMounted = true;
     if (typeof window.__hshsRevealPage === 'function') window.__hshsRevealPage();
