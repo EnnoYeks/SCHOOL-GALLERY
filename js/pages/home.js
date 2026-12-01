@@ -147,7 +147,7 @@
   async function loadReal() {
     var db = global.db;
     var posts = [];
-    var stats = { totalPhotos: 0, totalVideos: 0, totalStudents: 0, totalLikes: 0 };
+    var stats = { totalPhotos: 0, totalVideos: 0, totalStudents: null, totalLikes: 0 };
     var dbError = null;
     if (db) {
       try {
@@ -318,7 +318,7 @@
         var result = await db.getAnalytics();
         stats.totalPhotos = Number(result && result.totalPhotos) || 0;
         stats.totalVideos = Number(result && result.totalVideos) || 0;
-        stats.totalStudents = Number(result && result.totalStudents) || 0;
+        stats.totalStudents = result && result.totalStudents != null ? Number(result.totalStudents) : null;
         stats.totalLikes = Number(result && result.totalLikes) || 0;
       }
     } catch (error) {
@@ -345,6 +345,27 @@
     });
   }
 
+  async function loadUpcomingEvents() {
+    var db = global.db;
+    if (!db) return [];
+    try {
+      if (typeof db.getUpcomingEvents === 'function') return await db.getUpcomingEvents(2) || [];
+      if (typeof db.getEvents === 'function') {
+        var all = await db.getEvents(60) || [];
+        var today = new Date(); today.setHours(0, 0, 0, 0);
+        return all.filter(function (ev) {
+          var raw = ev && (ev.date || ev.starts_at || ev.startsAt || ev.start_date);
+          if (!raw) return false;
+          var d = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(raw)) ? new Date(raw + 'T00:00:00') : new Date(raw);
+          return !isNaN(d) && d >= today;
+        }).sort(function (a, b) { return new Date(a.date || a.starts_at || a.startsAt) - new Date(b.date || b.starts_at || b.startsAt); }).slice(0, 2);
+      }
+    } catch (error) {
+      console.warn('[HSHS] Upcoming events unavailable:', error && error.message || error);
+    }
+    return [];
+  }
+
   async function renderData() {
     var token = ++renderToken;
     var containers = {
@@ -358,7 +379,7 @@
         bounded(import('/js/media-slots.js?v=261201homefix1').then(function (mediaSlots) {
           return mediaSlots.loadSlots(Object.keys(containers), containers, { skeletonCount: 3 });
         }), 8000, null),
-        bounded(loadHomeStats(), 6500, { totalPhotos: 0, totalVideos: 0, totalStudents: 0, totalLikes: 0 })
+        bounded(loadHomeStats(), 6500, { totalPhotos: 0, totalVideos: 0, totalStudents: null, totalLikes: 0 }),\n        bounded(loadUpcomingEvents(), 5000, [])
       ]);
       if (token !== renderToken) return;
       paintStats(results[1] || {});
@@ -377,8 +398,12 @@
       bounded(applyCustomHero(), 3500, null);
       var eventA = document.getElementById("homeEventA");
       var eventB = document.getElementById("homeEventB");
-      if (eventA) eventA.innerHTML = '<div class="home-empty"><strong>Events feed is not connected on this page yet</strong></div>';
-      if (eventB) eventB.hidden = true;
+      var upcoming = Array.isArray(results[2]) ? results[2] : [];
+      if (eventA) eventA.innerHTML = upcoming.length ? eventCard(upcoming[0]) : '<div class="home-empty"><i class="fas fa-calendar-days"></i><strong>No upcoming events</strong><p>Check the Events page for school updates.</p></div>';
+      if (eventB) {
+        eventB.hidden = !upcoming[1];
+        eventB.innerHTML = upcoming[1] ? eventCard(upcoming[1]) : '';
+      }
       var trendSection = document.getElementById('homeTrendA') && document.getElementById('homeTrendA').closest('.home-section');
       var trendA = document.getElementById('homeTrendA');
       var trendB = document.getElementById('homeTrendB');
