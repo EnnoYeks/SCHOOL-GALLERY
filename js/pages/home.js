@@ -128,7 +128,9 @@
 
   function eventCard(ev) {
     if (!ev) return '<div class="home-empty"><i class="fas fa-calendar-days"></i><strong>No events yet</strong></div>';
-    var rawDate = ev.date || ev.starts_at || ev.startsAt || ev.start_date || ev.startDate || Date.now();\n    var d = typeof rawDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? new Date(rawDate + 'T00:00:00') : new Date(rawDate);\n    if (isNaN(d)) d = new Date();
+    var rawDate = ev.date || ev.starts_at || ev.startsAt || ev.start_date || ev.startDate || Date.now();
+    var d = typeof rawDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? new Date(rawDate + 'T00:00:00') : new Date(rawDate);
+    if (isNaN(d)) d = new Date();
     return '<article class="home-event-card"><div class="home-event-date"><small>' +
       esc(d.toLocaleString('en-US', { month: 'short' })) + '</small><strong>' + esc(String(d.getDate())) +
       '</strong></div><div><h3>' + esc(ev.title || ev.name || 'School event') + '</h3><p>' +
@@ -293,6 +295,11 @@
         el.textContent = '—';
         return;
       }
+      if (id === 'totalStudents' && stats[id] == null) {
+        el.removeAttribute('data-count');
+        el.textContent = '—';
+        return;
+      }
       el.setAttribute('data-count', String(Number(stats[id] || 0)));
       el.textContent = formatCount(Number(stats[id] || 0));
     });
@@ -384,7 +391,8 @@
         bounded(import('/js/media-slots.js?v=261201homefix1').then(function (mediaSlots) {
           return mediaSlots.loadSlots(Object.keys(containers), containers, { skeletonCount: 3 });
         }), 8000, null),
-        bounded(loadHomeStats(), 6500, { totalPhotos: 0, totalVideos: 0, totalStudents: null, totalLikes: 0 }),\n        bounded(loadUpcomingEvents(), 5000, [])
+        bounded(loadHomeStats(), 6500, { totalPhotos: 0, totalVideos: 0, totalStudents: null, totalLikes: 0 }),
+        bounded(loadUpcomingEvents(), 5000, [])
       ]);
       if (token !== renderToken) return;
       paintStats(results[1] || {});
