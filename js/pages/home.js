@@ -128,7 +128,7 @@
 
   function eventCard(ev) {
     if (!ev) return '<div class="home-empty"><i class="fas fa-calendar-days"></i><strong>No events yet</strong></div>';
-    var rawDate = ev.date || ev.starts_at || ev.startsAt || ev.start_date || ev.startDate || Date.now();\n    var d = typeof rawDate === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(rawDate) ? new Date(rawDate + 'T00:00:00') : new Date(rawDate);\n    if (isNaN(d)) d = new Date();
+    var rawDate = ev.date || ev.starts_at || ev.startsAt || ev.start_date || ev.startDate || Date.now();\n    var d = typeof rawDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? new Date(rawDate + 'T00:00:00') : new Date(rawDate);\n    if (isNaN(d)) d = new Date();
     return '<article class="home-event-card"><div class="home-event-date"><small>' +
       esc(d.toLocaleString('en-US', { month: 'short' })) + '</small><strong>' + esc(String(d.getDate())) +
       '</strong></div><div><h3>' + esc(ev.title || ev.name || 'School event') + '</h3><p>' +
@@ -288,6 +288,11 @@
     ['totalPhotos', 'totalVideos', 'totalStudents', 'totalLikes'].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
+      if (id === 'totalStudents' && stats[id] == null) {
+        el.removeAttribute('data-count');
+        el.textContent = '—';
+        return;
+      }
       el.setAttribute('data-count', String(Number(stats[id] || 0)));
       el.textContent = formatCount(Number(stats[id] || 0));
     });
@@ -356,7 +361,7 @@
         return all.filter(function (ev) {
           var raw = ev && (ev.date || ev.starts_at || ev.startsAt || ev.start_date);
           if (!raw) return false;
-          var d = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(raw)) ? new Date(raw + 'T00:00:00') : new Date(raw);
+          var d = /^\d{4}-\d{2}-\d{2}$/.test(String(raw)) ? new Date(raw + 'T00:00:00') : new Date(raw);
           return !isNaN(d) && d >= today;
         }).sort(function (a, b) { return new Date(a.date || a.starts_at || a.startsAt) - new Date(b.date || b.starts_at || b.startsAt); }).slice(0, 2);
       }
