@@ -441,8 +441,15 @@
     loadOnce('/css/hshs-glass.css?v=261124mediafix1', 'hshs-glass-css');
     loadOnce('/css/hshs-media-cards.css?v=261124mediafix1', 'hshs-media-cards-css');
     var tpl = global.HshsTemplates && global.HshsTemplates.home;
-    if (tpl && global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl);
-    else if (tpl) root.innerHTML = tpl;
+    if (!tpl) {
+      showBootFallback();
+      global.__hshsHomeMounted = true;
+      if (typeof window.__hshsRevealPage === "function") window.__hshsRevealPage();
+      document.dispatchEvent(new CustomEvent("hshs:page"));
+      return;
+    }
+    if (global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl);
+    else root.innerHTML = tpl;
     var grid = document.getElementById('featuredGrid');
     if (grid && !grid.querySelector('.home-feature-card') && !grid.querySelector('.home-skeleton')) {
       grid.innerHTML = '<div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div>';
