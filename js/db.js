@@ -327,18 +327,36 @@ class Database {
 
     async getAnalytics() {
         try {
-            const [posts, photos, videos] = await Promise.all([
-                supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "published"),
-                supabase.from("photos").select("id", { count: "exact", head: true }),
-                supabase.from("videos").select("id", { count: "exact", head: true })
-            ]);
+            const tables = ["posts", "photos", "videos"];
+            const results = await Promise.all(tables.map(async table => {
+                let countQuery = supabase.from(table).select("id", { count: "exact", head: true });
+                let likesQuery = supabase.from(table).select("likes");
+                if (table === "posts") {
+                    countQuery = countQuery.eq("status", "published");
+                    likesQuery = likesQuery.eq("status", "published");
+                }
+                if (table === "photos" || table === "videos") {
+                    countQuery = countQuery.or("status.is.null,status.eq.published");
+                    likesQuery = likesQuery.or("status.is.null,status.eq.published");
+                }
+                const [countResult, likesResult] = await Promise.all([countQuery, likesQuery]);
+                if (countResult.error) throw countResult.error;
+                // Likes are stored as per-item counters in the content tables.
+                // A failed optional likes query must not hide the primary counts.
+                const totalLikes = likesResult.error ? 0 : (likesResult.data || []).reduce(
+                    (sum, row) => sum + (Number(row.likes) || 0), 0
+                );
+                return { count: countResult.count || 0, likes: totalLikes };
+            }));
             return {
-                totalPosts: posts.count || 0,
-                totalPhotos: photos.count || 0,
-                totalVideos: videos.count || 0
+                totalPosts: results[0].count,
+                totalPhotos: results[1].count,
+                totalVideos: results[2].count,
+                totalLikes: results.reduce((sum, item) => sum + item.likes, 0)
             };
         } catch (error) {
-            return { totalPosts: 0, totalPhotos: 0, totalVideos: 0 };
+            console.warn("[HSHS] Analytics query unavailable:", error);
+            return { totalPosts: 0, totalPhotos: 0, totalVideos: 0, totalLikes: 0 };
         }
     }
 
