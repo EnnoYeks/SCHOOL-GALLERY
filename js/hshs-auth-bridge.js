@@ -80,7 +80,13 @@
     payload.authorId = uid || payload.authorId || '';
     payload.author = p.fullName || payload.author || 'HSHS Student';
     payload.authorUsername = p.username || payload.authorUsername || '';
-    payload.classTag = payload.classTag || p.classYear || 'Campus';
+    var eventSelect = document.getElementById('hshsStudentEvent');
+    if (eventSelect) {
+      if (!Object.prototype.hasOwnProperty.call(payload, 'eventId')) payload.eventId = eventSelect.value || null;
+      payload.omitClassTag = true;
+    } else {
+      payload.classTag = payload.classTag || p.classYear || 'Campus';
+    }
     return payload;
   }
 

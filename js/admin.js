@@ -15,7 +15,7 @@
 
   class AdminDashboard {
     constructor() {
-      this.busy = false; this.items = []; this.official = []; this.heroSlides = []; this.heroBusy = false; this.isAdmin = false; this.authListenerBound = false; this.authorizedUid = ''; this.initSequence = 0; this.uploadTarget = 'posts';
+      this.busy = false; this.items = []; this.official = []; this.heroSlides = []; this.heroBusy = false; this.editingEventId = null; this.isAdmin = false; this.authListenerBound = false; this.authorizedUid = ''; this.initSequence = 0; this.uploadTarget = 'posts';
       this.watchAuth();
       this.init();
     }
@@ -138,7 +138,7 @@
         '<div class="admin-form-row" style="gap:8px;flex-wrap:wrap">',
         '<label>Destination<select id="upTarget"><option value="posts">Post</option><option value="photos">Photo</option><option value="videos">Video</option></select></label>',
         '<label>Category<select id="upCategory">' + this.catOptions() + '</select></label>',
-        '<label>Class<select id="upClass">' + this.classOptions() + '</select></label></div>',
+        '<label>Class<select id="upClass">' + this.classOptions() + '</select></label><label>Event<select id="upEvent"><option value="">No event</option></select></label></div>',
         '<label>Title<input id="upTitle" placeholder="Title" maxlength="200"></label>',
         '<label>Description<textarea id="upDesc" placeholder="Caption or announcement" rows="3" maxlength="2000"></textarea></label>',
         '<label>File<input id="upFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label>',
@@ -154,9 +154,11 @@
         '<input id="pinId" placeholder="Item ID"><select id="pinCol"><option value="posts">posts</option><option value="photos">photos</option><option value="videos">videos</option></select>',
         '<button id="pinBtn" class="admin-btn admin-btn-primary" type="button">Pin</button><button id="unpinBtn" class="admin-btn admin-btn-quiet" type="button">Unpin</button></div></details></section>',
         '<section class="admin-panel"><div class="admin-panel-head"><div><p class="admin-eyebrow">CALENDAR</p><h2>Upcoming Events</h2></div></div>',
-        '<form class="admin-event-form" id="adminEventForm"><label>Event name<input id="evTitle" required></label>',
-        '<div class="admin-form-row"><label>Date<input id="evDate" type="date" required></label><label>Location<input id="evPlace"></label></div>',
-        '<button class="admin-btn admin-btn-primary" type="submit">Add event</button><p id="adminFeedback" class="admin-feedback"></p></form>',
+        '<form class="admin-event-form" id="adminEventForm"><label>Event name<input id="evTitle" maxlength="160" required></label>',
+        '<div class="admin-form-row"><label>Date<input id="evDate" type="date" required></label><label>Location<input id="evPlace" maxlength="160" placeholder="Campus"></label></div>',
+        '<label>Event description<textarea id="evDescription" rows="3" maxlength="2000" placeholder="What is happening? Add details students should know."></textarea></label>',
+        '<label>Cover image (optional)<input id="evCover" type="file" accept="image/jpeg,image/png,image/webp"></label><div id="evCoverPreview" class="admin-event-cover-preview"></div>',
+        '<div class="admin-form-row"><button class="admin-btn admin-btn-primary" id="evSaveBtn" type="submit">Create event</button><button class="admin-btn admin-btn-quiet" id="evCancelEdit" type="button" style="display:none">Cancel edit</button></div><p id="adminFeedback" class="admin-feedback"></p></form>',
         '<div id="eventsList" class="admin-event-list"><div class="admin-empty">Loading…</div></div></section></div>',
         '<section class="admin-panel" style="margin-top:18px"><div class="admin-panel-head"><div><p class="admin-eyebrow">OFFICIAL</p><h2>Official posts</h2></div></div>',
         '<div id="officialList" class="admin-item-list"><div class="admin-empty">Loading…</div></div></section>',
@@ -197,6 +199,9 @@
       $('pinBtn') && $('pinBtn').addEventListener('click', () => this.pinItem(true));
       $('unpinBtn') && $('unpinBtn').addEventListener('click', () => this.pinItem(false));
       $('adminEventForm') && $('adminEventForm').addEventListener('submit', (e) => { e.preventDefault(); this.addEvent(); });
+      $('evCancelEdit') && $('evCancelEdit').addEventListener('click', () => this.resetEventForm());
+      $('evCover') && $('evCover').addEventListener('change', () => this.previewEventCover());
+      $('eventsList') && $('eventsList').addEventListener('click', (e) => this.handleEventAction(e));
       $('upTarget') && $('upTarget').addEventListener('change', () => this.syncUploadUi());
       $('upDraftBtn') && $('upDraftBtn').addEventListener('click', () => this.submitUpload('draft'));
       $('upPublishBtn') && $('upPublishBtn').addEventListener('click', () => this.submitUpload('published'));
@@ -380,7 +385,8 @@
           target, title: title || (target === 'posts' ? 'Untitled' : target === 'photos' ? 'Photo' : 'Video'),
           description, category, class_tag, media_key, image_url, video_url, thumbnail_url, poster_key, width, height, feature,
           status: target === 'posts' ? status : 'published',
-          type: file && file.type.indexOf('video/') === 0 ? 'video' : 'photo'
+          type: file && file.type.indexOf('video/') === 0 ? 'video' : 'photo',
+          event_id: ($('upEvent') && $('upEvent').value) || null
         };
         this.setProgress(97);
         progress.set(97, 'Saving');
@@ -393,6 +399,7 @@
         if ($('upTitle')) $('upTitle').value = ''; if ($('upDesc')) $('upDesc').value = '';
         if ($('upFile')) $('upFile').value = ''; if ($('upPoster')) $('upPoster').value = '';
         if ($('upFeature')) $('upFeature').checked = false;
+        if ($('upEvent')) $('upEvent').value = '';
         this.setFeedback('upFeedback', status === 'draft' ? 'Draft saved' : 'Published — check Home Featured', true);
         await Promise.all([this.loadRecentItems(), this.loadOfficialPosts()]);
       } catch (e) {
@@ -553,13 +560,27 @@
       const title = (($('evTitle') && $('evTitle').value) || '').trim();
       const date = ($('evDate') && $('evDate').value) || '';
       const place = (($('evPlace') && $('evPlace').value) || '').trim();
+      const description = (($('evDescription') && $('evDescription').value) || '').trim();
+      const coverFile = $('evCover') && $('evCover').files && $('evCover').files[0];
       if (!title || !date || this.busy) return;
       this.busy = true;
       try {
         if (!window.adminApi || typeof window.adminApi.createEvent !== 'function') throw new Error('Admin API unavailable');
-        await window.adminApi.createEvent({ title, date, location: place });
-        if ($('evTitle')) $('evTitle').value = ''; if ($('evDate')) $('evDate').value = ''; if ($('evPlace')) $('evPlace').value = '';
-        await this.loadEventsList(); this.setFeedback('adminFeedback', 'Event added', true);
+        let cover_url = $('evCoverPreview') && $('evCoverPreview').dataset.url || '';
+        if (coverFile) {
+          if (!/^image\/(jpeg|png|webp)$/i.test(coverFile.type) || coverFile.size > 20 * 1024 * 1024) throw new Error('Cover image must be JPG, PNG or WebP under 20 MB.');
+          if (!window.HshsStorage || typeof window.HshsStorage.uploadAdmin !== 'function') throw new Error('Admin image upload is unavailable.');
+          this.setFeedback('adminFeedback', 'Uploading event cover…');
+          const upload = await window.HshsStorage.uploadAdmin(coverFile);
+          if (!upload || !upload.url) throw new Error('Cover upload did not return an image URL.');
+          cover_url = upload.url;
+        }
+        const payload = { title, date, location: place, description, cover_url };
+        const wasEditing = !!this.editingEventId;
+        if (wasEditing) await window.adminApi.updateEvent(this.editingEventId, payload);
+        else await window.adminApi.createEvent(payload);
+        this.resetEventForm();
+        await this.loadEventsList(); this.setFeedback('adminFeedback', wasEditing ? 'Event updated' : 'Event created', true);
       } catch (e) { this.setFeedback('adminFeedback', e.message || 'Could not add event', false); }
       finally { this.busy = false; }
     }
@@ -572,18 +593,67 @@
         if (error) throw error;
         if ($('adminEventCount')) $('adminEventCount').textContent = String((data || []).length);
         if (!data || !data.length) { box.innerHTML = '<div class="admin-empty">No events yet.</div>'; return; }
-        box.innerHTML = data.map(ev => '<article class="admin-event-row"><div class="admin-event-copy"><strong>' + esc(ev.title || '') + '</strong><small>' + esc(ev.date || '') + (ev.location ? ' · ' + esc(ev.location) : '') + '</small></div><button class="admin-icon-btn" type="button" data-id="' + esc(ev.id) + '" title="Delete"><i class="fa-solid fa-trash"></i></button></article>').join('');
-        box.querySelectorAll('.admin-icon-btn').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            if (!confirm('Delete this event?')) return;
-            try {
-              if (!window.adminApi || typeof window.adminApi.deleteEvent !== 'function') throw new Error('Admin API unavailable');
-              await window.adminApi.deleteEvent(btn.dataset.id);
-              await this.loadEventsList();
-            } catch (e) { this.setFeedback('adminFeedback', e.message || 'Could not delete event', false); }
-          });
-        });
+        this.eventRecords = data;
+        const eventSelect = $('upEvent');
+        if (eventSelect) {
+          const selected = eventSelect.value;
+          eventSelect.innerHTML = '<option value="">No event</option>' + data.map(ev => '<option value="' + esc(ev.id) + '">' + esc(ev.title) + ' · ' + esc(ev.date) + '</option>').join('');
+          if (selected && data.some(ev => String(ev.id) === selected)) eventSelect.value = selected;
+        }
+        box.innerHTML = data.map(ev => '<article class="admin-event-row"><div class="admin-event-copy"><strong>' + esc(ev.title || '') + '</strong><small>' + esc(ev.date || '') + (ev.location ? ' · ' + esc(ev.location) : '') + '</small><p>' + esc((ev.description || '').slice(0, 120)) + '</p></div><div class="admin-event-actions"><button class="admin-btn admin-btn-quiet" type="button" data-action="edit" data-id="' + esc(ev.id) + '">Edit</button><a class="admin-btn admin-btn-quiet" href="/events/?id=' + encodeURIComponent(ev.id) + '" target="_blank" rel="noopener">View</a><button class="admin-icon-btn" type="button" data-action="delete" data-id="' + esc(ev.id) + '" title="Delete"><i class="fa-solid fa-trash"></i></button></div></article>').join('');
       } catch (e) { box.innerHTML = '<div class="admin-empty">Could not load events.</div>'; }
+    }
+
+    previewEventCover() {
+      const file = $('evCover') && $('evCover').files && $('evCover').files[0];
+      const box = $('evCoverPreview');
+      if (!box) return;
+      if (!file) { box.innerHTML = ''; return; }
+      if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) { box.innerHTML = '<p class="admin-feedback is-error">Use JPG, PNG or WebP.</p>'; return; }
+      const url = URL.createObjectURL(file);
+      box.innerHTML = '<img src="' + url + '" alt="Event cover preview">';
+    }
+
+    resetEventForm() {
+      this.editingEventId = null;
+      ['evTitle','evDate','evPlace','evDescription','evCover'].forEach(id => { if ($(id)) $(id).value = ''; });
+      const preview = $('evCoverPreview'); if (preview) { preview.innerHTML = ''; delete preview.dataset.url; }
+      if ($('evSaveBtn')) $('evSaveBtn').textContent = 'Create event';
+      if ($('evCancelEdit')) $('evCancelEdit').style.display = 'none';
+    }
+
+    editEvent(id) {
+      const ev = (this.eventRecords || []).find(item => String(item.id) === String(id));
+      if (!ev) return;
+      this.editingEventId = id;
+      $('evTitle').value = ev.title || '';
+      $('evDate').value = ev.date || '';
+      $('evPlace').value = ev.location || '';
+      $('evDescription').value = ev.description || '';
+      const preview = $('evCoverPreview');
+      if (preview) {
+        preview.dataset.url = ev.cover_url || '';
+        preview.innerHTML = ev.cover_url ? '<img src="' + esc(ev.cover_url) + '" alt="Current event cover">' : '';
+      }
+      if ($('evSaveBtn')) $('evSaveBtn').textContent = 'Save changes';
+      if ($('evCancelEdit')) $('evCancelEdit').style.display = '';
+      $('adminEventForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async handleEventAction(event) {
+      const btn = event.target.closest('[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (btn.dataset.action === 'edit') return this.editEvent(id);
+      if (btn.dataset.action === 'delete') {
+        if (!confirm('Delete this event? Event associations will be removed, but stored media files are not deleted.')) return;
+        try {
+          if (!window.adminApi || typeof window.adminApi.deleteEvent !== 'function') throw new Error('Admin API unavailable');
+          await window.adminApi.deleteEvent(id);
+          if (String(this.editingEventId) === String(id)) this.resetEventForm();
+          await this.loadEventsList();
+        } catch (e) { this.setFeedback('adminFeedback', e.message || 'Could not delete event', false); }
+      }
     }
 
     async loadOfficialPosts() {

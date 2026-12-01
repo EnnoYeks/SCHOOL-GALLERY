@@ -376,12 +376,32 @@ export default {
         let body = {};
         try { body = await request.json(); } catch (e) {}
         if (!body.title || !body.date) return reply({ error: "Title and date required" }, 400, true);
-        const { data, error } = await sb.from("events").insert({ title: body.title, date: body.date, location: body.location || "" }).select().single();
+        const title = String(body.title || "").trim().slice(0, 160);
+        const description = String(body.description || "").trim().slice(0, 2000);
+        const cover_url = String(body.cover_url || "").trim().slice(0, 600);
+        if (!title) return reply({ error: "Title required" }, 400, true);
+        const { data, error } = await sb.from("events").insert({ title, date: body.date, location: String(body.location || "").trim().slice(0, 160), description, cover_url }).select().single();
         if (error) return reply({ error: error.message }, 500, true);
         return reply(data, 201, true);
       }
 
       const eventIdMatch = url.pathname.match(/^\/admin\/events\/([^/]+)$/);
+      if (eventIdMatch && request.method === "PATCH") {
+        const id = eventIdMatch[1];
+        let body = {};
+        try { body = await request.json(); } catch (e) {}
+        const patch = {};
+        if (typeof body.title === "string") patch.title = body.title.trim().slice(0, 160);
+        if (typeof body.date === "string") patch.date = body.date;
+        if (typeof body.location === "string") patch.location = body.location.trim().slice(0, 160);
+        if (typeof body.description === "string") patch.description = body.description.trim().slice(0, 2000);
+        if (typeof body.cover_url === "string") patch.cover_url = body.cover_url.trim().slice(0, 600);
+        if (!Object.keys(patch).length) return reply({ error: "No event fields provided" }, 400, true);
+        if (patch.title !== undefined && !patch.title) return reply({ error: "Title required" }, 400, true);
+        const { data, error } = await sb.from("events").update(patch).eq("id", id).select().single();
+        if (error) return reply({ error: error.message }, 500, true);
+        return reply(data, 200, true);
+      }
       if (eventIdMatch && request.method === "DELETE") {
         const id = eventIdMatch[1];
         const { error } = await sb.from("events").delete().eq("id", id);
@@ -776,7 +796,7 @@ function supabaseClient(env) {
 function contentPayload(body, target, uid, partial = false) {
   if (partial) {
     const data = {};
-    const fields = ["title", "description", "category", "class_tag", "image_url", "thumbnail_url", "video_url", "media_key", "width", "height", "featured"];
+    const fields = ["title", "description", "category", "class_tag", "image_url", "thumbnail_url", "video_url", "media_key", "width", "height", "featured", "event_id"];
     for (const field of fields) {
       if (!Object.prototype.hasOwnProperty.call(body, field)) continue;
       if (field === "title") data.title = String(body.title ?? "").slice(0, 200);
@@ -797,6 +817,10 @@ function contentPayload(body, target, uid, partial = false) {
         const n = Number(body[field]);
         if (!Number.isSafeInteger(n) || n <= 0) return { ok: false, error: "Invalid media dimensions" };
         data[field] = n;
+      } else if (field === "event_id") {
+        const eventId = body.event_id == null || body.event_id === "" ? null : String(body.event_id);
+        if (eventId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(eventId)) return { ok: false, error: "Invalid event id" };
+        data.event_id = eventId;
       } else if (field === "featured") {
         if (typeof body.featured !== "boolean") return { ok: false, error: "featured must be boolean" };
         data.featured = body.featured;
@@ -829,7 +853,9 @@ function contentPayload(body, target, uid, partial = false) {
   if (target === "photos" && !image_url && !media_key) return { ok: false, error: "Photo requires media" };
   if (target === "videos" && !video_url && !media_key) return { ok: false, error: "Video requires media" };
   if (target === "posts" && !description && !image_url && !media_key) return { ok: false, error: "Description or media required" };
-  const data = { title: title || (target === "photos" ? "Photo" : target === "videos" ? "Video" : "Untitled"), description, category, class_tag, image: image_url, image_url, thumbnail_url, media_key, media_provider: media_key ? "cloudflare-r2" : null, width, height, author: body.author || "HSHS Admin", author_id: uid };
+  const event_id = body.event_id == null || body.event_id === "" ? null : String(body.event_id);
+  if (event_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event_id)) return { ok: false, error: "Invalid event id" };
+  const data = { title: title || (target === "photos" ? "Photo" : target === "videos" ? "Video" : "Untitled"), description, category, class_tag, image: image_url, image_url, thumbnail_url, media_key, media_provider: media_key ? "cloudflare-r2" : null, width, height, author: body.author || "HSHS Admin", author_id: uid, event_id };
   if (target !== "videos") data.updated_at = new Date().toISOString();
   if (poster_key && target === "videos") data.poster_key = poster_key;
   if (target === "posts") { data.type = type; data.status = ["draft", "published", "hidden"].includes(body.status) ? body.status : "published"; data.is_official = true; data.author_role = "admin"; }

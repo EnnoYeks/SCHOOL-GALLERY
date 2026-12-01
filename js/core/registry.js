@@ -10,6 +10,7 @@
     trending: { path: '/trending', module: 'trending', template: 'trending', title: 'Trending · HSHS World' },
     polls: { path: '/polls', module: 'polls', template: 'polls', title: 'Polls · HSHS World' },
     memories: { path: '/memories', module: 'memories', template: 'memories', title: 'Memories · HSHS World' },
+    events: { path: '/events', module: 'events', template: 'events', title: 'Events · HSHS World' },
     more: { path: '/more', module: 'more', template: 'more', title: 'More · HSHS World' },
     search: { path: '/search', module: 'search', template: 'search', title: 'Search · HSHS World' },
     about: { path: '/about', module: 'about', template: 'about', title: 'About · HSHS World' },

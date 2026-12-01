@@ -162,6 +162,21 @@ class Database {
         }
     }
 
+    async getEvents(limitCount = 60) {
+        try {
+            const { data, error } = await supabase
+                .from("events")
+                .select("*")
+                .order("date", { ascending: false })
+                .limit(limitCount);
+            if (error) throw error;
+            return data || [];
+        } catch (error) {
+            console.warn("getEvents", error);
+            return [];
+        }
+    }
+
     async getUpcomingEvents(limitCount = 2) {
         try {
             const today = new Date().toISOString().slice(0, 10);
