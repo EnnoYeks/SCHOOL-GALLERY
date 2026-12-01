@@ -74,3 +74,11 @@ html .hshs-chat-page .chat-section-head { font-size: .65rem; }
 html .hshs-chat-page .chat-quick-row button { font-size: .72rem; }
 html .hshs-chat-page .chat-composer input,
 html .hshs-chat-page .hshs-thread-compose input[type="text"] { font-size: .95rem; }
+
+
+/* Shared popup type scale: consistent with Nunito UI typography. */
+html body :is(.hshs-comment-panel,.gallery-notes-panel,.more-sheet,.modal-content,.dropdown-menu,#notificationDropdown,#profileDropdown){font-family:var(--font-ui)!important;font-size:15px;line-height:1.5}
+html body :is(.hshs-comment-head strong,.modal-content h1,.modal-content h2,.modal-content h3){font-family:var(--font-display)!important;font-weight:800;letter-spacing:-.02em}
+html body .hshs-comment-row b{font-size:14px;font-weight:900}
+html body .hshs-comment-row p{font-size:15px;font-weight:500;line-height:1.55}
+html body .hshs-comment-form :is(input,button){font-family:var(--font-ui)!important}

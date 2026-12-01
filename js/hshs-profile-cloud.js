@@ -5,8 +5,6 @@
   if (g.__hshsProfileCloud) return;
   g.__hshsProfileCloud = true;
 
-  var MAX = 700000;
-
   function isProfilePage() {
     var file = (location.pathname.split('/').pop() || '').toLowerCase();
     return (window.HshsPaths && HshsPaths.key() === 'profile') || file === 'profile.html' || document.documentElement.getAttribute('data-hshs-page') === 'profile';
@@ -45,35 +43,6 @@
     };
   }
 
-  function fileToDataUrl(file, maxEdge) {
-    maxEdge = maxEdge || 800;
-    return new Promise(function (resolve, reject) {
-      if (!file || !file.type || file.type.indexOf('image') !== 0) return reject(new Error('Choose an image'));
-      if (file.size > 12 * 1024 * 1024) return reject(new Error('Image under 12 MB'));
-      var reader = new FileReader();
-      reader.onload = function () {
-        var img = new Image();
-        img.onload = function () {
-          var w = img.width, h = img.height;
-          if (w > maxEdge || h > maxEdge) {
-            var r = Math.min(maxEdge / w, maxEdge / h);
-            w = Math.round(w * r); h = Math.round(h * r);
-          }
-          var c = document.createElement('canvas');
-          c.width = w; c.height = h;
-          c.getContext('2d').drawImage(img, 0, 0, w, h);
-          var q = 0.85, url = c.toDataURL('image/jpeg', q);
-          while (url.length > MAX && q > 0.45) { q -= 0.1; url = c.toDataURL('image/jpeg', q); }
-          if (url.length > MAX) return reject(new Error('Photo still too large'));
-          resolve(url);
-        };
-        img.onerror = function () { reject(new Error('Could not read image')); };
-        img.src = reader.result;
-      };
-      reader.onerror = function () { reject(new Error('Could not read file')); };
-      reader.readAsDataURL(file);
-    });
-  }
 
   function toast(text) {
     var el = document.getElementById('pfCloudToast');
@@ -212,22 +181,42 @@
     return data;
   }
 
+  function ensureStorage() {
+    if (g.HshsStorage && typeof g.HshsStorage.upload === 'function') return Promise.resolve(g.HshsStorage);
+    if (g.__hshsStorageLoad) return g.__hshsStorageLoad.then(function () { return g.HshsStorage; });
+    g.__hshsStorageLoad = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = '/js/storage.js?v=261130audit2';
+      script.async = false;
+      script.onload = function () {
+        if (g.HshsStorage && typeof g.HshsStorage.upload === 'function') resolve(g.HshsStorage);
+        else reject(new Error('R2 storage helper did not initialise.'));
+      };
+      script.onerror = function () { reject(new Error('Could not load R2 storage helper.')); };
+      document.head.appendChild(script);
+    }).catch(function (error) {
+      g.__hshsStorageLoad = null;
+      throw error;
+    });
+    return g.__hshsStorageLoad;
+  }
+
   function uploadPicked(file, target, fields, okText) {
-    var host = document.getElementById(target);
-    var inline = window.HshsLoading && HshsLoading.inline ? HshsLoading.inline(host, 'sm') : null;
-    var run = window.HshsStorage && window.HshsStorage.upload
-      ? window.HshsStorage.upload(file, {
-          kind: 'photo',
-          onProgress: function (info) {
-            if (inline) inline.set(info && info.percent, window.HshsLoading.stageWord(info && info.stage));
-          }
-        }).then(function (res) {
-          if (!res || !/^https?:\/\//i.test(res.url || '')) throw new Error('The photo was not uploaded.');
-          return res.url;
-        })
-      : fileToDataUrl(file, target === 'pfCover' ? 1400 : 800);
-    return run.then(function (url) {
-      if (inline) inline.done();
+    var inline = null;
+    return ensureStorage().then(function (storage) {
+      var host = document.getElementById(target);
+      inline = window.HshsLoading && HshsLoading.inline ? HshsLoading.inline(host, 'sm') : null;
+      return storage.upload(file, {
+        kind: 'photo',
+        onProgress: function (info) {
+          if (inline) inline.set(info && info.percent, window.HshsLoading.stageWord(info && info.stage));
+        }
+      }).then(function (res) {
+        if (!res || !/^https?:\/\//i.test(res.url || '')) throw new Error('The photo was not uploaded.');
+        if (inline) inline.done();
+        return res.url;
+      });
+    }).then(function (url) {
       if (target === 'pfCover') applyCover(url);
       else applyAvatar(url, (cloudProfile() || {}).fullName);
       return savePhotoFields(fields(url));

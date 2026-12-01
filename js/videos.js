@@ -149,7 +149,7 @@ class VideosPage {
             if (cats.indexOf(f) !== -1) tab.hidden = !have[f];
         });
     }
-    statsRow(v){ const i=[]; if(Number(v.likes)>0) i.push('<span><svg aria-hidden="true"><use href="#i-heart"/></svg>'+this.num(v.likes)+'</span>'); if(Number(v.views)>0) i.push('<span><svg aria-hidden="true"><use href="#i-eye"/></svg>'+this.num(v.views)+'</span>'); if(Number(v.comments)>0) i.push('<span><svg aria-hidden="true"><use href="#i-message"/></svg>'+this.num(v.comments)+'</span>'); return i.length?'<div class="media-stats">'+i.join('')+'</div>':''; }
+    statsRow(v){ const i=[]; if(Number(v.likes)>0) i.push('<span><svg aria-hidden="true"><use href="#i-heart"/></svg>'+this.num(v.likes)+'</span>'); if(Number(v.views)>0) i.push('<span><svg aria-hidden="true"><use href="#i-eye"/></svg>'+this.num(v.views)+'</span>'); if(Number(v.comments)>0) i.push('<span><svg aria-hidden="true"><use href="#i-message"/></svg><b data-count="comments">'+this.num(v.comments)+'</b></span>'); return i.length?'<div class="media-stats">'+i.join('')+'</div>':''; }
     featCard(v, index, first) {
         const title = String(v.title || '').trim();
         const thumb = this.attr(this.safeMedia(v.thumbnailUrl || v.thumbnail_url || v.thumbnail || v.posterUrl || ''));
@@ -158,7 +158,7 @@ class VideosPage {
         const details = [author, date].filter(Boolean).join(' · ');
         const report = this.reportButton(v);
         const stats = this.statsRow(v);
-        return `<article class="vibe-feat is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
+        return `<article class="vibe-feat is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-id="${this.attr(v.id || "")}" data-comment-collection="videos" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
             ${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}${report}
             <span class="play"><i><svg aria-hidden="true"><use href="#i-play"/></svg></i></span>
             
@@ -173,7 +173,7 @@ class VideosPage {
         const details = [author, date].filter(Boolean).join(' · ');
         const report = this.reportButton(v);
         const stats = this.statsRow(v);
-        return `<article class="vibe-row is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
+        return `<article class="vibe-row is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-id="${this.attr(v.id || "")}" data-comment-collection="videos" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
             <div class="shot">${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}<span class="play"><i><svg aria-hidden="true"><use href="#i-play"/></svg></i></span></div>
             <div class="copy">${report}${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${stats}</div>
         </article>`;

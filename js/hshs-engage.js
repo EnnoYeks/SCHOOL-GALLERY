@@ -118,62 +118,14 @@
 
     function openCommentSheet(postId, card) {
         var s = store();
-        if (!s) return;
-        var existing = document.getElementById('hshsCommentSheet');
-        if (existing) existing.remove();
-
-        var comments = (s.getState().comments || []).filter(function (c) { return c.postId === postId; });
-        var sheet = document.createElement('div');
-        sheet.id = 'hshsCommentSheet';
-        sheet.className = 'hshs-comment-sheet';
-        sheet.innerHTML =
-            '<div class="hshs-comment-backdrop" data-close></div>' +
-            '<div class="hshs-comment-panel">' +
-            '<div class="hshs-comment-head"><strong>Comments</strong><button type="button" data-close aria-label="Close">×</button></div>' +
-            '<div class="hshs-comment-list" id="hshsCommentList">' +
-            (comments.length
-                ? comments.map(function (c) {
-                    return '<div class="hshs-comment-row"><b>' + escapeHtml(c.author) + '</b><p>' + escapeHtml(c.text) + '</p></div>';
-                }).join('')
-                : '<p class="hshs-comment-empty">No comments yet. Be the first.</p>') +
-            '</div>' +
-            '<form class="hshs-comment-form" id="hshsCommentForm">' +
-            '<input type="text" maxlength="200" placeholder="School-safe comment…" required>' +
-            '<button type="submit">Post</button></form></div>';
-
-        document.body.appendChild(sheet);
-        requestAnimationFrame(function () { sheet.classList.add('open'); });
-
-        sheet.querySelectorAll('[data-close]').forEach(function (el) {
-            el.onclick = function () {
-                sheet.classList.remove('open');
-                setTimeout(function () { sheet.remove(); }, 220);
-            };
-        });
-
-        var form = document.getElementById('hshsCommentForm');
-        form.onsubmit = function (e) {
-            e.preventDefault();
-            var input = form.querySelector('input');
-            var res = s.addComment(postId, input.value);
-            if (!res || !res.ok) {
-                alert((res && res.error) || 'Could not comment');
-                return;
-            }
-            var list = document.getElementById('hshsCommentList');
-            var empty = list.querySelector('.hshs-comment-empty');
-            if (empty) empty.remove();
-            var row = document.createElement('div');
-            row.className = 'hshs-comment-row';
-            row.innerHTML = '<b>' + escapeHtml(res.comment.author) + '</b><p>' + escapeHtml(res.comment.text) + '</p>';
-            list.prepend(row);
-            input.value = '';
-            var countEl = card && card.querySelector('.comment-action .action-count, [data-action="comment"] .count');
-            if (countEl) {
-                var post = (s.listPosts() || []).find(function (p) { return p.id === postId; });
-                if (post) countEl.textContent = post.comments || 0;
-            }
-        };
+        var post = s && s.listPosts ? (s.listPosts() || []).find(function (item) { return String(item.id) === String(postId); }) : null;
+        var comments = window.HshsComments;
+        var target = comments && comments.resolveTarget ? comments.resolveTarget(card, post) : null;
+        if (!target) {
+            if (window.Utils && Utils.showToast) Utils.showToast('Comments are available for published posts, photos and videos.', 'info');
+            return;
+        }
+        comments.open(target.collection, target.id, card);
     }
 
     function scan(root) {

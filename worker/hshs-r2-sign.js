@@ -669,78 +669,109 @@ function supabaseClient(env) {
   const url = env.SUPABASE_URL;
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error("Missing Supabase config");
+
+  function addFilters(query, filters) {
+    filters.forEach(({ col, val }) => query.searchParams.append(col, "eq." + String(val)));
+  }
+  function normalizeRows(data, single) {
+    return single ? (Array.isArray(data) ? (data[0] || null) : data) : data;
+  }
+  function responseError(data, response) {
+    return response.ok ? null : (data || { message: response.statusText || "Supabase request failed", status: response.status });
+  }
+
   return {
     from(table) {
       return {
         select(cols) {
-          return {
-            eq(col, val) { this._eq = { col, val }; return this; },
-            order(col, opts) { this._order = { col, opts }; return this; },
-            single() { this._single = true; return this; },
-            async then(resolve) {
-              const q = new URL(url + "/rest/v1/" + table);
-              q.searchParams.set("select", cols || "*");
-              if (this._eq) q.searchParams.set(this._eq.col, "eq." + this._eq.val);
-              if (this._order) q.searchParams.set("order", this._order.col + "." + (this._order.opts?.ascending === false ? "desc" : "asc"));
-              const res = await fetch(q, {
-                headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" }
-              });
-              const data = await res.json();
-              const normalized = this._single ? (Array.isArray(data) ? (data[0] || null) : data) : data;
-              resolve({ data: normalized, error: res.ok ? null : data });
+          const state = { filters: [], order: null, limit: null, single: false, columns: cols || "*" };
+          const builder = {
+            eq(col, val) { state.filters.push({ col, val }); return builder; },
+            order(col, opts) { state.order = { col, opts }; return builder; },
+            limit(value) {
+              const n = Number(value);
+              if (Number.isSafeInteger(n) && n > 0) state.limit = n;
+              return builder;
+            },
+            single() { state.single = true; return builder; },
+            maybeSingle() { state.single = true; return builder; },
+            then(resolve, reject) {
+              const execute = async () => {
+                const query = new URL(url + "/rest/v1/" + table);
+                query.searchParams.set("select", state.columns);
+                addFilters(query, state.filters);
+                if (state.order) query.searchParams.set("order", state.order.col + "." + (state.order.opts?.ascending === false ? "desc" : "asc"));
+                if (state.limit !== null) query.searchParams.set("limit", String(state.limit));
+                const response = await fetch(query, {
+                  headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" }
+                });
+                const data = await response.json().catch(() => null);
+                return { data: normalizeRows(data, state.single), error: responseError(data, response) };
+              };
+              return execute().then(resolve, reject);
             }
           };
+          return builder;
         },
         insert(payload) {
           return {
             select() { return this; },
             async single() {
-              const res = await fetch(url + "/rest/v1/" + table, {
+              const response = await fetch(url + "/rest/v1/" + table, {
                 method: "POST",
                 headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=representation" },
                 body: JSON.stringify(payload)
               });
-              const data = await res.json();
-              return { data: Array.isArray(data) ? data[0] : data, error: res.ok ? null : data };
+              const data = await response.json().catch(() => null);
+              return { data: normalizeRows(data, true), error: responseError(data, response) };
             }
           };
         },
         update(payload) {
-          return {
-            eq(col, val) { this._eq = { col, val }; return this; },
-            select() { return this; },
-            async single() {
-              const q = new URL(url + "/rest/v1/" + table);
-              if (this._eq) q.searchParams.set(this._eq.col, "eq." + this._eq.val);
-              const res = await fetch(q, {
-                method: "PATCH",
-                headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=representation" },
-                body: JSON.stringify(payload)
-              });
-              const data = await res.json();
-              return { data: Array.isArray(data) ? data[0] : data, error: res.ok ? null : data };
-            }
+          const filters = [];
+          const builder = {
+            eq(col, val) { filters.push({ col, val }); return builder; },
+            select() { return builder; },
+            async single() { return execute(true); },
+            async maybeSingle() { return execute(true); }
           };
+          async function execute(single) {
+            const query = new URL(url + "/rest/v1/" + table);
+            addFilters(query, filters);
+            const response = await fetch(query, {
+              method: "PATCH",
+              headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=representation" },
+              body: JSON.stringify(payload)
+            });
+            const data = await response.json().catch(() => null);
+            return { data: normalizeRows(data, single), error: responseError(data, response) };
+          }
+          return builder;
         },
         delete() {
-          return {
-            eq(col, val) { this._eq = { col, val }; return this; },
-            async then(resolve) {
-              const q = new URL(url + "/rest/v1/" + table);
-              if (this._eq) q.searchParams.set(this._eq.col, "eq." + this._eq.val);
-              const res = await fetch(q, {
-                method: "DELETE",
-                headers: { apikey: key, Authorization: "Bearer " + key }
-              });
-              resolve({ error: res.ok ? null : await res.json().catch(() => ({ message: res.statusText })) });
+          const filters = [];
+          const builder = {
+            eq(col, val) { filters.push({ col, val }); return builder; },
+            then(resolve, reject) {
+              const execute = async () => {
+                const query = new URL(url + "/rest/v1/" + table);
+                addFilters(query, filters);
+                const response = await fetch(query, {
+                  method: "DELETE",
+                  headers: { apikey: key, Authorization: "Bearer " + key }
+                });
+                const error = response.ok ? null : await response.json().catch(() => ({ message: response.statusText }));
+                return { error };
+              };
+              return execute().then(resolve, reject);
             }
           };
+          return builder;
         }
       };
     }
   };
 }
-
 
 function contentPayload(body, target, uid, partial = false) {
   if (partial) {
@@ -751,7 +782,7 @@ function contentPayload(body, target, uid, partial = false) {
       if (field === "title") data.title = String(body.title ?? "").slice(0, 200);
       else if (field === "description") data.description = String(body.description ?? "").slice(0, 2000);
       else if (field === "category") data.category = String(body.category ?? "").slice(0, 40);
-      else if (field === "class_tag") data.class_tag = String(body.class_tag ?? "").slice(0, 40);
+      else if (field === "class_tag") data.class_tag = null;
       else if (field === "image_url" || field === "thumbnail_url" || field === "video_url") {
         const ref = String(body[field] ?? "").slice(0, 1000);
         if (!isAllowedMediaRef(ref)) return { ok: false, error: "Media must be uploaded to HSHS Cloudflare R2 or use a local /assets/ path." };
@@ -783,7 +814,7 @@ function contentPayload(body, target, uid, partial = false) {
   const title = String(body.title || "").slice(0, 200);
   const description = String(body.description || "").slice(0, 2000);
   const category = String(body.category || "events").slice(0, 40);
-  const class_tag = String(body.class_tag || body.classTag || "Campus").slice(0, 40);
+  const class_tag = null;
   const type = String(body.type || (target === "videos" ? "video" : "photo")).slice(0, 20);
   const image_url = String(body.image_url || body.image || "").slice(0, 1000);
   const video_url = String(body.video_url || "").slice(0, 1000);
@@ -848,7 +879,7 @@ function validatePost(body, partial = false) {
   if (![body.image_url, body.thumbnail_url].every(isAllowedMediaRef)) return { ok: false, error: "Media must be uploaded to HSHS Cloudflare R2 or use a local /assets/ path." };
   if (body.media_key && (/^(blob:|data:|https?:)/i.test(String(body.media_key)) || String(body.media_key).startsWith("/") || String(body.media_key).includes(".."))) return { ok: false, error: "media_key must be a relative R2 object key." };
   if (!description && !body.media_key && !body.image_url) return { ok: false, error: "Description or media required" };
-  return { ok: true, data: { title: title || "Untitled", description, type: body.type || "photo", image_url: body.image_url || "", thumbnail_url: body.thumbnail_url || body.image_url || "", media_key: body.media_key || "", media_provider: body.media_key ? "cloudflare-r2" : null, status, author: body.author || "HSHS Admin" } };
+  return { ok: true, data: { title: title || "Untitled", description, type: body.type || "photo", class_tag: null, image_url: body.image_url || "", thumbnail_url: body.thumbnail_url || body.image_url || "", media_key: body.media_key || "", media_provider: body.media_key ? "cloudflare-r2" : null, status, author: body.author || "HSHS Admin" } };
 }
 
 function decodeBase64Url(input) {

@@ -9,6 +9,10 @@ on:
       - "worker/hshs-r2-sign.js"
       - "api/**"
       - "js/media-slots.js"
+      - "js/media-slots-core.js"
+      - "js/pages/home.js"
+      - "js/core/bootstrap.js"
+      - "tests/home-loading-timeout.test.cjs"
       - "js/admin-media-page.js"
       - "admin/media/**"
       - "package.json"
@@ -31,15 +35,20 @@ jobs:
           node --check api/_supabase.js
           node --check api/slots.js
           node --check api/admin/media.js
+          node --check api/admin/spotlight.js
           node --check scripts/set-admin.js
       - name: Check browser ES modules
         run: |
           node --input-type=module --check < js/media-slots.js
+          node --input-type=module --check < js/media-slots-core.js
           node --input-type=module --check < js/admin-media-page.js
           node --check js/storage.js
           node --check js/hshs-upload.js
           node --check js/hshs-studio.js
           node --check js/hshs-report-actions.js
+          node --check js/hshs-profile-cloud.js
+          node --check js/hshs-chat.js
+          node --input-type=module --check < js/hshs-chat-live.js
           node --check js/hshs-social-actions.js
           node --check js/db.js
           node --check js/admin.js
@@ -54,5 +63,15 @@ jobs:
           node --check js/pages/memories.js
           node --check js/pages/buzz.js
           node --check js/pages/gallery.js
+      - name: Test anniversary date validation
+        run: |
+          node tests/home-loading-timeout.test.cjs
+          node tests/spotlight-date-validation.test.cjs
+          node tests/profile-media-storage.test.cjs
+          node tests/worker-supabase-client.test.cjs
+          node tests/media-no-class-tags.test.cjs
+          node tests/chat-no-fake-preview.test.cjs
+          node tests/chat-backend-fallback.test.cjs
+          node tests/content-author-identity.test.cjs
       - name: Validate package manifest
         run: node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
