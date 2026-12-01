@@ -32,8 +32,11 @@
       script.src = src;
       script.async = false;
       if (id) script.id = id;
-      script.onload = resolve;
-      script.onerror = resolve;
+      var settled = false;
+      function finish() { if (settled) return; settled = true; clearTimeout(timer); resolve(); }
+      var timer = setTimeout(finish, 5000);
+      script.onload = finish;
+      script.onerror = finish;
       document.head.appendChild(script);
     });
   }
@@ -228,7 +231,11 @@
     var base = heroWorkerBase();
     if (!base) return;
     try {
-      var response = await fetch(base + '/home/hero', { cache: 'no-store' });
+      var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 3000) : null;
+      var response;
+      try { response = await fetch(base + '/home/hero', { cache: 'no-store', signal: controller ? controller.signal : undefined }); }
+      finally { if (timer) clearTimeout(timer); }
       if (!response.ok) return;
       var payload = await response.json();
       var slides = Array.isArray(payload && payload.slides) ? payload.slides.filter(function (slide) {
@@ -330,6 +337,14 @@
     animateCounts();
   }
 
+  function bounded(promise, ms, fallback) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(fallback); } }, ms);
+      Promise.resolve(promise).then(function (value) { if (done) return; done = true; clearTimeout(timer); resolve(value); }, function () { if (done) return; done = true; clearTimeout(timer); resolve(fallback); });
+    });
+  }
+
   async function renderData() {
     var token = ++renderToken;
     var containers = {
@@ -340,14 +355,14 @@
     };
     try {
       var results = await Promise.all([
-        import('/js/media-slots.js?v=261129reports1').then(function (mediaSlots) {
+        bounded(import('/js/media-slots.js?v=261201homefix1').then(function (mediaSlots) {
           return mediaSlots.loadSlots(Object.keys(containers), containers, { skeletonCount: 3 });
-        }),
-        loadHomeStats()
+        }), 8000, null),
+        bounded(loadHomeStats(), 6500, { totalPhotos: 0, totalVideos: 0, totalStudents: 0, totalLikes: 0 })
       ]);
       if (token !== renderToken) return;
       paintStats(results[1] || {});
-      await applyCustomHero();
+      bounded(applyCustomHero(), 3500, null);
       var trendSection = document.getElementById('homeTrendA') && document.getElementById('homeTrendA').closest('.home-section');
       var trendA = document.getElementById('homeTrendA');
       var trendB = document.getElementById('homeTrendB');
