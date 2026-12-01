@@ -330,7 +330,14 @@
     animateCounts();
   }
 
-  function bounded(promise, ms, label) {\n    return new Promise(function (resolve, reject) {\n      var timer = setTimeout(function () { reject(new Error(label + ' timed out')); }, ms);\n      Promise.resolve(promise).then(function (value) { clearTimeout(timer); resolve(value); }, function (error) { clearTimeout(timer); reject(error); });\n    });\n  }\n\n  async function renderData() {
+  function bounded(promise, ms, label) {
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () { reject(new Error(label + ' timed out')); }, ms);
+      Promise.resolve(promise).then(function (value) { clearTimeout(timer); resolve(value); }, function (error) { clearTimeout(timer); reject(error); });
+    });
+  }
+
+  async function renderData() {
     var token = ++renderToken;
     var containers = {
       home_hero: document.querySelector('.vibe-hero-photos'),
