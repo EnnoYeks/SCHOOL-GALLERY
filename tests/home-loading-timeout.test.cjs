@@ -17,7 +17,8 @@ assert.match(bootstrap, /setTimeout\(function\(\)[\s\S]*?8000/, 'bootstrap scrip
 
 assert.ok(home.includes('Home is taking longer than expected'), 'home should have a boot-time retry fallback');
 assert.ok(home.includes('Featured media could not load'), 'failed slots should replace skeletons with an error state');
-assert.ok(home.includes('loadUpcomingEvents'), 'homepage should request upcoming events from the database');\nassert.ok(home.includes('No upcoming events'), 'homepage should show an empty state when no events exist');
+assert.ok(home.includes('loadUpcomingEvents'), 'homepage should request upcoming events from the database');
+assert.ok(home.includes('No upcoming events'), 'homepage should show an empty state when no events exist');
 assert.ok(home.includes('if (!tpl)'), 'missing home template should be handled');
 
 console.log('Homepage loading timeout checks passed.');
