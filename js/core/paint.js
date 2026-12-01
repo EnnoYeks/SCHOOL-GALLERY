@@ -49,13 +49,14 @@
   function paintNow() {
     var root = document.documentElement;
     root.classList.add('hshs-ready', 'hshs-js-first');
-    root.classList.remove('hshs-booting');
+    root.classList.remove('hshs-booting', 'hshs-js-booting');
     global.__hshsBootDone = true;
     global.__hshsRevealQueued = true;
     ['hshs-boot', 'hshs-tt-overlay'].forEach(function (id) {
       var node = document.getElementById(id);
       if (node && node.parentNode) node.parentNode.removeChild(node);
     });
+    releaseStuckSkeletons();
   }
 
   function section(host, state, opts) {
@@ -78,15 +79,28 @@
   }
 
   function releaseStuckSkeletons() {
-    document.querySelectorAll('.hshs-load-skel').forEach(function (sk) {
+    document.querySelectorAll('.hshs-load-skel, .hshs-section-skel, .home-skeleton').forEach(function (sk) {
       if (sk.parentNode) sk.parentNode.removeChild(sk);
     });
   }
 
+  // Immediate paint
   paintNow();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintNow);
   else paintNow();
   global.__hshsRevealPage = paintNow;
+
+  // Hard safety: never leave the user on a perpetual loading screen
+  setTimeout(function () {
+    paintNow();
+    releaseStuckSkeletons();
+    // If the page is still completely empty, inject a minimal visible fallback
+    var page = document.getElementById('hshs-page');
+    if (page && !page.children.length && !document.querySelector('.hshs-home-boot-fallback, .hshs-account-page, .gallery-grid, .vibe-hero')) {
+      page.innerHTML = '<section style="min-height:70vh;display:grid;place-content:center;text-align:center;padding:28px;color:#e8eefc;background:#071433"><h1 style="margin:0 0 12px;font-size:1.6rem">HSHS World</h1><p style="opacity:.85;margin:0 0 18px">Taking longer than usual to load.</p><button type="button" onclick="location.reload()" style="padding:12px 22px;border:0;border-radius:14px;background:#6d7cff;color:#fff;font-weight:700;cursor:pointer">Retry</button></section>';
+    }
+  }, 5000);
+
   function repeat(html, n) {
     n = n || 1;
     var out = '';
@@ -98,7 +112,7 @@
       return repeat('<article class="hshs-sk-card" aria-hidden="true"><div class="hshs-sk-media"></div><div class="hshs-sk-copy"><span class="hshs-sk-line sm"></span><span class="hshs-sk-line"></span></div><div class="hshs-sk-acts"><i></i><i></i><i></i><i></i></div></article>', n || 4);
     },
     poll: function (n) {
-      return repeat('<article class="hshs-sk-poll" aria-hidden="true"><span class="hshs-sk-line sm"></span><span class="hshs-sk-line"></span><span class="hshs-sk-bar"></span><span class="hshs-sk-bar"></span><span class="hshs-sk-bar short"></span></article>', n || 2);
+      return repeat('<article class="hshs-sk-poll" aria identhidden="true"><span class="hshs-sk-line sm"></span><span class="hshs-sk-line"></span><span class="hshs-sk-bar"></span><span class="hshs-sk-bar"></span><span class="hshs-sk-bar short"></span></article>', n || 2);
     },
     notif: function (n) {
       return repeat('<div class="hshs-sk-row" aria-hidden="true"><i class="hshs-sk-ava"></i><span class="hshs-sk-copy"><b></b><em></em></span></div>', n || 5);
@@ -117,5 +131,4 @@
     }
   };
   global.HshsPaint = { now: paintNow, section: section, markup: markup };
-  setTimeout(releaseStuckSkeletons, 8000);
 })(typeof window !== 'undefined' ? window : this);
