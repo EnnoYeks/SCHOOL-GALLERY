@@ -132,26 +132,65 @@
     if (state === 'error' && opts && opts.error) card.insertAdjacentHTML('beforeend', opts.error);
   }
 
+  function mediaHost(media) {
+    if (!media || !media.closest) return null;
+    var known = media.closest('.hshs-slot-card__media, .home-feature-media, .home-trend-thumb, .vibe-feat, .vibe-row .shot, .photo-card, .photo-media, .photo-image-wrap, .media-frame, figure');
+    if (known) return known;
+    var parent = media.parentElement;
+    if (!parent) return null;
+    var otherContent = Array.from(parent.children).some(function (child) {
+      return child !== media && child.tagName !== 'SOURCE';
+    });
+    return otherContent ? null : parent;
+  }
+
   function trackMedia(media) {
-    if (!media || media.dataset.hshsMediaTracked === '1') return;
+    if (!media || !media.dataset || media.dataset.hshsMediaTracked === '1') return;
+    var host = mediaHost(media);
+    if (!host) return;
     media.dataset.hshsMediaTracked = '1';
-    var host = media.closest('[data-hshs-card]') || media.parentElement;
-    if (host) host.setAttribute('data-hshs-media-state', 'loading');
+    host.classList.add('hshs-media-loading');
+    host.setAttribute('data-hshs-media-state', 'loading');
+    host.setAttribute('aria-busy', 'true');
     function finish(state) {
-      if (host) {
-        host.setAttribute('data-hshs-media-state', state);
-        if (state === 'error') host.classList.add('hshs-media-error');
-        else host.classList.remove('hshs-media-error');
-      }
+      if (!host) return;
+      host.classList.remove('hshs-media-loading');
+      host.classList.toggle('hshs-media-error', state === 'error');
+      host.setAttribute('data-hshs-media-state', state);
+      host.setAttribute('aria-busy', 'false');
       media.removeEventListener('load', onLoad);
       media.removeEventListener('error', onError);
+      media.removeEventListener('loadeddata', onLoad);
     }
     function onLoad() { finish('success'); }
     function onError() { finish('error'); }
     media.addEventListener('load', onLoad, { once: true });
     media.addEventListener('error', onError, { once: true });
-    if (media.complete) finish(media.naturalWidth ? 'success' : 'error');
+    if (media.tagName === 'VIDEO') media.addEventListener('loadeddata', onLoad, { once: true });
+    if (media.tagName === 'IMG' && media.complete) finish(media.naturalWidth ? 'success' : 'error');
+    else if (media.tagName === 'VIDEO' && media.readyState >= 2) finish('success');
   }
 
-global.HshsPaint = { now: paintNow, section: section, markup: markup, media: trackMedia, card: cardState };
+  function trackMediaTree(root) {
+    if (!root || !root.querySelectorAll) return;
+    if (root.matches && root.matches('img,video')) trackMedia(root);
+    root.querySelectorAll('img,video').forEach(trackMedia);
+  }
+
+  function observeMedia(root) {
+    if (!root) return;
+    trackMediaTree(root);
+    if (root.__hshsMediaObserver || typeof MutationObserver === 'undefined') return;
+    var observer = new MutationObserver(function (records) {
+      records.forEach(function (record) {
+        record.addedNodes.forEach(function (node) {
+          if (node.nodeType === 1) trackMediaTree(node);
+        });
+      });
+    });
+    observer.observe(root, { childList: true, subtree: true });
+    root.__hshsMediaObserver = observer;
+  }
+
+global.HshsPaint = { now: paintNow, section: section, markup: markup, media: trackMedia, observeMedia: observeMedia, card: cardState };
 })(typeof window !== 'undefined' ? window : this);
