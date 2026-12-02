@@ -8,7 +8,10 @@
 html,body{background:var(--h2-bg)!important;color:var(--h2-text)}
 body.has-mobile-shell{background:var(--h2-bg)!important}
 #hshs-page{background:transparent!important;color:var(--h2-text);min-height:calc(100dvh - 64px)}
-#hshs-page main,#hshs-page .page-content{color:var(--h2-text)}\n#hshs-page :is(.hshs-account-page,.hshs-chat-page,.hshs-settings,.pf,.vibe-page,.gallery-page,.photos-page,.trending-page,.memories-page,.events-page,.polls-page){background:transparent!important;color:var(--h2-text)}\n#hshs-page :is(.hshs-page-head,.chat-shell,.hshs-set-layout,.pf-cover,.pf-profile-head,.gallery-hero-card,.photos-hero,.vibe-hero-card,.vibe-hero,.trending-header){color:var(--h2-text)}\n#hshs-page :is(.hshs-account-page,.hshs-chat-page,.hshs-settings,.pf,.vibe-page,.gallery-page,.photos-page,.trending-page,.memories-page,.events-page,.polls-page) :is(h1,h2,h3,h4,label,strong){color:inherit}
+#hshs-page main,#hshs-page .page-content{color:var(--h2-text)}
+#hshs-page :is(.hshs-account-page,.hshs-chat-page,.hshs-settings,.pf,.vibe-page,.gallery-page,.photos-page,.trending-page,.memories-page,.events-page,.polls-page){background:transparent!important;color:var(--h2-text)}
+#hshs-page :is(.hshs-page-head,.chat-shell,.hshs-set-layout,.pf-cover,.pf-profile-head,.gallery-hero-card,.photos-hero,.vibe-hero-card,.vibe-hero,.trending-header){color:var(--h2-text)}
+#hshs-page :is(.hshs-account-page,.hshs-chat-page,.hshs-settings,.pf,.vibe-page,.gallery-page,.photos-page,.trending-page,.memories-page,.events-page,.polls-page) :is(h1,h2,h3,h4,label,strong){color:inherit}
 /* One page rhythm across routes without changing their content structure. */
 .gallery-page,.photos-page,.videos-page,.buzz-page,.polls-page,.memories-page,.pf,.hshs-chat-page,.chat-page,.search-page,.notes-page,.hshs-settings,.settings-page,.home-page,.trending-page,.hshs-account-page,.notifications-page,.saved-page{
   box-sizing:border-box;max-width:1180px;width:min(100% - 2*var(--h2-page-gutter),1180px);
@@ -52,7 +55,9 @@ body.has-mobile-shell .mobile-tabbar .nav-indicator,body.has-mobile-shell .mobil
   background:linear-gradient(135deg,rgba(118,80,232,.32),rgba(77,131,237,.24))!important;
   border:1px solid rgba(155,114,255,.24);border-radius:18px!important;
 }
-body.has-mobile-shell .mobile-tabbar a,body.has-mobile-shell .mobile-tabbar button{color:#e8efff!important}\nbody.has-mobile-shell .mobile-tabbar .tab-upload{background:transparent!important;border:0!important}\nbody.has-mobile-shell .mobile-tabbar .tab-upload-btn{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#7650e8,#9b72ff)!important;color:#fff!important;box-shadow:0 8px 24px rgba(118,80,232,.34)}
+body.has-mobile-shell .mobile-tabbar a,body.has-mobile-shell .mobile-tabbar button{color:#e8efff!important}
+body.has-mobile-shell .mobile-tabbar .tab-upload{background:transparent!important;border:0!important}
+body.has-mobile-shell .mobile-tabbar .tab-upload-btn{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#7650e8,#9b72ff)!important;color:#fff!important;box-shadow:0 8px 24px rgba(118,80,232,.34)}
 body.has-mobile-shell .mobile-tabbar a.active,body.has-mobile-shell .mobile-tabbar button.active{color:#fff!important}
 body.has-mobile-shell .more-sheet{background:#0b1b3d!important;border:1px solid var(--h2-border)!important;color:var(--h2-text)!important}
 body.has-mobile-shell .more-backdrop{background:rgba(2,8,22,.68)!important}
