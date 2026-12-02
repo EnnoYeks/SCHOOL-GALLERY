@@ -63,7 +63,7 @@ function wireMediaFailures(root){
 }
 function wireTabs(){var tabs=document.querySelectorAll('.memories-tabs a');tabs.forEach(function(a){a.addEventListener('click',function(){tabs.forEach(function(x){x.classList.remove('is-active')});a.classList.add('is-active')})})}
 function wireFilters(){document.querySelectorAll('[data-memory-filter]').forEach(function(btn){btn.addEventListener('click',function(){document.querySelectorAll('[data-memory-filter]').forEach(function(x){x.classList.remove('is-active')});btn.classList.add('is-active');var f=btn.dataset.memoryFilter;document.querySelectorAll('.memories-reel-card').forEach(function(card){var ok=f==='all'||(f!=='mine'&&card.dataset.memoryType===f);card.hidden=!ok})})})}
-function render(root,posts){posts=(posts||[]).filter(function(p){return dateOf(p)&&mediaOf(p)}).sort(function(a,b){return dateOf(b)-dateOf(a)});var now=new Date(),month=now.getMonth(),day=now.getDate();document.documentElement.setAttribute('data-hshs-page',PAGE);var mediaSections=['onThisDay','reel','timeline','years'];mediaSections.forEach(function(id){var section=root.querySelector('#'+id);if(section)section.hidden=!posts.length});
+function render(root,posts){['onThisDayGrid','memoryReel','schoolTimeline','archiveYears','yearArchiveContent','memoryPeople','memoryBirthdays'].forEach(function(id){var host=root.querySelector('#'+id);if(host){host.removeAttribute('aria-busy');host.setAttribute('data-hshs-state','success')}});posts=(posts||[]).filter(function(p){return dateOf(p)&&mediaOf(p)}).sort(function(a,b){return dateOf(b)-dateOf(a)});var now=new Date(),month=now.getMonth(),day=now.getDate();document.documentElement.setAttribute('data-hshs-page',PAGE);var mediaSections=['onThisDay','reel','timeline','years'];mediaSections.forEach(function(id){var section=root.querySelector('#'+id);if(section)section.hidden=!posts.length});
 var today=root.querySelector('#memoryToday');if(today)today.textContent=now.toLocaleDateString(undefined,{month:'long',day:'numeric'});
 var onDay=posts.filter(function(p){var d=dateOf(p);return d.getMonth()===month&&d.getDate()===day});var onDayEl=root.querySelector('#onThisDayGrid');if(onDayEl)onDayEl.innerHTML=onDay.length?onDay.slice(0,8).map(function(p){return featureCard(p,now)}).join(''):'<div class="memories-empty"><i class="far fa-calendar-xmark"></i><br>No earlier memories from this date yet.</div>';
 var reel=root.querySelector('#memoryReel');if(reel)reel.innerHTML=posts.length?posts.slice(0,12).map(reelCard).join(''):'<div class="memories-empty">No memories are available yet.</div>';
@@ -83,11 +83,10 @@ function showLoading(root){
   });
 }
 function showError(root){
-  var host=root.querySelector('#memoryReel');if(!host)return;
-  host.removeAttribute('aria-busy');
-  host.innerHTML='<div class="memories-empty"><strong>Memories could not load</strong><p>Check your connection and try again.</p><button type="button" data-memory-retry>Retry</button></div>';
-  var retry=host.querySelector('[data-memory-retry]');
-  if(retry)retry.addEventListener('click',function(){cachedPosts=null;mount()},{once:true});
+  var ids=['onThisDayGrid','memoryReel','schoolTimeline','archiveYears','yearArchiveContent','memoryPeople','memoryBirthdays'];
+  ids.forEach(function(id){var host=root.querySelector('#'+id);if(!host)return;host.removeAttribute('aria-busy');host.setAttribute('data-hshs-state','error');host.innerHTML='<div class="memories-empty">Memories could not load</div>'});
+  var host=root.querySelector('#memoryReel');
+  if(host){host.innerHTML='<div class="memories-empty"><strong>Memories could not load</strong><p>Check your connection and try again.</p><button type="button" data-memory-retry>Retry</button></div>';var retry=host.querySelector('[data-memory-retry]');if(retry)retry.addEventListener('click',function(){cachedPosts=null;mount()},{once:true})}
   if(global.HshsRoute)global.HshsRoute.reveal();
 }
 async function mount(){
