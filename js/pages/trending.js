@@ -6,10 +6,10 @@
   function isPage() { return global.HshsRoute ? global.HshsRoute.is(PAGE) : ((window.HshsPaths ? HshsPaths.key() : '') === PAGE); }
   function base() { return '/'; }
   function loadOnce(src, id) {
-    return new Promise(function (resolve) {
+    return new Promise(function (resolve, reject) {
       if (id && document.getElementById(id)) return resolve();
       var s = document.createElement('script'); if (id) s.id = id;
-      s.src = src; s.async = false; s.onload = resolve; s.onerror = resolve; document.head.appendChild(s);
+      s.src = src; s.async = false; s.onload = resolve; s.onerror = function () { reject(new Error('Failed to load ' + src)); }; document.head.appendChild(s);
     });
   }
   function loadCss(href) {
@@ -36,7 +36,7 @@
     if (global.HshsApp && typeof global.HshsApp.whenReady === 'function') global.HshsApp.whenReady(go);
     else if (global.HshsRender) go();
     else document.addEventListener('hshs:foundation-ready', go, { once: true });
-    go(); setTimeout(go, 400);
+    go();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
   document.addEventListener('hshs:page', function () { if (isPage()) mount(); });
