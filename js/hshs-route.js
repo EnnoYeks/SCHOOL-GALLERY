@@ -11,6 +11,8 @@
     return document.documentElement.getAttribute('data-hshs-page') === want;
   }
   function reveal() {
+    var root = document.getElementById('hshs-page');
+    if (g.HshsSkeleton && typeof g.HshsSkeleton.clear === 'function') g.HshsSkeleton.clear(root);
     if (typeof g.__hshsRevealPage === 'function') g.__hshsRevealPage();
     document.documentElement.classList.add('hshs-ready');
     document.documentElement.classList.remove('hshs-booting');
