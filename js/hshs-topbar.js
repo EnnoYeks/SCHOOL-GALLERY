@@ -53,6 +53,7 @@
     return guestPic();
   }
   function paintAvatar() {
+    if (window.matchMedia && window.matchMedia('(max-width: 1024px)').matches) return;
     var url = photoUrl();
     document.querySelectorAll('.navbar .profile-img, .navbar #profileImg, .navbar .profile-icon img, .navbar .hshs-avatar, .navbar .hshs-profile img').forEach(function (img) {
       if (!img || img.getAttribute('data-hshs-ava') === url) return;

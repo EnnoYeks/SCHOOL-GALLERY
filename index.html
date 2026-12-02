@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <script>
+(function(){try{var raw=sessionStorage.getItem('hshs.palette.v1');var id=raw&&JSON.parse(raw).id;document.documentElement.setAttribute('data-palette',id||'royal-sapphire');}catch(e){document.documentElement.setAttribute('data-palette','royal-sapphire');}})();
+</script>
+<script>
 (function(){
   if(!/[?&]debug=1/.test(location.search)) return;
   var box,logs=[],t0=Date.now(),n=0;
@@ -74,6 +77,7 @@
     })();
   </script>
   <link rel="stylesheet" href="/css/hshs-skeleton.css?v=261202fix1">
+<link rel="stylesheet" href="/css/hshs-palettes.css?v=261202palette1">
 </head>
 <body class="dark-mode">
   <script src="/js/core/paint.js?v=261202fix1"></script>
@@ -87,6 +91,7 @@
   <script defer src="/js/mobile-navigation.js?v=261202fix1"></script>
   <script defer src="/js/search.js?v=261202fix1"></script>
   <script defer src="/js/core/navigation-perf.js?v=261202fix1"></script>
+  <script defer src="/js/hshs-palettes.js?v=261202palette1"></script>
   <script defer src="/js/mobile-shell.js?v=261202fix1"></script>
   <script defer src="/js/hshs-nav-account-tab.js?v=261202freeze1"></script>
   <script defer src="/js/pages/create-pin.js?v=261202fix1"></script>

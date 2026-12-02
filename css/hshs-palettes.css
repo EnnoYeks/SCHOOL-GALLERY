@@ -1,0 +1,188 @@
+/* HSHS World session palettes. Buttons stay Amethyst. Load this last. */
+:root {
+  --btn: #7038A5;
+  --btn-2: #A56DE2;
+  --btn-ink: #F3E8FF;
+  --p-bg: #091747;
+  --p-bg-2: #0D2C8E;
+  --p-surface: #122044;
+  --p-line: rgba(23, 70, 162, 0.45);
+  --p-glow: #3B82F6;
+  --p-soft: #7DB2FF;
+  --p-mist: #E6F0FF;
+}
+
+html[data-palette="midnight-emerald"] {
+  --p-bg: #071D16; --p-bg-2: #0E3B2E; --p-surface: #0B2C22;
+  --p-line: rgba(23, 77, 56, 0.5); --p-glow: #2E7D5B; --p-soft: #5EBE97; --p-mist: #D6F7E8;
+}
+html[data-palette="sunset-coral"] {
+  --p-bg: #351016; --p-bg-2: #A52E36; --p-surface: #4A1A22;
+  --p-line: rgba(226, 84, 84, 0.45); --p-glow: #FF806A; --p-soft: #FFB29D; --p-mist: #FFE5DE;
+}
+html[data-palette="arctic-ice"] {
+  --p-bg: #0B2A3D; --p-bg-2: #104E6F; --p-surface: #0E3A52;
+  --p-line: rgba(30, 126, 160, 0.5); --p-glow: #4DB6D6; --p-soft: #A9E4F7; --p-mist: #E6F8FF;
+}
+html[data-palette="royal-sapphire"] {
+  --p-bg: #091747; --p-bg-2: #0D2C8E; --p-surface: #10245C;
+  --p-line: rgba(23, 70, 162, 0.5); --p-glow: #3B82F6; --p-soft: #7DB2FF; --p-mist: #E6F0FF;
+}
+html[data-palette="champagne-gold"] {
+  --p-bg: #2E1A05; --p-bg-2: #5C3311; --p-surface: #3F240C;
+  --p-line: rgba(166, 107, 46, 0.5); --p-glow: #D1A450; --p-soft: #F2D7A4; --p-mist: #FFF5E1;
+}
+html[data-palette="dusty-rose"] {
+  --p-bg: #381A27; --p-bg-2: #6E2D40; --p-surface: #4A2433;
+  --p-line: rgba(152, 84, 109, 0.5); --p-glow: #C27C92; --p-soft: #E7A9BA; --p-mist: #F7E4E9;
+}
+html[data-palette="cyber-lime"] {
+  --p-bg: #0B1405; --p-bg-2: #1F3D0D; --p-surface: #14240A;
+  --p-line: rgba(74, 124, 14, 0.5); --p-glow: #8FD728; --p-soft: #C7F45B; --p-mist: #EAFED6;
+}
+html[data-palette="teal-ocean"] {
+  --p-bg: #062C30; --p-bg-2: #0B6B6E; --p-surface: #084448;
+  --p-line: rgba(15, 163, 168, 0.5); --p-glow: #2ED4C7; --p-soft: #82ECE4; --p-mist: #D9FAF6;
+}
+html[data-palette="amethyst"] {
+  --p-bg: #24103D; --p-bg-2: #4B1E7A; --p-surface: #321454;
+  --p-line: rgba(112, 56, 165, 0.5); --p-glow: #A56DE2; --p-soft: #D6B6F5; --p-mist: #F3E8FF;
+}
+html[data-palette="burnt-copper"] {
+  --p-bg: #3B1F0E; --p-bg-2: #6A2E14; --p-surface: #4A2612;
+  --p-line: rgba(161, 78, 34, 0.5); --p-glow: #D2693C; --p-soft: #E8A067; --p-mist: #FCE9D8;
+}
+
+html, body, #hshs-page {
+  background: var(--p-bg) !important;
+}
+body.has-mobile-shell .navbar,
+.navbar.hshs-flat-top,
+html.hshs-nav-scrolled .navbar {
+  background: color-mix(in srgb, var(--p-bg) 92%, transparent) !important;
+}
+.vibe-hero-card {
+  background: linear-gradient(135deg, var(--p-bg) 0%, var(--p-bg-2) 48%, color-mix(in srgb, var(--p-glow) 70%, var(--p-bg-2)) 100%) !important;
+}
+.home-stat,
+.home-feature-card,
+.home-trend-item,
+.home-event-card,
+.home-panel,
+.home-split-card {
+  background: var(--p-surface) !important;
+  border-color: var(--p-line) !important;
+}
+.home-stat:nth-child(1) i { background: var(--p-glow) !important; }
+.home-stat:nth-child(2) i { background: var(--p-soft) !important; color: var(--p-bg) !important; }
+.home-stat:nth-child(3) i { background: var(--btn) !important; }
+.home-stat:nth-child(4) i { background: var(--p-bg-2) !important; }
+
+html body .mobile-tabbar,
+html .mobile-tabbar {
+  background: color-mix(in srgb, var(--p-bg-2) 86%, #000) !important;
+  border-color: var(--p-line) !important;
+}
+.mobile-tabbar a.active {
+  background: color-mix(in srgb, var(--btn) 32%, transparent) !important;
+}
+.mobile-tabbar a.active .tab-ico {
+  color: var(--btn-ink) !important;
+}
+
+html body #hshs-page :is(.btn-primary, .gallery-btn-primary, .vibe-upload, .vibe-btn-primary, .home-btn-primary, .pf-save, .auth-submit, .admin-primary, .chat-send-btn, .about-cta a),
+html body .mobile-tabbar .tab-upload-btn,
+.vibe-btn-primary,
+.hshs-retry-pill {
+  background: linear-gradient(135deg, var(--btn), var(--btn-2)) !important;
+  color: var(--btn-ink) !important;
+  -webkit-text-fill-color: var(--btn-ink) !important;
+  border-color: transparent !important;
+}
+
+.mobile-tabbar .tab-ico,
+.mobile-tabbar .tab-cloud {
+  width: 22px;
+  height: 22px;
+  display: block;
+  color: currentColor;
+}
+.mobile-tabbar .tab-upload-btn .tab-cloud {
+  width: 26px;
+  height: 26px;
+  color: var(--btn-ink);
+}
+.mobile-tabbar a[data-tab]::after,
+.mobile-tabbar a[data-tab]::before {
+  content: none !important;
+  display: none !important;
+}
+.mobile-tabbar a,
+.mobile-tabbar button.tab-upload {
+  font-size: 0 !important;
+}
+@media (max-width: 1024px) {
+  html body .mobile-tabbar .tab-upload-btn {
+    width: 46px !important;
+    height: 46px !important;
+    margin-top: -10px !important;
+    border-radius: 50% !important;
+    background: linear-gradient(160deg, var(--btn-2), var(--btn)) !important;
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--btn) 45%, transparent) !important;
+  }
+  .navbar .profile-icon,
+  .navbar #profileImg,
+  .navbar .profile-img,
+  .navbar .hshs-avatar,
+  .navbar .hshs-profile,
+  .navbar a[href*="profile"] img.profile-img {
+    display: none !important;
+  }
+}
+
+.home-stat strong.is-stat-loading {
+  display: inline-block;
+  width: 1.8em;
+  height: 0.72em;
+  border-radius: 6px;
+  color: transparent !important;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--p-mist) 16%, var(--p-surface)),
+    color-mix(in srgb, var(--p-soft) 42%, var(--p-surface)),
+    color-mix(in srgb, var(--p-mist) 16%, var(--p-surface)));
+  background-size: 220% 100%;
+  animation: hshsSkel 1.15s ease-in-out infinite;
+}
+.home-feature-empty,
+.home-trend-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 28px 16px !important;
+  color: var(--p-mist) !important;
+  background: var(--p-surface) !important;
+  border-radius: 18px !important;
+}
+.home-feature-empty .hshs-retry-pill {
+  margin-top: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.home-skeleton,
+.hshs-slot-skeleton,
+.loading-skeleton,
+.hshs-sk-line,
+.hshs-sk-split i {
+  background-image: linear-gradient(100deg,
+    color-mix(in srgb, var(--p-mist) 10%, var(--p-surface)) 30%,
+    color-mix(in srgb, var(--p-soft) 28%, var(--p-surface)) 50%,
+    color-mix(in srgb, var(--p-mist) 10%, var(--p-surface)) 70%) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-stat strong.is-stat-loading { animation: none; }
+}

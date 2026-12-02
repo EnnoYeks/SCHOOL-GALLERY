@@ -396,13 +396,14 @@ body.hshs-pyramid-overlay-open .hshs-pyramid-inline{visibility:hidden}
     border-radius: 16px !important;
     color: #d5def0 !important;
     -webkit-text-fill-color: #d5def0 !important;
-    font-size: 10px !important;
+    font-size: 0 !important;
     font-weight: 800 !important;
     line-height: 1 !important;
     overflow: visible !important;
   }
   .mobile-tabbar a i,
-  .mobile-tabbar .tab-upload i {
+  .mobile-tabbar .tab-upload i,
+  .mobile-tabbar .tab-ico {
     font-size: 16px !important;
     line-height: 1 !important;
     opacity: 1 !important;
@@ -412,33 +413,27 @@ body.hshs-pyramid-overlay-open .hshs-pyramid-inline{visibility:hidden}
     filter: none !important;
     transform: none !important;
   }
-  .mobile-tabbar a[data-tab]::after {
-    content: attr(data-tab);
-    display: block;
-    font-size: 10px !important;
-    font-weight: 800;
-    letter-spacing: 0.01em;
-    text-transform: capitalize;
-    color: #c5d0e6;
-    -webkit-text-fill-color: #c5d0e6 !important;
-    line-height: 1;
+  .mobile-tabbar a[data-tab]::after,
+  .mobile-tabbar a[data-tab]::before {
+    content: none !important;
+    display: none !important;
   }
   .mobile-tabbar a.active {
-    background: rgba(124, 107, 255, 0.22) !important;
+    background: rgba(112, 56, 165, 0.28) !important;
     color: #fff !important;
   }
   .mobile-tabbar a.active i,
-  .mobile-tabbar a.active::after {
+  .mobile-tabbar a.active .tab-ico {
     color: #fff !important;
     -webkit-text-fill-color: #fff !important;
   }
   .mobile-tabbar .tab-upload-btn {
-    width: 36px !important;
-    height: 36px !important;
-    margin: 0 !important;
-    border-radius: 14px !important;
-    background: linear-gradient(135deg, #7c6bff, #49c8ff) !important;
-    box-shadow: 0 6px 14px rgba(73, 200, 255, 0.35) !important;
+    width: 46px !important;
+    height: 46px !important;
+    margin-top: -10px !important;
+    border-radius: 50% !important;
+    background: linear-gradient(160deg, #A56DE2, #7038A5) !important;
+    box-shadow: 0 8px 18px rgba(112, 56, 165, 0.4) !important;
     display: grid !important;
     place-items: center !important;
     animation: none !important;

@@ -287,23 +287,7 @@
   function paintLoaded(loaded) {
     var posts = loaded.posts;
     var stats = loaded.stats;
-    ['totalPhotos', 'totalVideos', 'totalStudents', 'totalLikes'].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (!el) return;
-      if (id === 'totalStudents' && stats[id] == null) {
-        el.removeAttribute('data-count');
-        el.textContent = '—';
-        return;
-      }
-      if (id === 'totalStudents' && stats[id] == null) {
-        el.removeAttribute('data-count');
-        el.textContent = '—';
-        return;
-      }
-      el.setAttribute('data-count', String(Number(stats[id] || 0)));
-      el.textContent = formatCount(Number(stats[id] || 0));
-    });
-    animateCounts();
+    if (stats) paintStats(stats);
     var featured = withMedia(posts).slice(0, 6);
     animateHeroPhotos(featured);
     var grid = document.getElementById('featuredGrid');
@@ -313,25 +297,41 @@
     var trending = posts.slice().sort(function (a, b) { return (b.likes || 0) - (a.likes || 0); }).slice(0, 2);
     var trendA = document.getElementById('homeTrendA');
     var trendB = document.getElementById('homeTrendB');
-    if (trendA) trendA.innerHTML = trendCard(trending[0], 1);
-    if (trendB) trendB.innerHTML = trendCard(trending[1], 2);
+    if (trendA && trending[0]) trendA.innerHTML = trendCard(trending[0], 1);
+    if (trendB && trending[1]) trendB.innerHTML = trendCard(trending[1], 2);
   }
 
   function showEmpty(grid) {
-    if (!grid) return;
-    grid.innerHTML = '<div class="home-empty home-feature-empty"><i class="fas fa-layer-group"></i><strong>Nothing featured yet</strong><p style="opacity:.75;margin:6px 0 0;font-size:.85rem">Share a photo to get started.</p></div>';
+    calmFeatured(grid);
+  }
+
+  function lastStats() {
+    try { return JSON.parse(sessionStorage.getItem('hshs.stats.v1') || 'null'); } catch (e) { return null; }
+  }
+
+  function rememberStats(stats) {
+    try {
+      var prev = lastStats() || {};
+      var next = {};
+      ['totalPhotos', 'totalVideos', 'totalStudents', 'totalLikes'].forEach(function (id) {
+        next[id] = stats[id] == null ? (prev[id] == null ? null : prev[id]) : Number(stats[id]);
+      });
+      sessionStorage.setItem('hshs.stats.v1', JSON.stringify(next));
+    } catch (e) {}
   }
 
   async function loadHomeStats() {
-    var stats = { totalPhotos: 0, totalVideos: 0, totalStudents: 0, totalLikes: 0 };
+    var stats = { totalPhotos: null, totalVideos: null, totalStudents: null, totalLikes: null };
     try {
       var db = global.db;
       if (db && typeof db.getAnalytics === 'function') {
         var result = await db.getAnalytics();
-        stats.totalPhotos = Number(result && result.totalPhotos) || 0;
-        stats.totalVideos = Number(result && result.totalVideos) || 0;
-        stats.totalStudents = result && result.totalStudents != null ? Number(result.totalStudents) : null;
-        stats.totalLikes = Number(result && result.totalLikes) || 0;
+        if (result && result.ok !== false) {
+          stats.totalPhotos = result.totalPhotos == null ? null : Number(result.totalPhotos);
+          stats.totalVideos = result.totalVideos == null ? null : Number(result.totalVideos);
+          stats.totalStudents = result.totalStudents == null ? null : Number(result.totalStudents);
+          stats.totalLikes = result.totalLikes == null ? null : Number(result.totalLikes);
+        }
       }
     } catch (error) {
       console.warn('[HSHS] Home analytics unavailable:', error && error.message || error);
@@ -340,18 +340,48 @@
   }
 
   function paintStats(stats) {
+    var last = lastStats() || {};
+    var remembered = {};
     ['totalPhotos', 'totalVideos', 'totalStudents', 'totalLikes'].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
-      if (id === 'totalStudents' && stats[id] == null) {
+      var value = stats && stats[id];
+      if (value == null && last[id] != null) value = last[id];
+      if (value == null) {
+        el.classList.add('is-stat-loading');
+        el.setAttribute('aria-busy', 'true');
         el.removeAttribute('data-count');
-        el.textContent = '—';
+        el.textContent = '';
+        remembered[id] = null;
         return;
       }
-      el.setAttribute('data-count', String(Number(stats[id] || 0)));
-      el.textContent = formatCount(Number(stats[id] || 0));
+      el.classList.remove('is-stat-loading');
+      el.removeAttribute('aria-busy');
+      el.setAttribute('data-count', String(Number(value) || 0));
+      el.textContent = formatCount(Number(value) || 0);
+      remembered[id] = Number(value) || 0;
     });
+    rememberStats(remembered);
     animateCounts();
+  }
+
+  function featuredHasCards(grid) {
+    return !!(grid && grid.querySelector('.home-feature-card'));
+  }
+
+  function calmFeatured(grid) {
+    if (!grid) return;
+    grid.innerHTML = '<div class="home-empty home-feature-empty"><i class="fas fa-image" aria-hidden="true"></i><strong>Nothing featured right now</strong><button type="button" class="hshs-retry-pill" data-hshs-home-retry>Try again</button></div>';
+    var retryButton = grid.querySelector('[data-hshs-home-retry]');
+    if (retryButton) retryButton.addEventListener('click', function () {
+      grid.innerHTML = '<div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div>';
+      renderData();
+    });
+  }
+
+  function calmTrend(el) {
+    if (!el) return;
+    el.innerHTML = '<div class="home-empty home-trend-empty"><strong>Nothing trending yet</strong></div>';
   }
   function bounded(promise, ms, fallback) {
     return new Promise(function (resolve) {
@@ -395,23 +425,33 @@
         bounded(import('/js/media-slots.js?v=261201homefix1').then(function (mediaSlots) {
           return mediaSlots.loadSlots(Object.keys(containers), containers, { skeletonCount: 3 });
         }), 8000, null),
-        bounded(loadHomeStats(), 6500, { totalPhotos: 0, totalVideos: 0, totalStudents: null, totalLikes: 0 }),
+        bounded(loadHomeStats(), 6500, { totalPhotos: null, totalVideos: null, totalStudents: null, totalLikes: null }),
         bounded(loadUpcomingEvents(), 5000, [])
       ]);
       if (token !== renderToken) return;
       paintStats(results[1] || {});
-      if (!results[0]) {
-        var failedGrid = document.getElementById("featuredGrid");
-        if (failedGrid) {
-          failedGrid.innerHTML = '<div class="home-empty home-feature-empty"><strong>Featured media could not load</strong><p>Check your connection and try again.</p><button type="button" data-hshs-home-retry>Retry</button></div>';
-          var retryButton = failedGrid.querySelector("[data-hshs-home-retry]");
-          if (retryButton) retryButton.addEventListener("click", renderData);
+      var grid = document.getElementById("featuredGrid");
+      if (!results[0] || !featuredHasCards(grid)) {
+        var fallback = await bounded(loadReal(), 6000, null);
+        if (token !== renderToken) return;
+        if (fallback && fallback.posts && fallback.posts.length) {
+          var featured = withMedia(fallback.posts).slice(0, 6);
+          if (featured.length && grid) {
+            grid.innerHTML = featured.map(function (p, i) { return postCard(p, i); }).join('');
+            animateHeroPhotos(featured);
+          }
+          var trending = fallback.posts.slice().sort(function (a, b) { return (b.likes || 0) - (a.likes || 0); }).slice(0, 2);
+          var trendLeft = document.getElementById('homeTrendA');
+          var trendRight = document.getElementById('homeTrendB');
+          if (trendLeft && trending[0]) trendLeft.innerHTML = trendCard(trending[0], 1);
+          if (trendRight && trending[1]) trendRight.innerHTML = trendCard(trending[1], 2);
         }
-        ["homeTrendA", "homeTrendB"].forEach(function (id) {
-          var el = document.getElementById(id);
-          if (el) el.innerHTML = '<div class="home-empty"><strong>Trending is temporarily unavailable</strong></div>';
-        });
       }
+      if (!featuredHasCards(grid)) calmFeatured(grid);
+      ["homeTrendA", "homeTrendB"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.querySelector('.hshs-sk-split') && !el.querySelector('.home-trend-item')) calmTrend(el);
+      });
       bounded(applyCustomHero(), 3500, null);
       var eventA = document.getElementById("homeEventA");
       var eventB = document.getElementById("homeEventB");
@@ -429,12 +469,7 @@
       if (token !== renderToken) return;
       console.error('[HSHS] Managed home media failed:', error && error.message || error);
       var grid = document.getElementById('featuredGrid');
-      if (grid && global.HshsPaint) {
-        global.HshsPaint.section(grid, 'error', {
-          onRetry: renderData,
-          error: '<div class="hshs-section-state hshs-error"><strong>Could not load featured media</strong><button type="button" data-hshs-retry>Retry</button></div>'
-        });
-      }
+      if (grid) calmFeatured(grid);
     }
   }
 
@@ -535,6 +570,10 @@
     else document.addEventListener('hshs:foundation-ready', go, { once: true });
     document.addEventListener('hshs:content-created', function () {
       if (isPage()) setTimeout(renderData, 200);
+    });
+    document.addEventListener('hshs:auth', function () {
+      if (!isPage()) return;
+      bounded(loadHomeStats(), 6500, { totalPhotos: null, totalVideos: null, totalStudents: null, totalLikes: null }).then(paintStats);
     });
   }
 

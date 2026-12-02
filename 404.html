@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+(function(){try{var raw=sessionStorage.getItem('hshs.palette.v1');var id=raw&&JSON.parse(raw).id;document.documentElement.setAttribute('data-palette',id||'royal-sapphire');}catch(e){document.documentElement.setAttribute('data-palette','royal-sapphire');}})();
+</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Page not found · HSHS World</title>
@@ -83,6 +86,7 @@
     ul { line-height: 1.9; }
   </style>
   <link rel="stylesheet" href="/css/hshs-skeleton.css?v=261202fix1">
+<link rel="stylesheet" href="/css/hshs-palettes.css?v=261202palette1">
 </head>
 <body class="hshs-classic-404 dark-mode">
     <div class="hshs-load-skel skel-account" data-skel-page="404" role="status" aria-label="Loading"><span class="sk skel-about-block" style="min-height:220px"></span></div>
@@ -151,5 +155,6 @@
       setTimeout(go, 3000);
     })();
   </script>
+<script defer src="/js/hshs-palettes.js?v=261202palette1"></script>
 </body>
 </html>

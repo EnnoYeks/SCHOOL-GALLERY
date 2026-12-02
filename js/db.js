@@ -367,15 +367,27 @@ class Database {
                 }
                 return { count: countResult.count || 0, likes: totalLikes };
             }));
+            let totalStudents = null;
+            try {
+                const uid = await this.getAuthenticatedUid();
+                if (uid) {
+                    const usersResult = await supabaseSocial.from("users").select("firebase_uid", { count: "exact", head: true });
+                    if (!usersResult.error) totalStudents = Number(usersResult.count || 0);
+                }
+            } catch (studentError) {
+                console.warn("[HSHS] Student count unavailable:", studentError && studentError.message || studentError);
+            }
             return {
+                ok: true,
                 totalPosts: results[0].count,
                 totalPhotos: results[1].count,
                 totalVideos: results[2].count,
-                totalLikes: results.reduce((sum, item) => sum + item.likes, 0)
+                totalLikes: results.reduce((sum, item) => sum + item.likes, 0),
+                totalStudents: totalStudents
             };
         } catch (error) {
             console.warn("[HSHS] Analytics query unavailable:", error);
-            return { totalPosts: 0, totalPhotos: 0, totalVideos: 0, totalLikes: 0 };
+            return { ok: false, totalPosts: null, totalPhotos: null, totalVideos: null, totalLikes: null, totalStudents: null };
         }
     }
 

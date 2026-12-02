@@ -287,6 +287,12 @@
       return '<a href="' + item.href + '" data-tone="' + item.tone + '" class="' + (isActive(item) ? 'active' : '') + '"><span class="ico"><i class="fas ' + item.icon + '"></i></span><span>' + item.label + '</span></a>';
     }).join('');
   }
+  var TAB_ICO = {
+    home: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.2 3.5 10.2V20a1.2 1.2 0 0 0 1.2 1.2H9.2V14h5.6v7.2h4.5A1.2 1.2 0 0 0 20.5 20V10.2L12 3.2z"/></svg>',
+    vibe: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.5 10.2h2.4v3.6H3.5zm4.4-2.6h2.4v8.8H7.9zm4.4 1.8h2.4v5.2h-2.4zm4.4-3.6h2.4v12.4h-2.4z"/><circle cx="20.2" cy="4.6" r="1.5" fill="currentColor"/></svg>',
+    gallery: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="12" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="8" y="8.5" width="13.5" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10.2 16.2 12.4 14l1.7 1.6 2.1-2.2 3.1 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cloud: '<svg class="tab-cloud" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18.2h10.2a4 4 0 0 0 .35-8 5.4 5.4 0 0 0-10.4 1.5A3.5 3.5 0 0 0 7 18.2z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12 16.2V9.2m0 0-2.3 2.3M12 9.2l2.3 2.3"/></svg>'
+  };
   function buildBar() {
     if (document.querySelector('.mobile-tabbar')) return;
     document.body.classList.add('has-mobile-shell', 'hshs-nav-slim');
@@ -296,11 +302,11 @@
     bar.className = 'mobile-tabbar';
     bar.setAttribute('aria-label', 'Primary');
     bar.innerHTML =
-      '<a href="' + r.PRIMARY[0].href + '" class="' + (isActive(r.PRIMARY[0]) ? 'active' : '') + '" data-tab="home" aria-label="Home" title="Home"><i class="fas fa-house"></i></a>' +
-      '<a href="' + r.PRIMARY[1].href + '" class="' + (isActive(r.PRIMARY[1]) ? 'active' : '') + '" data-tab="buzz" aria-label="Vibe" title="Vibe"><i class="fas fa-bolt"></i></a>' +
-      '<button type="button" class="tab-upload" data-tab="upload" id="openUploadStudio" aria-label="Create" title="Create"><span class="tab-upload-btn"><i class="fas fa-plus"></i></span></button>' +
-      '<a href="' + r.PRIMARY[2].href + '" class="' + (isActive(r.PRIMARY[2]) ? 'active' : '') + '" data-tab="gallery" aria-label="Gallery" title="Gallery"><i class="fas fa-images"></i></a>' +
-      '<a href="#more" class="' + (moreActive ? 'active' : '') + '" data-tab="more" id="openMoreSheet" aria-label="More" title="More"><i class="fas fa-grip"></i></a>' +
+      '<a href="' + r.PRIMARY[0].href + '" class="' + (isActive(r.PRIMARY[0]) ? 'active' : '') + '" data-tab="home" aria-label="Home"><span class="hshs-sr-only">Home</span>' + TAB_ICO.home + '</a>' +
+      '<a href="' + r.PRIMARY[1].href + '" class="' + (isActive(r.PRIMARY[1]) ? 'active' : '') + '" data-tab="buzz" aria-label="Vibe"><span class="hshs-sr-only">Vibe</span>' + TAB_ICO.vibe + '</a>' +
+      '<button type="button" class="tab-upload" data-tab="upload" id="openUploadStudio" aria-label="Upload"><span class="tab-upload-btn">' + TAB_ICO.cloud + '</span></button>' +
+      '<a href="' + r.PRIMARY[2].href + '" class="' + (isActive(r.PRIMARY[2]) ? 'active' : '') + '" data-tab="gallery" aria-label="Gallery"><span class="hshs-sr-only">Gallery</span>' + TAB_ICO.gallery + '</a>' +
+      '<a href="#more" class="' + (moreActive ? 'active' : '') + '" data-tab="more" id="openMoreSheet" aria-label="Account" title="Account"><i class="fas fa-grip"></i></a>' +
       '<div class="nav-indicator" aria-hidden="true"></div>';
     var backdrop = document.createElement('div');
     backdrop.className = 'more-backdrop';
