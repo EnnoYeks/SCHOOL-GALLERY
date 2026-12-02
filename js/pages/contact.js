@@ -38,16 +38,11 @@
   }
   function boot() {
     if (!isPage()) return;
-    var run = function () {
-      if (!isPage()) return;
-      if (global.HshsApp && typeof global.HshsApp.whenReady === 'function') global.HshsApp.whenReady(mount);
-      else if (global.HshsRender && global.HshsTemplates && global.HshsTemplates.contact) mount();
-      else setTimeout(run, 40);
-    };
-    run();
+    if (global.HshsApp && typeof global.HshsApp.whenReady === 'function') global.HshsApp.whenReady(mount);
+    else if (global.HshsRender && global.HshsTemplates && global.HshsTemplates.contact) mount();
+    else document.addEventListener('hshs:foundation-ready', mount, { once: true });
   }
   global.initHshsContact = boot;
   document.addEventListener('hshs:page', function (event) { var page = event && event.detail && event.detail.page; if (page === 'contact' || isPage()) boot(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
-  setTimeout(boot, 400);
 })(typeof window !== 'undefined' ? window : this);
