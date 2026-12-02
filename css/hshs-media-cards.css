@@ -412,3 +412,13 @@
 @media (prefers-reduced-motion: reduce) {
   .hshs-slot-media-skeleton { animation: none; }
 }
+
+.home-feature-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity .28s ease;
+}
+.home-feature-media img.is-loaded { opacity: 1; }
