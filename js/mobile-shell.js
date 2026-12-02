@@ -9,7 +9,7 @@
   window.__hshsMobileShell = true;
   window.__hshsMobileShellBoot = true;
 
-  var VER = '261202ui3';
+  var VER = '261202ui4';
   var ALIAS = {
     '': 'home',
     index: 'home',
