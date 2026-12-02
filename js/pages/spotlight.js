@@ -136,9 +136,9 @@
     if (global.HshsRoute) global.HshsRoute.reveal();
   }
   function boot() {
-    function go() { if (!isPage()) return; if (global.HshsRender) mount(); else setTimeout(go, 40); }
+    function go() { if (!isPage() || !global.HshsRender) return; mount(); }
     if (global.HshsApp && global.HshsApp.whenReady) global.HshsApp.whenReady(go); else document.addEventListener('hshs:foundation-ready', go, { once: true });
-    go(); setTimeout(go, 500);
+    go();
   }
   document.addEventListener('hshs:page', function () { if (isPage()) boot(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
