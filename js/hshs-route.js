@@ -17,5 +17,10 @@
     document.documentElement.classList.add('hshs-ready');
     document.documentElement.classList.remove('hshs-booting');
   }
+  // SPA navigation dispatches this only after the destination controller script has loaded.
+  document.addEventListener('hshs:page', function (event) {
+    var page = event && event.detail && event.detail.page;
+    if (!page || is(page)) reveal();
+  });
   g.HshsRoute = { name: name, is: is, reveal: reveal };
 })(window);
