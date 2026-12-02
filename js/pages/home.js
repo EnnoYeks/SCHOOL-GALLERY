@@ -13,30 +13,35 @@
   }
 
   function loadOnce(src, id) {
-    return new Promise(function (resolve) {
-      if (id && document.getElementById(id)) { resolve(); return; }
+    return new Promise(function (resolve, reject) {
+      var existing = id && document.getElementById(id);
+      if (existing) { if (existing.sheet) return resolve(); existing.addEventListener('load', resolve, { once: true }); existing.addEventListener('error', function () { reject(new Error('Failed to load ' + src)); }, { once: true }); return; }
       var link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = src;
       if (id) link.id = id;
       link.onload = resolve;
-      link.onerror = resolve;
+      link.onerror = function () { reject(new Error('Failed to load ' + src)); };
       document.head.appendChild(link);
     });
   }
 
   function loadScriptOnce(src, id) {
-    return new Promise(function (resolve) {
-      if (id && document.getElementById(id)) { resolve(); return; }
+    return new Promise(function (resolve, reject) {
+      var existing = id && document.getElementById(id);
+      if (existing) {
+        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return resolve();
+        if (existing.dataset && existing.dataset.hshsLoadState === 'error') return reject(new Error('Failed to load ' + src));
+        existing.addEventListener('load', resolve, { once: true });
+        existing.addEventListener('error', function () { reject(new Error('Failed to load ' + src)); }, { once: true });
+        return;
+      }
       var script = document.createElement('script');
       script.src = src;
       script.async = false;
       if (id) script.id = id;
-      var settled = false;
-      function finish() { if (settled) return; settled = true; clearTimeout(timer); resolve(); }
-      var timer = setTimeout(finish, 5000);
-      script.onload = finish;
-      script.onerror = finish;
+      script.onload = function () { if (script.dataset) script.dataset.hshsLoadState = 'loaded'; resolve(); };
+      script.onerror = function () { if (script.dataset) script.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load ' + src)); };
       document.head.appendChild(script);
     });
   }
@@ -233,11 +238,7 @@
     var base = heroWorkerBase();
     if (!base) return;
     try {
-      var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-      var timer = controller ? setTimeout(function () { controller.abort(); }, 3000) : null;
-      var response;
-      try { response = await fetch(base + '/home/hero', { cache: 'no-store', signal: controller ? controller.signal : undefined }); }
-      finally { if (timer) clearTimeout(timer); }
+      var response = await fetch(base + '/home/hero', { cache: 'no-store' });
       if (!response.ok) return;
       var payload = await response.json();
       var slides = Array.isArray(payload && payload.slides) ? payload.slides.filter(function (slide) {
@@ -348,13 +349,15 @@
       var value = stats && stats[id];
       if (value == null && last[id] != null) value = last[id];
       if (value == null) {
-        el.classList.add('is-stat-loading');
-        el.setAttribute('aria-busy', 'true');
+        el.classList.remove('is-stat-loading');
+        el.classList.add('is-stat-unavailable');
+        el.removeAttribute('aria-busy');
         el.removeAttribute('data-count');
-        el.textContent = '';
+        el.textContent = stats && stats.error ? '—' : '';
         remembered[id] = null;
         return;
       }
+      el.classList.remove('is-stat-unavailable');
       el.classList.remove('is-stat-loading');
       el.removeAttribute('aria-busy');
       el.setAttribute('data-count', String(Number(value) || 0));
@@ -383,13 +386,6 @@
     if (!el) return;
     el.innerHTML = '<div class="home-empty home-trend-empty"><strong>Nothing trending yet</strong></div>';
   }
-  function bounded(promise, ms, fallback) {
-    return new Promise(function (resolve) {
-      var done = false;
-      var timer = setTimeout(function () { if (!done) { done = true; resolve(fallback); } }, ms);
-      Promise.resolve(promise).then(function (value) { if (done) return; done = true; clearTimeout(timer); resolve(value); }, function () { if (done) return; done = true; clearTimeout(timer); resolve(fallback); });
-    });
-  }
 
   async function loadUpcomingEvents() {
     var db = global.db;
@@ -408,11 +404,73 @@
       }
     } catch (error) {
       console.warn('[HSHS] Upcoming events unavailable:', error && error.message || error);
+      throw error;
     }
     return [];
   }
 
-  async function renderData() {
+  function sectionError(host, message, retry) {
+    if (!host) return;
+    host.setAttribute('data-hshs-state', 'error');
+    host.removeAttribute('aria-busy');
+    host.innerHTML = '<div class="home-empty home-load-error"><strong>' + esc(message || 'Could not load this section') + '</strong><button type="button" class="hshs-retry-pill" data-hshs-section-retry>Retry</button></div>';
+    var button = host.querySelector('[data-hshs-section-retry]');
+    if (button && retry) button.addEventListener('click', retry, { once: true });
+  }
+
+  function renderEvents(upcoming) {
+    var eventA = document.getElementById('homeEventA');
+    var eventB = document.getElementById('homeEventB');
+    upcoming = Array.isArray(upcoming) ? upcoming : [];
+    if (eventA) {
+      eventA.removeAttribute('aria-busy');
+      eventA.setAttribute('data-hshs-state', 'success');
+      eventA.innerHTML = upcoming.length ? eventCard(upcoming[0]) : '<div class="home-empty"><i class="fas fa-calendar-days"></i><strong>No upcoming events</strong><p>Check the Events page for school updates.</p></div>';
+    }
+    if (eventB) {
+      eventB.hidden = !upcoming[1];
+      eventB.removeAttribute('aria-busy');
+      eventB.setAttribute('data-hshs-state', 'success');
+      eventB.innerHTML = upcoming[1] ? eventCard(upcoming[1]) : '';
+    }
+  }
+
+  function renderFeaturedFallback(token, grid) {
+    return loadReal().then(function (loaded) {
+      if (token !== renderToken) return;
+      if (loaded.posts && loaded.posts.length) {
+        var featured = withMedia(loaded.posts).slice(0, 6);
+        if (featured.length && grid) {
+          grid.innerHTML = featured.map(function (p, i) { return postCard(p, i); }).join('');
+          grid.removeAttribute('aria-busy');
+          grid.setAttribute('data-hshs-state', 'success');
+          animateHeroPhotos(featured);
+        } else if (grid) calmFeatured(grid);
+        var trending = loaded.posts.slice().sort(function (a, b) { return (b.likes || 0) - (a.likes || 0); }).slice(0, 2);
+        var trendLeft = document.getElementById('homeTrendA');
+        var trendRight = document.getElementById('homeTrendB');
+        if (trendLeft) {
+          trendLeft.removeAttribute('aria-busy');
+          trendLeft.innerHTML = trending[0] ? trendCard(trending[0], 1) : '<div class="home-empty"><strong>Nothing trending yet</strong></div>';
+        }
+        if (trendRight) {
+          trendRight.removeAttribute('aria-busy');
+          trendRight.innerHTML = trending[1] ? trendCard(trending[1], 2) : '';
+        }
+        return;
+      }
+      if (grid) {
+        if (loaded.error) sectionError(grid, 'Featured moments could not load', function () { renderFeaturedFallback(++renderToken, grid); });
+        else calmFeatured(grid);
+      }
+    }).catch(function (error) {
+      if (token !== renderToken || !grid) return;
+      sectionError(grid, 'Featured moments could not load', function () { renderFeaturedFallback(++renderToken, grid); });
+      console.warn('[HSHS] Featured content failed:', error && error.message || error);
+    });
+  }
+
+  function renderData() {
     var token = ++renderToken;
     var containers = {
       home_hero: document.querySelector('.vibe-hero-photos'),
@@ -420,57 +478,42 @@
       home_trending_left: document.getElementById('homeTrendA'),
       home_trending_right: document.getElementById('homeTrendB')
     };
-    try {
-      var results = await Promise.all([
-        bounded(import('/js/media-slots.js?v=261201homefix1').then(function (mediaSlots) {
-          return mediaSlots.loadSlots(Object.keys(containers), containers, { skeletonCount: 3 });
-        }), 8000, null),
-        bounded(loadHomeStats(), 6500, { totalPhotos: null, totalVideos: null, totalStudents: null, totalLikes: null }),
-        bounded(loadUpcomingEvents(), 5000, [])
-      ]);
+    var grid = containers.home_featured;
+
+    // Each region settles independently. A slow events request cannot hold back featured cards or stats.
+    import('/js/media-slots.js?v=261201homefix1').then(function (mediaSlots) {
+      return mediaSlots.loadSlots(Object.keys(containers), containers, { skeletonCount: 3 });
+    }).then(function () {
+      if (token !== renderToken || featuredHasCards(grid)) return;
+      return renderFeaturedFallback(token, grid);
+    }).catch(function (error) {
       if (token !== renderToken) return;
-      paintStats(results[1] || {});
-      var grid = document.getElementById("featuredGrid");
-      if (!results[0] || !featuredHasCards(grid)) {
-        var fallback = await bounded(loadReal(), 6000, null);
-        if (token !== renderToken) return;
-        if (fallback && fallback.posts && fallback.posts.length) {
-          var featured = withMedia(fallback.posts).slice(0, 6);
-          if (featured.length && grid) {
-            grid.innerHTML = featured.map(function (p, i) { return postCard(p, i); }).join('');
-            animateHeroPhotos(featured);
-          }
-          var trending = fallback.posts.slice().sort(function (a, b) { return (b.likes || 0) - (a.likes || 0); }).slice(0, 2);
-          var trendLeft = document.getElementById('homeTrendA');
-          var trendRight = document.getElementById('homeTrendB');
-          if (trendLeft && trending[0]) trendLeft.innerHTML = trendCard(trending[0], 1);
-          if (trendRight && trending[1]) trendRight.innerHTML = trendCard(trending[1], 2);
-        }
-      }
-      if (!featuredHasCards(grid)) calmFeatured(grid);
-      ["homeTrendA", "homeTrendB"].forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el && el.querySelector('.hshs-sk-split') && !el.querySelector('.home-trend-item')) calmTrend(el);
+      if (grid) sectionError(grid, 'Featured moments could not load', function () { renderFeaturedFallback(++renderToken, grid); });
+      console.warn('[HSHS] Featured media slots failed:', error && error.message || error);
+    });
+
+    loadHomeStats().then(function (stats) {
+      if (token === renderToken) paintStats(stats || {});
+    }).catch(function (error) {
+      if (token !== renderToken) return;
+      paintStats({ totalPhotos: null, totalVideos: null, totalStudents: null, totalLikes: null, error: true });
+      console.warn('[HSHS] Home stats failed:', error && error.message || error);
+    });
+
+    loadUpcomingEvents().then(function (upcoming) {
+      if (token === renderToken) renderEvents(upcoming);
+    }).catch(function (error) {
+      if (token !== renderToken) return;
+      ['homeEventA', 'homeEventB'].forEach(function (id) {
+        var host = document.getElementById(id);
+        if (host && id === 'homeEventA') sectionError(host, 'Upcoming events could not load', function () {
+          loadUpcomingEvents().then(renderEvents).catch(function () { sectionError(host, 'Upcoming events could not load', function () { renderData(); }); });
+        });
       });
-      bounded(applyCustomHero(), 3500, null);
-      var eventA = document.getElementById("homeEventA");
-      var eventB = document.getElementById("homeEventB");
-      var upcoming = Array.isArray(results[2]) ? results[2] : [];
-      if (eventA) eventA.innerHTML = upcoming.length ? eventCard(upcoming[0]) : '<div class="home-empty"><i class="fas fa-calendar-days"></i><strong>No upcoming events</strong><p>Check the Events page for school updates.</p></div>';
-      if (eventB) {
-        eventB.hidden = !upcoming[1];
-        eventB.innerHTML = upcoming[1] ? eventCard(upcoming[1]) : '';
-      }
-      var trendSection = document.getElementById('homeTrendA') && document.getElementById('homeTrendA').closest('.home-section');
-      var trendA = document.getElementById('homeTrendA');
-      var trendB = document.getElementById('homeTrendB');
-      if (trendSection) trendSection.hidden = (!trendA || trendA.hidden) && (!trendB || trendB.hidden);
-    } catch (error) {
-      if (token !== renderToken) return;
-      console.error('[HSHS] Managed home media failed:', error && error.message || error);
-      var grid = document.getElementById('featuredGrid');
-      if (grid) calmFeatured(grid);
-    }
+      console.warn('[HSHS] Upcoming events failed:', error && error.message || error);
+    });
+
+    applyCustomHero();
   }
 
   function animateCounts() {
@@ -498,7 +541,7 @@
     var section = document.querySelector('.home-stats');
     if (section) io.observe(section);
     else run();
-    setTimeout(run, 900);
+    // The observer (or the no-observer path above) controls animation start; no loading timer is used.
   }
 
   async function mount() {
@@ -534,7 +577,8 @@
     await loadScriptOnce('/js/hshs-media-cards.js?v=261124mediafix1', 'hshs-media-cards');
     renderData();
     global.__hshsHomeMounted = true;
-    if (typeof window.__hshsRevealPage === 'function') window.__hshsRevealPage();
+    if (global.HshsRoute && global.HshsRoute.reveal) global.HshsRoute.reveal();
+    else if (typeof window.__hshsRevealPage === 'function') window.__hshsRevealPage();
     document.dispatchEvent(new CustomEvent('hshs:page'));
   }
 
@@ -558,22 +602,24 @@
   }
 
   function boot() {
-    var bootFallbackTimer = setTimeout(showBootFallback, 9000);
     function go() {
       if (!isPage()) return;
-      if (!global.HshsRender) { setTimeout(go, 40); return; }
-      clearTimeout(bootFallbackTimer);
-      mount();
+      if (!global.HshsRender) return;
+      mount().catch(function (error) {
+        console.error('[HSHS] Home setup failed:', error && error.message || error);
+        var root = document.getElementById('hshs-page');
+        if (root) sectionError(root, 'Home could not start', function () { location.reload(); });
+      });
     }
     if (global.HshsApp && typeof global.HshsApp.whenReady === 'function') global.HshsApp.whenReady(go);
     else if (global.HshsApp && global.HshsApp.isReady && global.HshsApp.isReady()) go();
     else document.addEventListener('hshs:foundation-ready', go, { once: true });
     document.addEventListener('hshs:content-created', function () {
-      if (isPage()) setTimeout(renderData, 200);
+      if (isPage()) renderData();
     });
     document.addEventListener('hshs:auth', function () {
       if (!isPage()) return;
-      bounded(loadHomeStats(), 6500, { totalPhotos: null, totalVideos: null, totalStudents: null, totalLikes: null }).then(paintStats);
+      loadHomeStats().then(paintStats).catch(function () { paintStats({ error: true }); });
     });
   }
 
