@@ -163,8 +163,8 @@
   }
 
   function escapeHtml(s) {
-    return String(s || '').replace(/[&<>"']/g, function (c) {
-      return ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": '&#39;' })[c];
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
 
@@ -184,7 +184,7 @@
         '<div style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:linear-gradient(135deg,#102a62,#12306e);border:1px solid rgba(255,255,255,.08)">' +
         '<div style="flex:1;min-width:0">' +
         '<strong style="display:block;color:#fff;font-size:.95rem">' + escapeHtml(p.fullName || 'Student') + '</strong>' +
-        '<small style="color:#8b97b3">' + escapeHtml((p.classYear || '') + (p.username ? ' · @' + p.username : '')) + '</small>' +
+        '<small style="color:#8b97b3">' + escapeHtml((p.classYear || '') + (p.username ? ' · @' + escapeHtml(p.username) : '')) + '</small>' +
         '</div>' +
         '<button type="button" id="hshsSignOutBtn" style="border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:.72rem;background:#1a2748;color:#d6e2ff;cursor:pointer">Sign out</button>' +
         '</div>';
