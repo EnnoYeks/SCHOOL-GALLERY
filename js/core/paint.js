@@ -78,20 +78,13 @@
     if (retry && typeof opts.onRetry === 'function') retry.addEventListener('click', opts.onRetry);
   }
 
-  function releaseStuckSkeletons() {
-    // Only clear section-level stuck skels. Full-page skeletons + home bg remain.
-    document.querySelectorAll('.hshs-section-skel').forEach(function (sk) {
-      if (sk.parentNode) sk.parentNode.removeChild(sk);
-    });
-  }
 
   paintNow();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintNow);
   else paintNow();
   global.__hshsRevealPage = paintNow;
 
-  // Soft safety: after 12s only clear stuck section skels
-  setTimeout(releaseStuckSkeletons, 12000);
+  // Section placeholders are removed only by the section's own success, empty, or error transition.
 
   function repeat(html, n) {
     n = n || 1;
@@ -123,14 +116,42 @@
     }
   };
 
-  // Safe boot fallback: if #hshs-page is still empty after 15s, show a simple retry card.
-  setTimeout(function () {
-    try {
-      var page = document.getElementById('hshs-page');
-      if (!page || page.children.length > 0) return;
-      page.innerHTML = '<div class="hshs-section-state hshs-error" style="margin:2rem auto;max-width:420px;text-align:center;padding:2rem;"><strong>Taking longer than usual to load</strong><p style="margin:1rem 0;">The page is still starting. You can retry.</p><button type="button" onclick="location.reload()" style="padding:.6rem 1.2rem;border-radius:8px;border:0;background:#1d4ed8;color:#fff;font-weight:700;cursor:pointer;">Retry</button></div>';
-    } catch (e) {}
-  }, 15000);
+  // Boot failures are rendered by the bootstrap/navigation error handlers, never by elapsed time.
 
-  global.HshsPaint = { now: paintNow, section: section, markup: markup };
+    function cardState(card, state, opts) {
+    if (!card) return;
+    card.setAttribute('data-hshs-state', state);
+    card.classList.toggle('hshs-card-loading', state === 'loading');
+    card.classList.toggle('hshs-card-error', state === 'error');
+    var placeholder = card.querySelector(':scope > .hshs-card-skeleton');
+    if (state === 'loading') {
+      if (!placeholder) card.insertAdjacentHTML('afterbegin', (opts && opts.skeleton) || '<div class="hshs-card-skeleton" role="status" aria-label="Loading"><span></span></div>');
+      return;
+    }
+    if (placeholder) placeholder.remove();
+    if (state === 'error' && opts && opts.error) card.insertAdjacentHTML('beforeend', opts.error);
+  }
+
+  function trackMedia(media) {
+    if (!media || media.dataset.hshsMediaTracked === '1') return;
+    media.dataset.hshsMediaTracked = '1';
+    var host = media.closest('[data-hshs-card]') || media.parentElement;
+    if (host) host.setAttribute('data-hshs-media-state', 'loading');
+    function finish(state) {
+      if (host) {
+        host.setAttribute('data-hshs-media-state', state);
+        if (state === 'error') host.classList.add('hshs-media-error');
+        else host.classList.remove('hshs-media-error');
+      }
+      media.removeEventListener('load', onLoad);
+      media.removeEventListener('error', onError);
+    }
+    function onLoad() { finish('success'); }
+    function onError() { finish('error'); }
+    media.addEventListener('load', onLoad, { once: true });
+    media.addEventListener('error', onError, { once: true });
+    if (media.complete) finish(media.naturalWidth ? 'success' : 'error');
+  }
+
+global.HshsPaint = { now: paintNow, section: section, markup: markup, media: trackMedia, card: cardState };
 })(typeof window !== 'undefined' ? window : this);
