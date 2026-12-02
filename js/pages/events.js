@@ -78,11 +78,15 @@
   }
   async function loadMedia(id) {
     var target = root.querySelector('#eventMedia');
-    if (!g.supabase || !target) { target.innerHTML = '<div class="events-state"><strong>Event media is not available right now.</strong></div>'; return; }
-    var tables = ['photos','videos','posts'];
+    if (!g.supabase || !target) { if(target)target.innerHTML = '<div class="events-state"><strong>Event media is not available right now.</strong><button type="button" data-events-media-retry>Retry</button></div>'; return; }
+    target.setAttribute('aria-busy','true');
+    target.innerHTML=g.HshsPaint&&g.HshsPaint.markup?g.HshsPaint.markup.feed(3):'<div class="events-state" role="status">Loading event media…</div>';
+    var tables = ['photos','videos','posts'], failures=0;
     var results = await Promise.all(tables.map(async function(table){
-      try { var q=g.supabase.from(table).select('*').eq('event_id',id).limit(80); if(table==='posts')q=q.eq('status','published'); var r=await q; if(r.error)throw r.error; return (r.data||[]).map(function(row){row.__table=table;row.__video=table==='videos'||/video/i.test(row.type||'');return row;}); } catch(e){return [];}
+      try { var q=g.supabase.from(table).select('*').eq('event_id',id).limit(80); if(table==='posts')q=q.eq('status','published'); var r=await q; if(r.error)throw r.error; return (r.data||[]).map(function(row){row.__table=table;row.__video=table==='videos'||/video/i.test(row.type||'');return row;}); } catch(e){failures++;return [];}
     }));
+    target.removeAttribute('aria-busy');
+    if(failures===tables.length){target.innerHTML='<div class="events-state"><strong>Event media could not load</strong><p>Check your connection and retry.</p><button type="button" data-events-media-retry>Retry</button></div>';return;}
     var items=results.flat().filter(function(x){return !!mediaUrl(x);});
     // Deduplicate: batch uploads can write both a post and a photo row for the same media.
     var seen = Object.create(null);
