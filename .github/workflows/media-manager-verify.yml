@@ -18,6 +18,7 @@ on:
       - "js/hshs-auth-bridge.js"
       - "js/navigation.js"
       - "index.html"
+      - "tests/upload-recovery-static.test.cjs"
       - "buzz/index.html"
       - "**/index.html"
       - "js/core/bootstrap.js"
@@ -79,6 +80,7 @@ jobs:
       - name: Test anniversary date validation
         run: |
           node tests/home-loading-timeout.test.cjs
+          node tests/upload-recovery-static.test.cjs
           node tests/stale-cache-boot-freeze.test.cjs
           node tests/spotlight-date-validation.test.cjs
           node tests/profile-media-storage.test.cjs
