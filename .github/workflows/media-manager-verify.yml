@@ -66,6 +66,7 @@ jobs:
       - name: Test anniversary date validation
         run: |
           node tests/home-loading-timeout.test.cjs
+          node tests/stale-cache-boot-freeze.test.cjs
           node tests/spotlight-date-validation.test.cjs
           node tests/profile-media-storage.test.cjs
           node tests/worker-supabase-client.test.cjs
