@@ -31,8 +31,8 @@ assert.match(shell, /await window\.__hshsEnsureStudio\(\)/);
 assert.match(shell, /Opening upload…/);
 assert.match(shell, /Upload could not start\. Check your connection and tap \+ again\./);
 assert.match(shell, /console\.error\('\[HSHS\] Upload could not start:'/);
-assert.match(shell, /var(--p-surface)/);
-assert.match(shell, /var(--p-mist)/);
+assert.ok(shell.includes('var(--p-surface)'));
+assert.ok(shell.includes('var(--p-mist)'));
 assert.match(shell, /\}, 2500\)/);
 
 assert.match(auth, /if \(sessionStorage\.getItem\('hshsAuthNudge'\) === '1'\)\s*\{\s*openUploadAfterReady\(\)\.catch/);
