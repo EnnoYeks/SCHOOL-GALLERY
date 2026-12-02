@@ -34,10 +34,13 @@
 
   function styleAccountTab(a) {
     if (!a) return;
+    var pic = avatarUrl().replace(/"/g, '');
+    // Already styled with this picture? Do nothing (this stops the loop).
+    if (a.dataset.accountTab === '1' && a.dataset.accountPic === pic) return;
     a.dataset.accountTab = '1';
+    a.dataset.accountPic = pic;
     a.setAttribute('aria-label', 'Account');
     a.setAttribute('title', 'Account');
-    var pic = avatarUrl().replace(/"/g, '');
     a.innerHTML =
       '<span class="tab-account-pic" aria-hidden="true">' +
       '<img src="' + pic + '" alt="">' +
@@ -65,7 +68,12 @@
     if (more) styleAccountTab(more);
   }
 
-  var obs = new MutationObserver(function () { tick(); });
+  var queued = false;
+  var obs = new MutationObserver(function () {
+    if (queued) return;
+    queued = true;
+    setTimeout(function () { queued = false; tick(); }, 150);
+  });
   function watch() {
     tick();
     if (document.body) obs.observe(document.body, { childList: true, subtree: true });
