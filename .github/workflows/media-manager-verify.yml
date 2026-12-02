@@ -57,6 +57,7 @@ jobs:
           node --check js/mobile-shell.js
           node --check js/navigation.js
           node --check js/hshs-auth-bridge.js
+          node --check tests/upload-recovery-static.test.cjs
           node --check js/hshs-upload.js
           node --check js/hshs-studio.js
           node --check js/hshs-report-actions.js
