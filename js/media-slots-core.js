@@ -73,7 +73,7 @@ function renderHomeHero(container, items) {
     span.style.animationDelay = (index * 4.5) + "s";
     span.style.animationPlayState = document.hidden ? "paused" : "running";
     const img = document.createElement("img");
-    img.src = safeMediaSource(item.poster || item.src);
+    const imageSource = safeMediaSource(item.poster || item.src);
     if (item.srcSet) img.srcset = item.srcSet;
     img.sizes = "100vw";
     img.alt = "";
@@ -94,6 +94,7 @@ function renderHomeHero(container, items) {
     img.addEventListener("load", () => finishHeroImage(true), { once: true });
     img.addEventListener("error", () => finishHeroImage(false), { once: true });
     span.appendChild(img);
+    img.src = imageSource;
     container.appendChild(span);
   });
   if (!window.__hshsHeroVisibilityBound) {
