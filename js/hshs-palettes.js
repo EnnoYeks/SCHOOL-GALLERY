@@ -7,7 +7,7 @@
   window.__hshsPalettes = true;
 
   var KEY = 'hshs.palette.v1';
-  var FIXED = 'dusty-rose';
+  var FIXED = 'amethyst';
 
   function apply() {
     document.documentElement.setAttribute('data-palette', FIXED);
