@@ -414,20 +414,43 @@
     return new Promise(function (resolve, reject) {
       if (id && loadedScripts[id]) return resolve();
       var existing = id && document.getElementById(id);
-      if (existing) {
-        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return resolve();
-        if (existing.dataset && existing.dataset.hshsLoadState === 'error') return reject(new Error('Failed to load ' + src));
-        existing.addEventListener('load', function () { loadedScripts[id] = 1; if (existing.dataset) existing.dataset.hshsLoadState = 'loaded'; resolve(); }, { once: true });
-        existing.addEventListener('error', function () { if (existing.dataset) existing.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load ' + src)); }, { once: true });
-        return;
+      if (existing && existing.dataset && existing.dataset.hshsLoadState === 'loaded') {
+        loadedScripts[id] = 1;
+        return resolve();
       }
-      var s = document.createElement('script');
-      if (id) s.id = id;
-      s.src = src;
-      s.async = false;
-      s.onload = function () { loadedScripts[id || src] = 1; if (s.dataset) s.dataset.hshsLoadState = 'loaded'; resolve(); };
-      s.onerror = function () { if (s.dataset) s.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load ' + src)); };
-      document.head.appendChild(s);
+      if (existing && existing.dataset && existing.dataset.hshsLoadState === 'error') {
+        return reject(new Error('Failed to load ' + src));
+      }
+      var script = existing || document.createElement('script');
+      var settled = false;
+      var timer = setTimeout(function () {
+        finish(new Error('Timed out loading ' + src));
+      }, 8000);
+      function finish(error) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        script.removeEventListener('load', onLoad);
+        script.removeEventListener('error', onError);
+        if (error) {
+          if (script.dataset) script.dataset.hshsLoadState = 'error';
+          reject(error);
+        } else {
+          loadedScripts[id || src] = 1;
+          if (script.dataset) script.dataset.hshsLoadState = 'loaded';
+          resolve();
+        }
+      }
+      function onLoad() { finish(); }
+      function onError() { finish(new Error('Failed to load ' + src)); }
+      script.addEventListener('load', onLoad, { once: true });
+      script.addEventListener('error', onError, { once: true });
+      if (!existing) {
+        if (id) script.id = id;
+        script.src = src;
+        script.async = false;
+        document.head.appendChild(script);
+      }
     });
   }
   function loadCss(file) {
