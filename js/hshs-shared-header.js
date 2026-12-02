@@ -2,6 +2,12 @@
   if (window.__hshsSharedHeader) return;
   window.__hshsSharedHeader = true;
 
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
   function signedIn() {
     try {
       if (window.HshsPeople && window.HshsPeople.me && window.HshsPeople.me()) return window.HshsPeople.me();
@@ -48,8 +54,19 @@
     if (!photo) {
       photo = '';
     }
-    if (pic && photo) pic.innerHTML = '<img src="' + String(photo).replace(/"/g, '') + '" alt="">';
-    else if (pic) pic.innerHTML = '<b>' + String(label).charAt(0).toUpperCase() + '</b>';
+    if (pic) {
+      pic.textContent = '';
+      if (photo) {
+        var img = document.createElement('img');
+        img.src = photo;
+        img.alt = '';
+        pic.appendChild(img);
+      } else {
+        var initial = document.createElement('b');
+        initial.textContent = String(label).charAt(0).toUpperCase();
+        pic.appendChild(initial);
+      }
+    }
     if (badge) {
       badge.className = 'hshs-session-badge is-in';
       badge.textContent = '';
