@@ -44,29 +44,48 @@
   }
 
   function openForPage(pathname) {
-    var dest = destinationFromPath(pathname);
-    var open = window.__hshsOpenUpload;
-    if (typeof open !== 'function') {
-      console.warn('[upload-context] Studio not ready');
-      return false;
+    function openReady() {
+      var dest = destinationFromPath(pathname);
+      var open = window.__hshsOpenUpload;
+      if (typeof open !== 'function') throw new Error('Upload Studio is not ready yet.');
+      lockedDest = dest || null;
+      if (dest) {
+        var preferVideo = dest === 'vibe' || dest === 'buzz';
+        open({
+          destinations: [dest],
+          lockDestinations: true,
+          fromPage: dest,
+          prefer: preferVideo ? 'video' : undefined
+        });
+      } else {
+        open();
+      }
+      setTimeout(applyBoardLock, 80);
+      setTimeout(applyBoardLock, 400);
+      return true;
     }
-    lockedDest = dest || null;
-    if (dest) {
-      var preferVideo = dest === 'vibe' || dest === 'buzz';
-      open({
-        destinations: [dest],
-        lockDestinations: true,
-        fromPage: dest,
-        prefer: preferVideo ? 'video' : undefined
-      });
-    } else {
-      open();
-    }
-    setTimeout(applyBoardLock, 80);
-    setTimeout(applyBoardLock, 400);
-    return true;
-  }
 
+    if (typeof window.__hshsOpenUpload === 'function') return openReady();
+
+    var ensure = window.__hshsEnsureStudio;
+    if (typeof ensure === 'function') {
+      return ensure().then(openReady).catch(function (error) {
+        console.error('[upload-context] Could not open Upload Studio:', error && error.message);
+        return false;
+      });
+    }
+
+    var ready = window.__hshsStudioReady;
+    if (ready) {
+      return Promise.resolve(ready).then(openReady).catch(function (error) {
+        console.error('[upload-context] Could not open Upload Studio:', error && error.message);
+        return false;
+      });
+    }
+
+    console.warn('[upload-context] Studio loader has not started yet.');
+    return false;
+  }
   window.__hshsOpenUploadForPage = openForPage;
 
   function enhanceOpen() {
@@ -88,23 +107,21 @@
     window.__hshsOpenUpload = wrapped;
   }
 
-  function rebindUploadButton() {
-    var btn = document.getElementById('openUploadStudio');
-    if (!btn || btn.__hshsContextBound) return;
-    btn.__hshsContextBound = true;
-    btn.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      openForPage(location.pathname);
-    }, true);
-  }
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('#openUploadStudio, .tab-upload, [data-open-studio], .js-open-studio, a[href="#upload"]');
     if (!t) return;
+
+    var auth = window.HshsAuthBridge;
+    var signedIn = !!(auth && typeof auth.isRealUser === 'function' && auth.isRealUser());
+    if (auth && typeof auth.isRealUser === 'function' && !signedIn) {
+      // Let the auth bridge handle guests and the initial auth-loading state.
+      return;
+    }
+
     e.preventDefault();
     e.stopPropagation();
+    if (signedIn) e.stopImmediatePropagation();
     openForPage(location.pathname);
   }, true);
 
@@ -125,11 +142,9 @@
 
   function boot() {
     enhanceOpen();
-    rebindUploadButton();
     var n = 0;
     var iv = setInterval(function () {
       enhanceOpen();
-      rebindUploadButton();
       if (++n > 40) clearInterval(iv);
     }, 250);
   }

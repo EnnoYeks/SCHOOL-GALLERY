@@ -53,6 +53,53 @@
     return (p && p.uid) || window.hshsUid || null;
   }
 
+  function authState() {
+    if (window.hshsAuthState) return window.hshsAuthState;
+    if (window.HshsAuthApi && typeof window.HshsAuthApi.state === 'function') {
+      return window.HshsAuthApi.state();
+    }
+    return 'loading';
+  }
+
+  function waitForAuthResolution() {
+    var current = authState();
+    if (current !== 'loading') return Promise.resolve(current);
+    return new Promise(function (resolve) {
+      var settled = false;
+      function finish(state) {
+        if (settled || state === 'loading') return;
+        settled = true;
+        document.removeEventListener('hshs:auth', onAuth);
+        resolve(state);
+      }
+      function onAuth(event) {
+        var state = event && event.detail && event.detail.state;
+        finish(state || authState());
+      }
+      document.addEventListener('hshs:auth', onAuth);
+      setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener('hshs:auth', onAuth);
+        resolve(authState());
+      }, 8000);
+    });
+  }
+
+  function openUploadAfterReady() {
+    var ensure = window.__hshsEnsureStudio;
+    var ready = typeof ensure === 'function'
+      ? ensure()
+      : (window.__hshsStudioReady || Promise.reject(new Error('Upload Studio loader is unavailable.')));
+    return Promise.resolve(ready).then(function () {
+      if (typeof window.__hshsOpenUploadForPage === 'function') {
+        return window.__hshsOpenUploadForPage(location.pathname);
+      }
+      if (typeof window.__hshsOpenUpload === 'function') return window.__hshsOpenUpload();
+      throw new Error('Upload Studio did not register its open handler.');
+    });
+  }
+
   function goLogin(next) {
     var url = loginHref();
     if (next) url += (url.indexOf('?') >= 0 ? '&' : '?') + 'next=' + encodeURIComponent(next);
@@ -228,21 +275,14 @@
     });
   }
 
-  function gateUploadClick(e) {
-    if (isRealUser()) return;
+  function showUploadGuestNotice() {
     if (sessionStorage.getItem('hshsAuthNudge') === '1') return;
     sessionStorage.setItem('hshsAuthNudge', '1');
-
-    e.preventDefault();
-    e.stopPropagation();
-
     showGuestCameraNotice(
       function continueAsGuest() {
-        // Allow the original click to proceed after the notice
-        var original = e.target.closest('#openUploadStudio, .tab-upload, [data-open-studio], .js-open-studio, a[href="#upload"]');
-        if (original && typeof window.__hshsOpenUpload === 'function') {
-          window.__hshsOpenUpload();
-        }
+        openUploadAfterReady().catch(function (error) {
+          console.error('[HSHS] Could not open Upload Studio:', error && error.message);
+        });
       },
       function signIn() {
         goLogin(location.pathname + location.search);
@@ -250,6 +290,31 @@
     );
   }
 
+  function gateUploadClick(e) {
+    if (isRealUser()) return;
+
+    if (authState() === 'loading') {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      waitForAuthResolution().then(function (state) {
+        if (state === 'authenticated' || isRealUser()) {
+          openUploadAfterReady().catch(function (error) {
+            console.error('[HSHS] Could not open Upload Studio:', error && error.message);
+          });
+          return;
+        }
+        showUploadGuestNotice();
+      });
+      return;
+    }
+
+    if (sessionStorage.getItem('hshsAuthNudge') === '1') return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    showUploadGuestNotice();
+  }
   function wireUploadGate() {
     document.addEventListener('click', function (e) {
       var t = e.target.closest('#openUploadStudio, .tab-upload, [data-open-studio], .js-open-studio, a[href="#upload"]');

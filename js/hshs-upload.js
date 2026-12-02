@@ -92,16 +92,75 @@
   }
 
   function loadScript(src) {
-    return new Promise(function (resolve) {
-      var s = document.createElement('script');
-      s.src = src;
-      s.async = false;
-      s.onload = function () { resolve(); };
-      s.onerror = function () { resolve(); };
-      document.head.appendChild(s);
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = src;
+      script.async = false;
+      script.onload = function () { resolve(); };
+      script.onerror = function () { reject(new Error('Could not load ' + src)); };
+      document.head.appendChild(script);
     });
   }
 
+  function assertStudioReady() {
+    if (typeof window.__hshsOpenUpload !== 'function') {
+      throw new Error('Upload Studio loaded without its open handler.');
+    }
+    window.__hshsUpload = {
+      __studioLoaded: true,
+      open: window.__hshsOpenUpload,
+      close: window.__hshsCloseUpload
+    };
+    return window.__hshsUpload;
+  }
+
+  function ensureStudio() {
+    if (typeof window.__hshsOpenUpload === 'function') return Promise.resolve(assertStudioReady());
+    if (window.__hshsStudioReady) return Promise.resolve(window.__hshsStudioReady).then(assertStudioReady);
+    if (window.__hshsStudioBootstrap) return window.__hshsStudioBootstrap;
+
+    window.__hshsStudioBootstrap = new Promise(function (resolve, reject) {
+      var script = document.querySelector('script[data-hshs-studio-loader], script[src*="/js/hshs-studio.js"]');
+
+      function waitForReady() {
+        if (!window.__hshsStudioReady) {
+          reject(new Error('Studio loader finished without exposing its readiness promise.'));
+          return;
+        }
+        Promise.resolve(window.__hshsStudioReady).then(function () {
+          try { resolve(assertStudioReady()); } catch (error) { reject(error); }
+        }, reject);
+      }
+
+      if (script) {
+        if (window.__hshsStudioReady) {
+          waitForReady();
+        } else {
+          script.addEventListener('load', waitForReady, { once: true });
+          script.addEventListener('error', function () {
+            reject(new Error('Could not load the Upload Studio loader.'));
+          }, { once: true });
+        }
+        return;
+      }
+
+      script = document.createElement('script');
+      script.id = 'hshs-studio-loader';
+      script.setAttribute('data-hshs-studio-loader', '1');
+      script.src = '/js/hshs-studio.js?v=261203ready1';
+      script.async = false;
+      script.onload = waitForReady;
+      script.onerror = function () { reject(new Error('Could not load the Upload Studio loader.')); };
+      document.head.appendChild(script);
+    }).catch(function (error) {
+      window.__hshsStudioBootstrap = null;
+      throw error;
+    });
+
+    return window.__hshsStudioBootstrap;
+  }
+
+  window.__hshsEnsureStudio = ensureStudio;
   function ensureStorage() {
     if (window.HshsStorage && typeof window.HshsStorage.upload === 'function') return Promise.resolve();
     if (window.__hshsStorageLoad) return window.__hshsStorageLoad;
@@ -126,28 +185,22 @@
     ensureStudioCss();
     var loadingReady = window.HshsLoading && window.HshsLoading.pyramid
       ? Promise.resolve()
-      : loadScript('/js/components/loading.js?v=261126stale1');
-    Promise.all([ensureStorage(), loadingReady]).then(function () {
-      var s = document.createElement('script');
-      s.src = '/js/hshs-studio.js?v=261129compose2';
-      s.async = false;
-      s.onload = function () {
-        window.__hshsUpload = window.__hshsUpload || {};
-        if (typeof window.__hshsOpenUpload === 'function') {
-          window.__hshsUpload = {
-            __studioLoaded: true,
-            open: window.__hshsOpenUpload,
-            close: window.__hshsCloseUpload
-          };
-        }
-      };
-      s.onerror = function () {
-        console.error('[HSHS] camera studio failed to load');
-      };
-      document.head.appendChild(s);
-    }).catch(function (error) {
-      console.error('[HSHS] upload studio could not start:', error && error.message);
-    });
+      : loadScript('/js/components/loading.js?v=261126stale1').catch(function (error) {
+          console.warn('[HSHS] Optional loading UI did not load:', error && error.message);
+        });
+
+    Promise.all([ensureStorage(), loadingReady])
+      .then(ensureStudio)
+      .then(function () {
+        assertStudioReady();
+        document.dispatchEvent(new CustomEvent('hshs:studio-ready'));
+      })
+      .catch(function (error) {
+        console.error('[HSHS] upload studio could not start:', error && error.message);
+        document.dispatchEvent(new CustomEvent('hshs:studio-error', {
+          detail: { message: error && error.message ? error.message : 'Upload Studio could not start.' }
+        }));
+      });
   }
 
   loadStudio();
