@@ -384,8 +384,9 @@
       for (var i = 0; i < links.length; i++) {
         var existing = links[i];
         if ((existing.getAttribute('href') || '').indexOf(file) === -1) continue;
-        if (existing.sheet) return resolve();
+        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return resolve();
         if (existing.dataset && existing.dataset.hshsLoadState === 'error') return reject(new Error('Failed to load stylesheet ' + file));
+        if (existing.sheet) return resolve();
         existing.addEventListener('load', function () { if (existing.dataset) existing.dataset.hshsLoadState = 'loaded'; resolve(); }, { once: true });
         existing.addEventListener('error', function () { if (existing.dataset) existing.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load stylesheet ' + file)); }, { once: true });
         return;
