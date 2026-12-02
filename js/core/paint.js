@@ -146,6 +146,7 @@
 
   function trackMedia(media) {
     if (!media || !media.dataset || media.dataset.hshsMediaTracked === '1') return;
+    if (media.tagName === 'IMG' && !media.getAttribute('src') && !media.getAttribute('srcset')) return;
     var host = mediaHost(media);
     if (!host) return;
     media.dataset.hshsMediaTracked = '1';
@@ -174,6 +175,7 @@
     media.addEventListener('error', onError, { once: true });
     if (media.tagName === 'VIDEO') media.addEventListener('loadeddata', onLoad, { once: true });
     if (media.tagName === 'IMG' && media.complete) finish(media.naturalWidth ? 'success' : 'error');
+    else if (media.tagName === 'VIDEO' && media.error) finish('error');
     else if (media.tagName === 'VIDEO' && media.readyState >= 2) finish('success');
   }
 
