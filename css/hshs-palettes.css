@@ -173,5 +173,7 @@ html body .mobile-tabbar .tab-upload-btn,
 }
 @keyframes hshsSkel { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .home-skeleton, .hshs-slot-skeleton, .loading-skeleton, .hshs-sk-line, .hshs-sk-bar, .hshs-sk-ava, .hshs-sk-media, .hshs-sk-split i, .gallery-skel-media, .home-stat strong.is-stat-loading { animation: none !important; }
+  .home-skeleton, .hshs-slot-skeleton, .loading-skeleton, .hshs-sk-line, .hshs-sk-bar, .hshs-sk-ava, .hshs-sk-media, .hshs-sk-split i, .gallery-skel-media, .home-stat strong.is-stat-loading, .hshs-page-skel * {
+    animation: none !important;
+  }
 }
