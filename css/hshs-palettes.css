@@ -3,14 +3,14 @@
   --btn: #7038A5;
   --btn-2: #A56DE2;
   --btn-ink: #F3E8FF;
-  /* Dusty Rose locked in */
-  --p-bg: #381A27;
-  --p-bg-2: #6E2D40;
-  --p-surface: #4A2433;
-  --p-line: rgba(152, 84, 109, 0.5);
-  --p-glow: #C27C92;
-  --p-soft: #E7A9BA;
-  --p-mist: #F7E4E9;
+  /* Amethyst is the root palette; per-login selection is managed by js/hshs-palettes.js. */
+  --p-bg: #24103D;
+  --p-bg-2: #4B1E7A;
+  --p-surface: #321454;
+  --p-line: rgba(112, 56, 165, 0.5);
+  --p-glow: #A56DE2;
+  --p-soft: #D6B6F5;
+  --p-mist: #F3E8FF;
 }
 
 /* Keep the other definitions for safety, but root is now Dusty Rose permanently */
