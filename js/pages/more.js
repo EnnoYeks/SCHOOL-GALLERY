@@ -105,6 +105,7 @@
     loadCss('css/hshs-more.css');
     loadCss('css/hshs-hub.css');
     hydrateProfile();
+    if (global.HshsRoute && global.HshsRoute.reveal) global.HshsRoute.reveal();
   }
   function boot() {
     var go = function () { if (!isPage()) return; if (!global.HshsRender) { setTimeout(go, 40); return; } mount(); };
