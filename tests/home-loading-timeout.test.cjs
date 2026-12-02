@@ -38,6 +38,10 @@ assert.doesNotMatch(cssLoader[0], /setTimeout|clearTimeout/, 'stylesheets must w
 assert.doesNotMatch(paint, /releaseStuckSkeletons|12000|15000/, 'section and page skeletons must never be removed by a timer');
 assert.match(paint, /function trackMedia/, 'paint should expose media readiness tracking');
 assert.doesNotMatch(mediaCards, /setTimeout\s*\(/, 'video poster generation must settle on media events, not a timer');
+assert.doesNotMatch(dataBridge, /setTimeout|setInterval/, 'data readiness must use store/database events, not polling');
+assert.match(store, /hshs:store-ready/, 'store should publish an explicit readiness event');
+assert.doesNotMatch(events, /setTimeout|setInterval/, 'event sections must not rely on readiness timers');
+assert.doesNotMatch(memories, /setTimeout|setInterval/, 'memory sections must not rely on readiness timers');
 
 const database = fs.readFileSync('js/db.js', 'utf8');
 assert.match(database, /pageSize = 500[\s\S]*?\.range\(offset, offset \+ pageSize - 1\)/, 'likes analytics should paginate beyond the Supabase response-row limit');
