@@ -35,6 +35,8 @@
     clear(root);
     if (Array.isArray(content)) content.forEach(function (c) { if (c) root.appendChild(c); });
     else if (content) root.appendChild(content);
+    if (global.HshsSkeleton && typeof global.HshsSkeleton.clear === 'function') global.HshsSkeleton.clear(root);
+    else { root.classList.remove('hshs-skeleton-active'); root.removeAttribute('aria-busy'); }
     if (mountedReal(root)) revealPage();
     return root;
   }
