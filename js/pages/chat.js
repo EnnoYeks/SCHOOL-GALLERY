@@ -62,6 +62,7 @@
     }
     arm();
     if (fresh && g.HshsChatLive && g.HshsChatLive.boot) g.HshsChatLive.boot();
+    if (g.HshsRoute && g.HshsRoute.reveal) g.HshsRoute.reveal();
   }
 
   function boot() {
