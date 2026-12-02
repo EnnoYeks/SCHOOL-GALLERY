@@ -66,16 +66,18 @@
     return root.childElementCount > (sk ? 1 : 0);
   }
   function mountHTML(target, html) {
-    var page = document.documentElement.getAttribute('data-hshs-page');
-    if (global.HshsSkeleton && page) global.HshsSkeleton.insert(typeof target === 'string' ? document.querySelector(target) : target, page);
     var root = typeof target === 'string' ? document.querySelector(target) : target;
     if (!root) return null;
-    var skel = root.querySelector('.hshs-load-skel');
     clear(root);
     var wrap = document.createElement('div');
     wrap.innerHTML = html || '';
     while (wrap.firstChild) root.appendChild(wrap.firstChild);
-    if (skel) root.appendChild(skel);
+    if (global.HshsSkeleton && typeof global.HshsSkeleton.clear === 'function') {
+      global.HshsSkeleton.clear(root);
+    } else {
+      root.classList.remove('hshs-skeleton-active');
+      root.removeAttribute('aria-busy');
+    }
     if (mountedReal(root)) revealPage();
     return root;
   }
