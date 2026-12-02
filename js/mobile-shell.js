@@ -357,7 +357,7 @@
       toast.id = 'hshs-upload-toast';
       toast.setAttribute('role', 'status');
       toast.setAttribute('aria-live', 'polite');
-      toast.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translateX(-50%);z-index:2147483000;max-width:calc(100vw - 32px);padding:11px 16px;border:1px solid var(--p-line);border-radius:14px;background:var(--p-surface);color:var(--p-mist);font:700 13px/1.35 inherit;box-shadow:0 8px 28px color-mix(in srgb,var(--p-bg) 45%,transparent);text-align:center;pointer-events:none';
+      toast.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translateX(-50%);z-index:2147483000;max-width:calc(100vw - 32px);padding:11px 16px;border:1px solid var(--p-line);border-radius:14px;background:var(--p-surface);color:var(--p-mist);font:700 13px/1.35 system-ui,sans-serif;box-shadow:0 8px 28px color-mix(in srgb,var(--p-bg) 45%,transparent);text-align:center;pointer-events:none';
       document.body.appendChild(toast);
     }
     toast.textContent = message;
