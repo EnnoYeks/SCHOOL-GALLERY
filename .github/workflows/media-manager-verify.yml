@@ -11,6 +11,15 @@ on:
       - "js/media-slots.js"
       - "js/media-slots-core.js"
       - "js/pages/home.js"
+      - "js/hshs-chat.js"
+      - "js/hshs-auth-bridge.js"
+      - "js/hshs-account.js"
+      - "js/mobile-shell.js"
+      - "js/navigation.js"
+      - "js/pages/more.js"
+      - "css/hshs-palettes.css"
+      - "css/hshs-shared-header.css"
+      - "css/foundation.css"
       - "js/core/bootstrap.js"
       - "tests/home-loading-timeout.test.cjs"
       - "js/admin-media-page.js"
@@ -48,6 +57,11 @@ jobs:
           node --check js/hshs-report-actions.js
           node --check js/hshs-profile-cloud.js
           node --check js/hshs-chat.js
+          node --check js/hshs-auth-bridge.js
+          node --check js/hshs-account.js
+          node --check js/mobile-shell.js
+          node --check js/navigation.js
+          node --check js/pages/more.js
           node --input-type=module --check < js/hshs-chat-live.js
           node --check js/hshs-social-actions.js
           node --check js/db.js
