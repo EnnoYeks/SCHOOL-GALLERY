@@ -1,6 +1,36 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+(function(){
+  if(!/[?&]debug=1/.test(location.search)) return;
+  var box,logs=[],t0=Date.now(),n=0;
+  function render(){
+    if(!box&&document.body){
+      box=document.createElement('pre');
+      box.style.cssText='position:fixed;z-index:2147483647;left:0;right:0;top:0;max-height:60vh;overflow:auto;margin:0;padding:8px;font:11px/1.35 monospace;background:#000d;color:#9f9;white-space:pre-wrap;pointer-events:none';
+      document.body.appendChild(box);
+    }
+    if(box) box.textContent=logs.join('\n');
+  }
+  function log(m){logs.push(((Date.now()-t0)/1000).toFixed(1)+'s '+m);logs=logs.slice(-60);render();}
+  window.addEventListener('error',function(e){log('ERR '+e.message+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno);},true);
+  window.addEventListener('unhandledrejection',function(e){log('REJ '+(e.reason&&e.reason.message||e.reason));});
+  document.addEventListener('readystatechange',function(){log('readyState '+document.readyState);});
+  document.addEventListener('DOMContentLoaded',function(){log('DOMContentLoaded');});
+  window.addEventListener('load',function(){log('load');});
+  document.addEventListener('hshs:foundation-ready',function(){log('foundation-ready');});
+  document.addEventListener('hshs:page',function(){log('hshs:page');});
+  var iv=setInterval(function(){
+    n++;
+    var p=document.getElementById('hshs-page');
+    var pend=[].filter.call(document.querySelectorAll('link[rel=stylesheet]'),function(l){return !l.sheet;}).map(function(l){return (l.href||'').split('/').pop().split('?')[0];});
+    log('tick'+n+' rs='+document.readyState+' kids='+(p?p.children.length:'-')+' render='+!!window.HshsRender+' tpl='+!!(window.HshsTemplates&&window.HshsTemplates.home)+' mounted='+!!window.__hshsHomeMounted+' pendingCSS='+pend.join(','));
+    if(n>=12) clearInterval(iv);
+  },2000);
+  log('debug on');
+})();
+</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5">
   <meta name="description" content="HSHS World · School community media platform">
