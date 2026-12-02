@@ -32,7 +32,7 @@
     }).then(function () { if (global.HshsDiscoverUi) global.HshsDiscoverUi.boot(); if (global.HshsRoute) global.HshsRoute.reveal(); });
   }
   function boot() {
-    function go() { if (!isPage()) return; if (!global.HshsRender) { setTimeout(go, 40); return; } mount(); }
+    function go() { if (!isPage()) return; if (!global.HshsRender) return; mount(); }
     if (global.HshsApp && typeof global.HshsApp.whenReady === 'function') global.HshsApp.whenReady(go);
     else if (global.HshsRender) go();
     else document.addEventListener('hshs:foundation-ready', go, { once: true });
