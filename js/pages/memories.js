@@ -1,4 +1,4 @@
-(function(global){'use strict';var PAGE='memories';if(global.__hshsMemoriesPageModule)return;global.__hshsMemoriesPageModule=true;
+(function(global){'use strict';var PAGE='memories';if(global.__hshsMemoriesPageModule)return;global.__hshsMemoriesPageModule=true;var requestPending=false,cachedPosts=null;
 function isPage(){var f=(window.HshsPaths?HshsPaths.key():'');return f===PAGE||(global.HshsRoute&&global.HshsRoute.is(PAGE));}
 function base(){return '/'}
 function loadCss(){if(document.querySelector('link[data-hshs-css="css/memories.css"]'))return;var l=document.createElement('link');l.rel='stylesheet';l.href=base()+'css/memories.css?v=261002fast1';l.dataset.hshsCss='css/memories.css';document.head.appendChild(l)}
@@ -46,7 +46,7 @@ async function getPosts(root){
         }
       }
     });
-  }catch(error){console.error('[HSHS] Managed memories slot failed',error);posts=[];render(root,posts)}
+  }catch(error){console.error('[HSHS] Managed memories slot failed',error);throw error}
   return posts;
 }
 function wireMediaFailures(root){
@@ -72,7 +72,36 @@ var byYear={};posts.forEach(function(p){var y=dateOf(p).getFullYear();byYear[y]=
 var archive=root.querySelector('#yearArchiveContent');function showYear(y){if(!archive)return;var chosen=posts.filter(function(p){return String(dateOf(p).getFullYear())===String(y)});archive.innerHTML=chosen.length?chosen.slice(0,6).map(memoryCard).join(''):'<div class="memories-empty">No memories found for '+esc(y)+'.</div>';if(yearsEl)yearsEl.querySelectorAll('.memories-year').forEach(function(b){b.classList.toggle('active',b.dataset.year===String(y))})}if(yearsEl)yearsEl.querySelectorAll('.memories-year').forEach(function(b){b.addEventListener('click',function(){showYear(b.dataset.year)})});if(years.length)showYear(years[0]);
 var people={};posts.forEach(function(p){var a=authorOf(p);people[a]=(people[a]||0)+1});var peopleNames=Object.keys(people).sort(function(a,b){return people[b]-people[a]}),peopleEl=root.querySelector('#memoryPeople');if(peopleEl)peopleEl.innerHTML=peopleNames.length?peopleNames.slice(0,5).map(function(a){return personCard(a,people[a])}).join(''):'<div class="memories-empty">People will appear as the archive grows.</div>';
 var birthdays=root.querySelector('#memoryBirthdays');if(birthdays)birthdays.innerHTML='<div class="memories-empty">Birthday highlights will appear when profile birthday dates are available.</div>';
-wireTabs();wireFilters();wireMediaFailures(root);if(global.HshsRoute)global.HshsRoute.reveal();}
-async function mount(){if(!isPage()||!global.HshsRender)return;loadCss();var root=document.getElementById('hshs-page');if(!root){root=document.createElement('div');root.id='hshs-page';document.body.appendChild(root)}var tpl=global.HshsTemplates&&global.HshsTemplates[PAGE];if(tpl&&!root.querySelector('#memoryReel')){if(global.HshsRender.mountHTML)global.HshsRender.mountHTML(root,tpl);else root.innerHTML=tpl}await getPosts(root)}
-function boot(){function go(){if(isPage())mount()}if(global.HshsApp&&typeof global.HshsApp.whenReady==='function')global.HshsApp.whenReady(go);else document.addEventListener('hshs:foundation-ready',go,{once:true});document.addEventListener('hshs:page',function(e){if(e.detail&&e.detail.page===PAGE)mount()});go();setTimeout(go,500)}
+wireTabs();wireFilters();if(global.HshsRoute)global.HshsRoute.reveal();}
+function showLoading(root){
+  var skeleton=global.HshsPaint&&global.HshsPaint.markup?global.HshsPaint.markup.memory(4):'<div class="memories-loading" role="status">Loading memories…</div>';
+  ['onThisDayGrid','memoryReel','schoolTimeline','archiveYears','yearArchiveContent','memoryPeople','memoryBirthdays'].forEach(function(id){
+    var host=root.querySelector('#'+id);if(!host)return;
+    host.setAttribute('aria-busy','true');
+    if(id==='memoryReel'||id==='onThisDayGrid'||id==='yearArchiveContent')host.innerHTML=skeleton;
+    else host.innerHTML='<div class="memories-loading" role="status">Loading…</div>';
+  });
+}
+function showError(root){
+  var host=root.querySelector('#memoryReel');if(!host)return;
+  host.removeAttribute('aria-busy');
+  host.innerHTML='<div class="memories-empty"><strong>Memories could not load</strong><p>Check your connection and try again.</p><button type="button" data-memory-retry>Retry</button></div>';
+  var retry=host.querySelector('[data-memory-retry]');
+  if(retry)retry.addEventListener('click',function(){cachedPosts=null;mount()},{once:true});
+  if(global.HshsRoute)global.HshsRoute.reveal();
+}
+async function mount(){
+  if(!isPage()||!global.HshsRender||requestPending)return;
+  loadCss();
+  var root=document.getElementById('hshs-page');
+  if(!root){root=document.createElement('div');root.id='hshs-page';document.body.appendChild(root)}
+  var tpl=global.HshsTemplates&&global.HshsTemplates[PAGE];
+  if(tpl&&!root.querySelector('#memoryReel')){if(global.HshsRender.mountHTML)global.HshsRender.mountHTML(root,tpl);else root.innerHTML=tpl}
+  if(cachedPosts){render(root,cachedPosts);return;}
+  showLoading(root);
+  requestPending=true;
+  try{cachedPosts=await getPosts(root);requestPending=false;}
+  catch(error){requestPending=false;showError(root);}
+}
+function boot(){function go(){if(isPage())mount()}if(global.HshsApp&&typeof global.HshsApp.whenReady==='function')global.HshsApp.whenReady(go);else document.addEventListener('hshs:foundation-ready',go,{once:true});document.addEventListener('hshs:page',function(e){if(e.detail&&e.detail.page===PAGE)mount()});go()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot()})(typeof window!=='undefined'?window:this);
