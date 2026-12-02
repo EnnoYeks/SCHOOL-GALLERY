@@ -63,6 +63,7 @@
     opts = opts || {};
     if (!host) return;
     host.setAttribute('data-hshs-state', state);
+    host.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
     var old = host.querySelector(':scope > .hshs-section-state');
     if (old) old.parentNode.removeChild(old);
     if (state === 'loading') {
@@ -121,6 +122,7 @@
     function cardState(card, state, opts) {
     if (!card) return;
     card.setAttribute('data-hshs-state', state);
+    card.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
     card.classList.toggle('hshs-card-loading', state === 'loading');
     card.classList.toggle('hshs-card-error', state === 'error');
     var placeholder = card.querySelector(':scope > .hshs-card-skeleton');
