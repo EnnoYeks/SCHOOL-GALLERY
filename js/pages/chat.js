@@ -75,7 +75,7 @@
     document.addEventListener('hshs:page', function (e) {
       var name = e && e.detail && e.detail.page;
       if (name && name !== PAGE) return;
-      if (isPage()) setTimeout(go, 0);
+      if (isPage()) go();
     });
   }
 
