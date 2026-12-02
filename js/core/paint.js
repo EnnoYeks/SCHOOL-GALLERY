@@ -154,8 +154,14 @@
     host.setAttribute('aria-busy', 'true');
     function finish(state) {
       if (!host) return;
-      host.classList.remove('hshs-media-loading');
+      host.classList.remove('hshs-media-loading', 'is-loading');
       host.classList.toggle('hshs-media-error', state === 'error');
+      host.classList.toggle('is-loaded', state === 'success');
+      host.classList.toggle('is-error', state === 'error');
+      if (host.classList.contains('shot') && host.parentElement) {
+        host.parentElement.classList.toggle('is-loaded', state === 'success');
+        host.parentElement.classList.toggle('is-loading', state === 'loading');
+      }
       host.setAttribute('data-hshs-media-state', state);
       host.setAttribute('aria-busy', 'false');
       media.removeEventListener('load', onLoad);
