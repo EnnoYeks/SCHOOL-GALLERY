@@ -75,6 +75,7 @@
       location.href=window.HshsPaths?HshsPaths.href(card.getAttribute('data-go')):('/'+String(card.getAttribute('data-go')||'').replace(/^.*\//,'').replace(/\.html$/,'')+'/');
     });
     render(tab);
+    if(g.HshsRoute&&g.HshsRoute.reveal)g.HshsRoute.reveal();
   }
   function boot(){
     function go(){ if(!isPage()) return; if(!g.HshsRender){ setTimeout(go,40); return; } mount(); }
