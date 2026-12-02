@@ -655,5 +655,6 @@ class Database {
 
 const db = new Database();
 window.db = db;
+document.dispatchEvent(new CustomEvent('hshs:db-ready'));
 export { db };
 export default db;
