@@ -284,6 +284,7 @@
     bind();
     paintRecents();
     paintSuggest();
+    if(g.HshsRoute&&g.HshsRoute.reveal)g.HshsRoute.reveal();
     var params = new URLSearchParams(location.search);
     var q = params.get('q') || '';
     var input = $('hsSearchInput');
