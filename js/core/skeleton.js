@@ -112,7 +112,7 @@
       return '<main class="skel-content skel-videos"><section class="skel-video-hero">' +
         line(46,12) + line(66,24) + shape('sk-chip','width:126px;height:40px') + '</section>' +
         chips(6) + section('Featured','<div class="skel-video-featured">' + videoFeature() + videoFeature() + '</div>') +
-        section('Latest Videos','<div class="skel-video-list">' + videoRow() + videoRow() + videoRow() + '</div></main>';
+        section('Latest Videos','<div class="skel-video-list">' + videoRow() + videoRow() + videoRow() + '</div>') + '</main>';
     }
     if (page === 'buzz') {
       return '<main class="skel-content skel-buzz"><div class="skel-buzz-media"></div>' +
