@@ -179,7 +179,9 @@ class Database {
 
     async getUpcomingEvents(limitCount = 2) {
         try {
-            const today = new Date().toISOString().slice(0, 10);
+            // Use the visitor's local calendar date; UTC can shift the cutoff near midnight.
+            const now = new Date();
+            const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
             const { data, error } = await supabase
                 .from("events")
                 .select("*")
@@ -327,18 +329,53 @@ class Database {
 
     async getAnalytics() {
         try {
-            const [posts, photos, videos] = await Promise.all([
-                supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "published"),
-                supabase.from("photos").select("id", { count: "exact", head: true }),
-                supabase.from("videos").select("id", { count: "exact", head: true })
-            ]);
+            const tables = ["posts", "photos", "videos"];
+            const pageSize = 500;
+            const results = await Promise.all(tables.map(async table => {
+                let countQuery = supabase.from(table).select("id", { count: "exact", head: true });
+                if (table === "posts") countQuery = countQuery.eq("status", "published");
+                if (table === "photos" || table === "videos") {
+                    countQuery = countQuery.or("status.is.null,status.eq.published");
+                }
+                const countResult = await countQuery;
+                if (countResult.error) throw countResult.error;
+
+                // Page through every eligible row so Supabase's response-row cap cannot
+                // silently truncate the homepage's aggregate likes total.
+                let offset = 0;
+                let totalLikes = 0;
+                while (true) {
+                    let likesQuery = supabase.from(table)
+                        .select("id,likes")
+                        .order("id", { ascending: true })
+                        .range(offset, offset + pageSize - 1);
+                    if (table === "posts") likesQuery = likesQuery.eq("status", "published");
+                    if (table === "photos" || table === "videos") {
+                        likesQuery = likesQuery.or("status.is.null,status.eq.published");
+                    }
+                    const likesResult = await likesQuery;
+                    if (likesResult.error) {
+                        // Keep primary content counts even if the optional likes aggregate fails.
+                        console.warn("[HSHS] Likes analytics unavailable for " + table + ":", likesResult.error);
+                        totalLikes = 0;
+                        break;
+                    }
+                    const rows = likesResult.data || [];
+                    totalLikes += rows.reduce((sum, row) => sum + (Number(row.likes) || 0), 0);
+                    if (rows.length < pageSize) break;
+                    offset += pageSize;
+                }
+                return { count: countResult.count || 0, likes: totalLikes };
+            }));
             return {
-                totalPosts: posts.count || 0,
-                totalPhotos: photos.count || 0,
-                totalVideos: videos.count || 0
+                totalPosts: results[0].count,
+                totalPhotos: results[1].count,
+                totalVideos: results[2].count,
+                totalLikes: results.reduce((sum, item) => sum + item.likes, 0)
             };
         } catch (error) {
-            return { totalPosts: 0, totalPhotos: 0, totalVideos: 0 };
+            console.warn("[HSHS] Analytics query unavailable:", error);
+            return { totalPosts: 0, totalPhotos: 0, totalVideos: 0, totalLikes: 0 };
         }
     }
 
