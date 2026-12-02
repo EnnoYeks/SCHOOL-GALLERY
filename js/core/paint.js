@@ -134,7 +134,7 @@
 
   function mediaHost(media) {
     if (!media || !media.closest) return null;
-    var known = media.closest('.hshs-slot-card__media, .home-feature-media, .home-trend-thumb, .vibe-feat, .vibe-row .shot, .photo-card, .photo-media, .photo-image-wrap, .media-frame, figure');
+    var known = media.closest('.hshs-slot-card__media, .home-feature-media, .home-trend-thumb, .vibe-feat, .vibe-row .shot, .photo-card, .photo-media, .photo-image-wrap, .memories-media, .events-card-cover, .sp-feature-media, .sp-card-media, .sp-hof-photo, .media-frame, figure');
     if (known) return known;
     var parent = media.parentElement;
     if (!parent) return null;
