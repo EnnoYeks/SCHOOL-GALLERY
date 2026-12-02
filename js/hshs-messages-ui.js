@@ -258,7 +258,7 @@
     var html = '<div class="hshs-date-chip">Today</div>';
     html += messages.map(function (m, i) {
       var av = (!m.mine && !m.cont)
-        ? '<span class="hshs-bubble-av">' + (item && item.avatar ? '<img src="' + item.avatar + '" alt="">' : avLabel) + '</span>'
+        ? '<span class="hshs-bubble-av">' + (item && item.avatar ? '<img src="' + esc(item.avatar) + '" alt="">' : avLabel) + '</span>'
         : '';
       var ticks = m.mine ? '<span class="hshs-ticks' + (m.read ? ' read' : '') + '">OK</span>' : '';
       var sender = (!m.mine && item && item.group && m.sender && !m.cont) ? '<span class="hshs-sender">' + esc(m.sender) + '</span>' : '';
