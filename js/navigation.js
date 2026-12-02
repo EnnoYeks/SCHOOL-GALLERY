@@ -2,7 +2,7 @@
 // NAVIGATION & UI INTERACTIONS
 // ============================================
 
-var HSHS_ASSET_VER = '261202runtime2';
+var HSHS_ASSET_VER = '261203ui2';
 window.__hshsAssetVer = HSHS_ASSET_VER;
 
 (function () {
