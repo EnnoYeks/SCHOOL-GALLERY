@@ -36,7 +36,7 @@
     if (global.initHshsSettings) global.initHshsSettings();
     if (global.HshsRoute) global.HshsRoute.reveal();
   }
-  function go() { if (!isPage()) return; if (!global.HshsRender) { setTimeout(go, 40); return; } mount(); }
+  function go() { if (!isPage() || !global.HshsRender) return; mount().catch(function (error) { console.error('[HSHS] Settings failed:', error); }); }
   if (global.HshsApp && global.HshsApp.whenReady) global.HshsApp.whenReady(go);
   else document.addEventListener('hshs:foundation-ready', go, { once: true });
   go();
