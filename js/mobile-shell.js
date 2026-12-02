@@ -359,44 +359,81 @@
   }
   function loadScript(src, id) {
     return new Promise(function (resolve, reject) {
-      if (id && loadedScripts[id]) return resolve();
+      var settled = false;
+      var timer = setTimeout(function () { if (!settled) { settled = true; resolve(); } }, 6000);
+      function finish(error, element) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (error) reject(error);
+        else {
+          if (id) loadedScripts[id] = 1;
+          if (element && element.dataset) element.dataset.hshsLoadState = 'loaded';
+          resolve();
+        }
+      }
+      if (id && loadedScripts[id]) return finish();
       var existing = id && document.getElementById(id);
       if (existing) {
-        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return resolve();
-        if (existing.dataset && existing.dataset.hshsLoadState === 'error') return reject(new Error('Failed to load ' + src));
-        existing.addEventListener('load', function () { loadedScripts[id] = 1; if (existing.dataset) existing.dataset.hshsLoadState = 'loaded'; resolve(); }, { once: true });
-        existing.addEventListener('error', function () { if (existing.dataset) existing.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load ' + src)); }, { once: true });
+        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return finish(null, existing);
+        if (existing.dataset && existing.dataset.hshsLoadState === 'error') return finish(new Error('Failed to load ' + src));
+        existing.addEventListener('load', function () { finish(null, existing); }, { once: true });
+        existing.addEventListener('error', function () {
+          if (existing.dataset) existing.dataset.hshsLoadState = 'error';
+          finish(new Error('Failed to load ' + src));
+        }, { once: true });
         return;
       }
-      var s = document.createElement('script');
-      if (id) s.id = id;
-      s.src = src;
-      s.async = false;
-      s.onload = function () { loadedScripts[id || src] = 1; if (s.dataset) s.dataset.hshsLoadState = 'loaded'; resolve(); };
-      s.onerror = function () { if (s.dataset) s.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load ' + src)); };
-      document.head.appendChild(s);
+      var script = document.createElement('script');
+      if (id) script.id = id;
+      script.src = src;
+      script.async = false;
+      script.onload = function () { finish(null, script); };
+      script.onerror = function () {
+        if (script.dataset) script.dataset.hshsLoadState = 'error';
+        finish(new Error('Failed to load ' + src));
+      };
+      document.head.appendChild(script);
     });
   }
   function loadCss(file) {
     return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = setTimeout(function () { if (!settled) { settled = true; resolve(); } }, 6000);
+      function finish(error, element) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (error) reject(error);
+        else {
+          if (element && element.dataset) element.dataset.hshsLoadState = 'loaded';
+          resolve();
+        }
+      }
       var href = cssBase() + file;
       var links = document.querySelectorAll('link[rel="stylesheet"]');
       for (var i = 0; i < links.length; i++) {
         var existing = links[i];
         if ((existing.getAttribute('href') || '').indexOf(file) === -1) continue;
-        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return resolve();
-        if (existing.dataset && existing.dataset.hshsLoadState === 'error') return reject(new Error('Failed to load stylesheet ' + file));
-        if (existing.sheet) return resolve();
-        existing.addEventListener('load', function () { if (existing.dataset) existing.dataset.hshsLoadState = 'loaded'; resolve(); }, { once: true });
-        existing.addEventListener('error', function () { if (existing.dataset) existing.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load stylesheet ' + file)); }, { once: true });
+        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return finish(null, existing);
+        if (existing.dataset && existing.dataset.hshsLoadState === 'error') return finish(new Error('Failed to load stylesheet ' + file));
+        if (existing.sheet) return finish(null, existing);
+        existing.addEventListener('load', function () { finish(null, existing); }, { once: true });
+        existing.addEventListener('error', function () {
+          if (existing.dataset) existing.dataset.hshsLoadState = 'error';
+          finish(new Error('Failed to load stylesheet ' + file));
+        }, { once: true });
         return;
       }
-      var l = document.createElement('link');
-      l.rel = 'stylesheet';
-      l.href = href + (href.indexOf('?') === -1 ? '?' : '&') + 'v=' + VER;
-      l.onload = function () { if (l.dataset) l.dataset.hshsLoadState = 'loaded'; resolve(); };
-      l.onerror = function () { if (l.dataset) l.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load stylesheet ' + file)); };
-      document.head.appendChild(l);
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href + (href.indexOf('?') === -1 ? '?' : '&') + 'v=' + VER;
+      link.onload = function () { finish(null, link); };
+      link.onerror = function () {
+        if (link.dataset) link.dataset.hshsLoadState = 'error';
+        finish(new Error('Failed to load stylesheet ' + file));
+      };
+      document.head.appendChild(link);
     });
   }
   function rootEl() {
@@ -450,7 +487,9 @@
     try {
       if (window.HshsSkeleton && window.HshsSkeleton.insert) window.HshsSkeleton.insert(root, name);
     } catch (e) { location.assign(next.href); return; }
-    var tpl = await ensureTemplate(name);
+    var tpl;
+    try { tpl = await ensureTemplate(name); }
+    catch (e) { location.assign(next.href); return; }
     if (!tpl) { location.assign(next.href); return; }
     if (!fromHistory) history.pushState({ url: next.href, page: name }, '', next.href);
     document.documentElement.setAttribute('data-hshs-page', name);
@@ -459,8 +498,10 @@
     window.__hshsHomeMounted = false;
     window.__hshsRevealQueued = false;
     var css = PAGE_CSS[name] || [];
-    await Promise.all(css.map(loadCss));
-    await loadCss('hshs-world-redesign.css');
+    try { await Promise.all(css.map(loadCss)); }
+    catch (e) { location.assign(next.href); return; }
+    try { await loadCss('hshs-world-redesign.css'); }
+    catch (e) { location.assign(next.href); return; }
     try {
       if (window.HshsRender && window.HshsRender.mountHTML) window.HshsRender.mountHTML(root, tpl);
       else root.innerHTML = tpl;
@@ -470,7 +511,8 @@
     rebuildMoreGrid();
     markActive();
     window.scrollTo(0, 0);
-    await ensurePageScript(name);
+    try { await ensurePageScript(name); }
+    catch (e) { location.assign(next.href); return; }
     document.dispatchEvent(new CustomEvent('hshs:page', { detail: { page: name, url: next.href } }));
     // The page shell is revealed only after its page controller has loaded and received the route event.
     // Independently managed section/card skeletons remain in place until their own data or media settles.
