@@ -699,7 +699,6 @@
     else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
     else go();
     go();
-    setTimeout(go, 500);
   }
 
   global.HshsGallery = {
@@ -729,7 +728,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
   document.addEventListener('hshs:page', function () {
-    if (isPage()) setTimeout(mount, 0);
+    if (isPage()) mount();
   });
   document.addEventListener('hshs:content-created', function () {
     if (isPage()) loadAll();
