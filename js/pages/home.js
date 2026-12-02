@@ -336,6 +336,7 @@
       }
     } catch (error) {
       console.warn('[HSHS] Home analytics unavailable:', error && error.message || error);
+      stats.error = true;
     }
     return stats;
   }
@@ -555,11 +556,13 @@
     }
     document.documentElement.setAttribute('data-hshs-page', 'home');
     if (global.HshsPaint) global.HshsPaint.now();
-    loadOnce('/css/home.css?v=261124mediafix1', 'hshs-home-css');
-    loadOnce('/css/hshs-home-polish.css?v=261124mediafix1', 'hshs-home-polish-css');
-    loadOnce('/css/hshs-vibe-home.css?v=261124mediafix1', 'hshs-vibe-home-css');
-    loadOnce('/css/hshs-glass.css?v=261124mediafix1', 'hshs-glass-css');
-    loadOnce('/css/hshs-media-cards.css?v=261124mediafix1', 'hshs-media-cards-css');
+    await Promise.all([
+      loadOnce('/css/home.css?v=261124mediafix1', 'hshs-home-css'),
+      loadOnce('/css/hshs-home-polish.css?v=261124mediafix1', 'hshs-home-polish-css'),
+      loadOnce('/css/hshs-vibe-home.css?v=261124mediafix1', 'hshs-vibe-home-css'),
+      loadOnce('/css/hshs-glass.css?v=261124mediafix1', 'hshs-glass-css'),
+      loadOnce('/css/hshs-media-cards.css?v=261124mediafix1', 'hshs-media-cards-css')
+    ]);
     var tpl = global.HshsTemplates && global.HshsTemplates.home;
     if (!tpl) {
       showBootFallback();
