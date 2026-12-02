@@ -58,7 +58,7 @@
     g.HshsRender.mountHTML(root,g.HshsTemplates.notifications);
     document.documentElement.setAttribute('data-hshs-page',PAGE);
     if(!document.getElementById('hshsNotificationsCss')){
-      var l=document.createElement('link'); l.id='hshsNotificationsCss'; l.rel='stylesheet'; l.href=base()+'css/hshs-account.css?v=260907n2';
+      var l=document.createElement('link'); l.id='hshsNotificationsCss'; l.rel='stylesheet'; l.href=base()+'css/hshs-account.css?v=261203skel1';
       var h=document.createElement('link'); h.rel='stylesheet'; h.href=base()+'css/hshs-hub.css?v=260907n2';
       document.head.appendChild(h); document.head.appendChild(l);
     }
