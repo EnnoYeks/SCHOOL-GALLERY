@@ -17,11 +17,7 @@
     z-index: 80;
   }
 
-  body.has-mobile-shell .profile-icon,
-  body.has-mobile-shell .hshs-profile,
   body.has-mobile-shell .notification-icon,
-  .navbar .profile-icon,
-  .navbar .hshs-profile,
   .navbar .notification-icon,
   .navbar .hshs-search-btn {
     display: flex !important;
@@ -43,25 +39,6 @@
     background: rgba(12, 18, 36, .55);
     color: #fff;
     border: 0;
-  }
-
-  .navbar .profile-icon,
-  .navbar .hshs-profile {
-    overflow: hidden;
-    border: 2px solid #3b82f6 !important;
-    background: #102a62;
-  }
-
-  .navbar .profile-img,
-  .navbar .hshs-avatar,
-  .navbar #profileImg,
-  .navbar .profile-icon img,
-  .navbar .hshs-profile img {
-    display: block !important;
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
-    border-radius: 50% !important;
   }
 
   body.has-mobile-shell .notification-icon .notification-dropdown,

@@ -15,7 +15,7 @@ body.dark-mode {
         radial-gradient(900px 600px at 88% 12%, rgba(14,165,233,.32), transparent 55%),
         radial-gradient(800px 700px at 80% 88%, rgba(180,35,24,.22), transparent 60%),
         radial-gradient(700px 500px at 10% 82%, rgba(29,78,216,.35), transparent 58%),
-        linear-gradient(160deg, #071433 0%, #12306b 38%, #0b3b5a 68%, #1d4ed8 100%) !important;
+        linear-gradient(160deg, var(--p-bg) 0%, var(--p-bg-2) 38%, var(--p-bg-2) 68%, var(--p-glow) 100%) !important;
     background-size: 140% 140% !important;
     animation: hshsSky 22s ease-in-out infinite alternate !important;
 }
@@ -45,7 +45,7 @@ body.dark-mode {
 @media (max-width: 1024px) {
     body.has-mobile-shell .hero-text {
         background:
-            linear-gradient(135deg, #0b1f4d 0%, #1d4ed8 46%, #0ea5e9 78%, #eab308 100%) !important;
+            linear-gradient(135deg, var(--p-bg) 0%, var(--p-bg-2) 48%, color-mix(in srgb, var(--p-glow) 70%, var(--p-bg-2)) 100%) !important;
     }
     body.has-mobile-shell .hero-buttons .btn-primary {
         color: #12306b !important;
@@ -117,13 +117,13 @@ body.dark-mode {
 }
 .cta-section,
 .daily-quote-box {
-    background: linear-gradient(135deg, #0b1f4d, #1d4ed8 55%, #0ea5e9) !important;
+    background: linear-gradient(135deg, var(--p-bg-2), var(--p-glow)) !important;
 }
 .vibe-hero-card {
-    background: linear-gradient(120deg, #0b1f4d 0%, #1d4ed8 48%, #22d3ee 100%) !important;
+    background: linear-gradient(135deg, var(--p-bg) 0%, var(--p-bg-2) 48%, color-mix(in srgb, var(--p-glow) 70%, var(--p-bg-2)) 100%) !important;
 }
 .vibe-upload {
-    background: linear-gradient(135deg, #1d4ed8, #0ea5e9) !important;
+    background: linear-gradient(135deg, var(--btn), var(--btn-2)) !important;
 }
 .vibe-tab.active,
 body.light-mode .vibe-tab.active {
