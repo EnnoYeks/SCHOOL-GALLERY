@@ -46,9 +46,7 @@
     if (roleEl) roleEl.textContent = role;
     var photo = who.photoURL || who.avatar || who.profilePhoto || '';
     if (!photo) {
-      var nav = document.getElementById('profileImg');
-      var src = nav && nav.getAttribute('src') || '';
-      if (src && src.indexOf('data:image/svg') !== 0) photo = src;
+      photo = '';
     }
     if (pic && photo) pic.innerHTML = '<img src="' + String(photo).replace(/"/g, '') + '" alt="">';
     else if (pic) pic.innerHTML = '<b>' + String(label).charAt(0).toUpperCase() + '</b>';

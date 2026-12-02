@@ -125,18 +125,6 @@
   }
 }
 
-/* Hide top-right account avatar on mobile — account lives in tab bar */
-@media (max-width: 1024px) {
-  .navbar .profile-icon,
-  .navbar #profileImg,
-  .navbar .profile-img,
-  .navbar a[href*="profile"] img.profile-img,
-  .navbar .hshs-avatar,
-  .navbar .hshs-profile {
-    display: none !important;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .vibe-hero-photos span.is-campus {
     animation: none !important;

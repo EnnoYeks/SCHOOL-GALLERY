@@ -130,14 +130,6 @@ html body .mobile-tabbar .tab-upload-btn,
     background: linear-gradient(160deg, var(--btn-2), var(--btn)) !important;
     box-shadow: 0 8px 18px color-mix(in srgb, var(--btn) 45%, transparent) !important;
   }
-  .navbar .profile-icon,
-  .navbar #profileImg,
-  .navbar .profile-img,
-  .navbar .hshs-avatar,
-  .navbar .hshs-profile,
-  .navbar a[href*="profile"] img.profile-img {
-    display: none !important;
-  }
 }
 
 .home-stat strong.is-stat-loading {

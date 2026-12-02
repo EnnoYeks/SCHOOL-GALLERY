@@ -69,26 +69,7 @@
         if (bar) bar.classList.add('hshs-flat-top');
     }
     function dressProfile() {
-        var img = document.getElementById('profileImg');
-        var wrap = document.querySelector('.profile-icon');
-        if (!wrap) return;
-        wrap.classList.add('hshs-profile');
-        if (!img) {
-            img = document.createElement('img');
-            img.id = 'profileImg';
-            img.className = 'profile-img hshs-avatar';
-            img.alt = 'Profile';
-            wrap.insertBefore(img, wrap.firstChild);
-        }
-        if (!img.getAttribute('src') || /placeholder|via\.placeholder/i.test(img.getAttribute('src') || '')) {
-            img.src = 'data:image/svg+xml,' + encodeURIComponent(
-                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
-                '<circle cx="32" cy="32" r="32" fill="#1d4ed8"/>' +
-                '<circle cx="32" cy="24" r="10" fill="white"/>' +
-                '<path d="M14 54c4-12 14-18 18-18s14 6 18 18" fill="white"/>' +
-                '</svg>'
-            );
-        }
+      return;
     }
     function start() {
         dressThemeCss();

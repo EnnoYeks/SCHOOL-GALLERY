@@ -52,14 +52,9 @@
     } catch (e) {}
     return guestPic();
   }
-  function paintAvatar() {
-    if (window.matchMedia && window.matchMedia('(max-width: 1024px)').matches) return;
-    var url = photoUrl();
-    document.querySelectorAll('.navbar .profile-img, .navbar #profileImg, .navbar .profile-icon img, .navbar .hshs-avatar, .navbar .hshs-profile img').forEach(function (img) {
-      if (!img || img.getAttribute('data-hshs-ava') === url) return;
-      img.setAttribute('data-hshs-ava', url);
-      img.src = url;
-      img.alt = 'Your profile';
+  function removeHeaderAccount() {
+    document.querySelectorAll('.navbar .profile-icon, .navbar .hshs-profile, .navbar #navProfile, .navbar #profileImg').forEach(function (el) {
+      if (el && el.parentNode) el.parentNode.removeChild(el);
     });
   }
   function bindIcon(el, file) {
@@ -74,15 +69,11 @@
     }, true);
   }
   function bindTopIcons() {
+    removeHeaderAccount();
     document.querySelectorAll('.navbar .notification-icon, .navbar #hshsBell').forEach(function (el) {
       bindIcon(el, 'notifications.html');
       el.setAttribute('title', 'Notifications');
       el.setAttribute('aria-label', 'Notifications');
-    });
-    document.querySelectorAll('.navbar .profile-icon, .navbar .hshs-profile, .navbar #navProfile').forEach(function (el) {
-      bindIcon(el, 'more.html');
-      el.setAttribute('title', 'More');
-      el.setAttribute('aria-label', 'Account and more');
     });
   }
   function bindMoreTab() {
@@ -100,7 +91,7 @@
   }
   function boot() {
     document.body.classList.add('has-mobile-shell');
-    paintAvatar();
+    removeHeaderAccount();
     bindTopIcons();
     bindMoreTab();
   }
