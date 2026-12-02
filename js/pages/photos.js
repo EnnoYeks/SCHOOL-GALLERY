@@ -22,12 +22,22 @@
     });
   }
   function loadCss(href) {
-    if (document.querySelector('link[data-hshs-css="' + href + '"]')) return;
-    var l = document.createElement('link');
-    l.rel = 'stylesheet';
-    l.href = '/' + href + '?v=261129media2';
-    l.setAttribute('data-hshs-css', href);
-    document.head.appendChild(l);
+    return new Promise(function (resolve, reject) {
+      var existing = document.querySelector('link[data-hshs-css="' + href + '"]');
+      if (existing) {
+        if (existing.sheet) return resolve();
+        existing.addEventListener('load', resolve, { once: true });
+        existing.addEventListener('error', function () { reject(new Error('Failed to load ' + href)); }, { once: true });
+        return;
+      }
+      var l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = '/' + href + '?v=261129media2';
+      l.setAttribute('data-hshs-css', href);
+      l.onload = resolve;
+      l.onerror = function () { reject(new Error('Failed to load ' + href)); };
+      document.head.appendChild(l);
+    });
   }
   function mountTemplate() {
     var root = document.getElementById('hshs-page');
