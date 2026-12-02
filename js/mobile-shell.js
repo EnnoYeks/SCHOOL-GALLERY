@@ -434,6 +434,7 @@
         script.removeEventListener('error', onError);
         if (error) {
           if (script.dataset) script.dataset.hshsLoadState = 'error';
+          if (script.parentNode) script.parentNode.removeChild(script);
           reject(error);
         } else {
           loadedScripts[id || src] = 1;
