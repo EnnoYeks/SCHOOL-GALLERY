@@ -431,6 +431,11 @@
     return window.HshsTemplates && window.HshsTemplates[name];
   }
   async function ensurePageScript(name) {
+    if (name === 'chat') {
+      await loadScript(jsBase() + 'hshs-chat-ui.js?v=' + VER, 'hshs-chat-ui');
+      await loadScript(jsBase() + 'hshs-chat-wire.js?v=' + VER, 'hshs-chat-wire');
+      if (!window.HshsChatLive) await import(jsBase() + 'hshs-chat-live.js?v=' + VER);
+    }
     await loadScript(jsBase() + 'pages/' + name + '.js?v=' + (name === 'gallery' ? '261124card1' : VER), 'hshs-page-mod-' + name);
   }
   async function navigate(url, fromHistory) {
