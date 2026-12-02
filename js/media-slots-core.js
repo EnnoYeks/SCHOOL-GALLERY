@@ -156,6 +156,7 @@ function renderHomeFeatured(container, slot, items) {
     card.append(media, overlay, body);
     container.appendChild(card);
   });
+  container.setAttribute("aria-busy", container.querySelector('[data-hshs-state="loading"]') ? "true" : "false");
   return cards.length;
 }
 
@@ -179,7 +180,7 @@ function renderHomeTrend(container, item, rank) {
   image.alt = "";
   image.loading = "lazy";
   image.decoding = "async";
-  const trendCard = document.createElement("span");
+  const trendCard = link;
   trendCard.dataset.hshsState = "loading";
   trendCard.setAttribute("aria-busy", "true");
   addCardMediaSkeleton(thumb);
@@ -340,6 +341,7 @@ export function renderSlot(key, container, suppliedSlot, options = {}) {
   });
 
   container.appendChild(fragment);
+  container.setAttribute("aria-busy", container.querySelector('[data-hshs-state="loading"]') ? "true" : "false");
   return items.length;
 }
 
