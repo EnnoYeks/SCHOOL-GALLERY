@@ -572,7 +572,7 @@
     document.documentElement.setAttribute('data-hshs-page', 'home');
     if (global.HshsPaint) global.HshsPaint.now();
     await Promise.all([
-      loadOnce('/css/home.css?v=261202loading2', 'hshs-home-css'),
+      loadOnce('/css/home.css?v=261202ui2', 'hshs-home-css'),
       loadOnce('/css/hshs-home-polish.css?v=261124mediafix1', 'hshs-home-polish-css'),
       loadOnce('/css/hshs-vibe-home.css?v=261124mediafix1', 'hshs-vibe-home-css'),
       loadOnce('/css/hshs-glass.css?v=261124mediafix1', 'hshs-glass-css'),
@@ -609,7 +609,7 @@
       document.body.appendChild(root);
     }
     if (root.querySelector('.hshs-home-boot-fallback')) return;
-    root.innerHTML = '<section class="hshs-home-boot-fallback" style="min-height:65vh;display:grid;place-content:center;text-align:center;padding:24px;color:#fff;background:#071433"><h1>HSHS World</h1><p>Home is taking longer than expected to start.</p><p>Check your connection, or retry.</p><button type="button" id="hshsHomeBootRetry" style="padding:12px 20px;border:0;border-radius:14px;background:#6d7cff;color:#fff;font-weight:700">Retry</button></section>';
+    root.innerHTML = '<section class="hshs-home-boot-fallback" role="alert" aria-live="assertive"><div class="hshs-home-boot-mark" aria-hidden="true">H</div><h1>Home could not load</h1><p>Some of the home page components are unavailable. Check your connection and try again.</p><button type="button" id="hshsHomeBootRetry">Retry home</button></section>';
     var retry = document.getElementById('hshsHomeBootRetry');
     if (retry) retry.addEventListener('click', function () { location.reload(); });
     if (typeof window.__hshsRevealPage === 'function') window.__hshsRevealPage();

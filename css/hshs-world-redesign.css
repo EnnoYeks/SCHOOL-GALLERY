@@ -8,16 +8,24 @@
 html,body{background:var(--h2-bg)!important;color:var(--h2-text)}
 body.has-mobile-shell{background:var(--h2-bg)!important}
 #hshs-page{background:transparent!important;color:var(--h2-text);min-height:calc(100dvh - 64px)}
+.hshs-home-boot-fallback{box-sizing:border-box;min-height:68vh;width:min(100% - 32px,560px);margin:24px auto;padding:clamp(28px,6vw,48px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:linear-gradient(145deg,#10264d,#091a39);border:1px solid var(--h2-border);border-radius:28px;color:var(--h2-text);box-shadow:0 20px 55px rgba(0,0,0,.2)}
+.hshs-home-boot-mark{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(135deg,var(--h2-violet),#4d83ed);font-size:1.8rem;font-weight:900;color:#fff;box-shadow:0 10px 28px rgba(118,80,232,.3)}
+.hshs-home-boot-fallback h1{margin:20px 0 8px;color:#fff;font-size:clamp(1.5rem,5vw,2rem)}
+.hshs-home-boot-fallback p{max-width:390px;color:var(--h2-muted);line-height:1.65;margin:0 0 22px}
+.hshs-home-boot-fallback button{min-height:48px;padding:0 26px;border:0;border-radius:14px;background:linear-gradient(120deg,var(--h2-violet),#4d83ed);color:#fff;font-weight:800;cursor:pointer}
 #hshs-page main,#hshs-page .page-content{color:var(--h2-text)}
+#hshs-page :is(.hshs-account-page,.hshs-chat-page,.hshs-settings,.pf,.vibe-page,.gallery-page,.photos-page,.trending-page,.memories-page,.events-page,.polls-page){background:transparent!important;color:var(--h2-text)}
+#hshs-page :is(.hshs-page-head,.chat-shell,.hshs-set-layout,.pf-cover,.pf-profile-head,.gallery-hero-card,.photos-hero,.vibe-hero-card,.vibe-hero,.trending-header){color:var(--h2-text)}
+#hshs-page :is(.hshs-account-page,.hshs-chat-page,.hshs-settings,.pf,.vibe-page,.gallery-page,.photos-page,.trending-page,.memories-page,.events-page,.polls-page) :is(h1,h2,h3,h4,label,strong){color:inherit}
 /* One page rhythm across routes without changing their content structure. */
-.gallery-page,.photos-page,.videos-page,.buzz-page,.polls-page,.memories-page,.pf,.chat-page,.search-page,.notes-page,.settings-page,.home-page,.trending-page,.notifications-page,.saved-page{
+.gallery-page,.photos-page,.videos-page,.buzz-page,.polls-page,.memories-page,.pf,.hshs-chat-page,.chat-page,.search-page,.notes-page,.hshs-settings,.settings-page,.home-page,.trending-page,.hshs-account-page,.notifications-page,.saved-page{
   box-sizing:border-box;max-width:1180px;width:min(100% - 2*var(--h2-page-gutter),1180px);
   margin-inline:auto;padding-block:clamp(16px,3vw,28px) 104px;
 }
-#hshs-page :is(.gallery-hero-card,.photos-hero,.video-hero,.poll-card,.memory-card,.chat-thread,.search-card,.note-card,.set-card,.home-stat,.home-split-card,.pf-stats button,.gallery-empty,.photos-empty,.buzz-empty,.home-empty,.pf-empty){
+#hshs-page :is(.gallery-hero-card,.photos-hero,.video-hero,.vibe-hero-card,.poll-card,.memory-card,.chat-thread,.search-card,.note-card,.set-card,.hshs-set-card,.home-stat,.home-split-card,.pf-stats button,.gallery-empty,.photos-empty,.buzz-empty,.home-empty,.pf-empty,.hshs-sk-row,.hshs-sk-card){
   border-color:var(--h2-border);border-radius:var(--h2-radius);
 }
-#hshs-page :is(.gallery-hero-card,.photos-hero,.video-hero,.poll-card,.memory-card,.chat-thread,.search-card,.note-card,.set-card,.home-stat,.home-split-card,.pf-stats button){
+#hshs-page :is(.gallery-hero-card,.photos-hero,.video-hero,.vibe-hero-card,.poll-card,.memory-card,.chat-shell,.chat-thread,.search-card,.note-card,.set-card,.hshs-set-card,.home-stat,.home-split-card,.pf-stats button){
   background:linear-gradient(145deg,rgba(20,46,89,.88),rgba(10,27,59,.94));
   box-shadow:0 12px 32px rgba(0,0,0,.12);
 }
@@ -48,11 +56,13 @@ body.has-mobile-shell .mobile-tabbar{
   box-shadow:0 14px 36px rgba(0,0,0,.36)!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
   border-radius:24px!important;
 }
-body.has-mobile-shell .mobile-tabbar .nav-indicator{
+body.has-mobile-shell .mobile-tabbar .nav-indicator,body.has-mobile-shell .mobile-tabbar .tab-upload-btn{
   background:linear-gradient(135deg,rgba(118,80,232,.32),rgba(77,131,237,.24))!important;
   border:1px solid rgba(155,114,255,.24);border-radius:18px!important;
 }
 body.has-mobile-shell .mobile-tabbar a,body.has-mobile-shell .mobile-tabbar button{color:#e8efff!important}
+body.has-mobile-shell .mobile-tabbar .tab-upload{background:transparent!important;border:0!important}
+body.has-mobile-shell .mobile-tabbar .tab-upload-btn{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#7650e8,#9b72ff)!important;color:#fff!important;box-shadow:0 8px 24px rgba(118,80,232,.34)}
 body.has-mobile-shell .mobile-tabbar a.active,body.has-mobile-shell .mobile-tabbar button.active{color:#fff!important}
 body.has-mobile-shell .more-sheet{background:#0b1b3d!important;border:1px solid var(--h2-border)!important;color:var(--h2-text)!important}
 body.has-mobile-shell .more-backdrop{background:rgba(2,8,22,.68)!important}
@@ -60,7 +70,7 @@ body.has-mobile-shell .more-backdrop{background:rgba(2,8,22,.68)!important}
 #hshs-page :is(.tabs,.tab-list,.filter-tabs,.category-tabs){scrollbar-width:thin;scrollbar-color:rgba(151,184,235,.3) transparent}
 #hshs-page :is(.empty-state,.empty-state-card){background:linear-gradient(145deg,rgba(16,38,77,.72),rgba(8,23,50,.88));border:1px solid var(--h2-border);border-radius:var(--h2-radius)}
 @media(max-width:720px){
-  .gallery-page,.photos-page,.videos-page,.buzz-page,.polls-page,.memories-page,.pf,.chat-page,.search-page,.notes-page,.settings-page,.home-page,.trending-page,.notifications-page,.saved-page{
+  .gallery-page,.photos-page,.videos-page,.buzz-page,.polls-page,.memories-page,.pf,.hshs-chat-page,.chat-page,.search-page,.notes-page,.hshs-settings,.settings-page,.home-page,.trending-page,.hshs-account-page,.notifications-page,.saved-page{
     width:100%;padding:14px 16px calc(108px + env(safe-area-inset-bottom));
   }
   body.has-mobile-shell .mobile-tabbar{left:14px!important;right:14px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:none!important}
