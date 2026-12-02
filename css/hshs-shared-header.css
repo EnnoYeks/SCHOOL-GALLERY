@@ -29,8 +29,8 @@ body.has-mobile-shell .navbar-container.hshs-topbar {
 }
 
 .navbar .logo .brand-school { color: #e2e8f0 !important; }
-.navbar .logo .brand-mark { color: #3b82f6 !important; }
-.navbar .logo i { color: #3b82f6 !important; }
+.navbar .logo .brand-mark { color: var(--p-glow, #3b82f6) !important; }
+.navbar .logo i { color: var(--p-glow, #3b82f6) !important; }
 
 .navbar .nav-actions,
 .navbar .hshs-top-actions {
@@ -79,9 +79,9 @@ body.has-mobile-shell .navbar-container.hshs-topbar {
   white-space: nowrap;
 }
 .hshs-session-chip.is-in {
-  background: rgba(59, 130, 246, .16);
-  color: #93c5fd;
-  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, .35);
+  background: color-mix(in srgb, var(--p-glow) 16%, transparent);
+  color: var(--p-soft, #93c5fd);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-glow) 35%, transparent);
 }
 .hshs-session-chip.is-guest {
   background: rgba(148, 163, 184, .14);
@@ -116,9 +116,9 @@ body.has-mobile-shell .navbar-container.hshs-topbar {
   border-radius: 12px;
   display: grid;
   place-items: center;
-  background: #102a62;
-  color: #93c5fd;
-  border: 1px solid rgba(59, 130, 246, .28);
+  background: var(--p-surface, #102a62);
+  color: var(--p-soft, #93c5fd);
+  border: 1px solid color-mix(in srgb, var(--p-glow) 28%, transparent);
   text-decoration: none;
 }
 
@@ -133,9 +133,9 @@ body.has-mobile-shell .navbar-container.hshs-topbar {
   font-weight: 800;
   font-style: normal;
 }
-.hshs-session-badge.is-in { background: rgba(59, 130, 246, .16); color: #93c5fd; }
+.hshs-session-badge.is-in { background: color-mix(in srgb, var(--p-glow) 16%, transparent); color: var(--p-soft, #93c5fd); }
 .hshs-session-badge.is-guest { background: rgba(148, 163, 184, .16); color: #cbd5e1; }
-.hshs-me-card.is-signed-in { border-color: rgba(59, 130, 246, .4); }
+.hshs-me-card.is-signed-in { border-color: color-mix(in srgb, var(--p-glow) 40%, transparent); }
 
 .hshs-upload-cancel {
   position: absolute;
@@ -146,10 +146,10 @@ body.has-mobile-shell .navbar-container.hshs-topbar {
   padding: 0 12px;
   border: 0;
   border-radius: 999px;
-  background: rgba(7, 20, 51, .82);
+  background: color-mix(in srgb, var(--p-bg) 82%, transparent);
   color: #fff;
   font-weight: 800;
-  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, .45);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-glow) 45%, transparent);
   cursor: pointer;
 }
 
