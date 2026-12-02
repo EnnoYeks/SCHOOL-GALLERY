@@ -85,7 +85,7 @@ function renderHomeHero(container, items) {
       if (settled) return;
       settled = true;
       span.classList.remove("is-slot-loading");
-      if (!ok) span.classList.add("is-slot-error");
+      if (!ok) { span.classList.add("is-slot-error"); span.hidden = true; }
       const pending = container.querySelector(".is-slot-loading");
       container.setAttribute("aria-busy", pending ? "true" : "false");
       if (!ok && ![...container.children].some(node => !node.hidden && !node.classList.contains("is-slot-error"))) container.hidden = true;
