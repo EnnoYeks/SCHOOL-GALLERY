@@ -3,6 +3,8 @@ const fs = require('node:fs');
 
 const vercel = fs.readFileSync('vercel.json', 'utf8');
 const shell = fs.readFileSync('js/mobile-shell.js', 'utf8');
+const render = fs.readFileSync('js/core/render.js', 'utf8');
+const route = fs.readFileSync('js/hshs-route.js', 'utf8');
 
 // vercel.json must not mark /js or /css as immutable
 assert.doesNotMatch(vercel, /\/js\/\(\.\*\).*immutable/, 'js cache must not be immutable');
@@ -10,11 +12,17 @@ assert.doesNotMatch(vercel, /\/css\/\(\.\*\).*immutable/, 'css cache must not be
 assert.match(vercel, /\/js\/\(\.\*\).*max-age=0, must-revalidate/, 'js should revalidate');
 assert.match(vercel, /\/css\/\(\.\*\).*max-age=0, must-revalidate/, 'css should revalidate');
 
-// mobile-shell loadScript has a timeout
-assert.match(shell, /function loadScript/, 'loadScript exists');
-assert.match(shell, /setTimeout\(function \(\) \{ resolve\(\); \}, 6000\)/, 'loadScript should time out after 6000 ms');
+// Navigation asset readiness is event-driven; no timer may complete a load.
+const scriptLoader = shell.match(/function loadScript\([\s\S]*?\n  function loadCss/);
+assert.ok(scriptLoader, 'mobile-shell loadScript exists');
+assert.doesNotMatch(scriptLoader[0], /setTimeout|clearTimeout/, 'mobile-shell scripts must wait for load/error events');
+const cssLoader = shell.match(/function loadCss\([\s\S]*?\n  function rootEl/);
+assert.ok(cssLoader, 'mobile-shell loadCss exists');
+assert.doesNotMatch(cssLoader[0], /setTimeout|clearTimeout/, 'mobile-shell stylesheets must wait for load/error events');
 
-// navigate() calls have a .catch fallback
-assert.match(shell, /navigate\([^)]*\)\.catch\(function \(\) \{ location\.assign/, 'navigate calls should fall back with .catch');
+assert.match(shell, /navigate\([^)]*\)\.catch\(function \(\) \{ location\.assign/, 'navigation failures should retain hard-navigation recovery');
+assert.match(render, /clearPageContent/, 'template mounting must preserve the route skeleton');
+assert.match(render, /Keep the page skeleton over the template/, 'renderer should defer skeleton removal until route reveal');
+assert.match(route, /hshs:page/, 'route controller should reveal after the destination page event');
 
-console.log('Stale cache and boot freeze checks passed.');
+console.log('Event-driven navigation and cache checks passed.');
