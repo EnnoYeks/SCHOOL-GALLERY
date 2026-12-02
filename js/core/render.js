@@ -43,6 +43,8 @@
     else if (content) root.appendChild(content);
     // Keep the page skeleton over the template until the route controller calls reveal().
     if (!root.classList.contains('hshs-skeleton-active')) root.removeAttribute('aria-busy');
+    if (global.HshsPaint && global.HshsPaint.observeMedia) global.HshsPaint.observeMedia(root);
+    if (global.HshsPaint && global.HshsPaint.observeMedia) global.HshsPaint.observeMedia(root);
     if (mountedReal(root)) revealPage();
     return root;
   }
