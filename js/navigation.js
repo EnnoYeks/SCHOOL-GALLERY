@@ -2,7 +2,7 @@
 // NAVIGATION & UI INTERACTIONS
 // ============================================
 
-var HSHS_ASSET_VER = '261130comments1';
+var HSHS_ASSET_VER = '261202fix1';
 window.__hshsAssetVer = HSHS_ASSET_VER;
 
 (function () {
