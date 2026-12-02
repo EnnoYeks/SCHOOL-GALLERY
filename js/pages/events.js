@@ -139,6 +139,7 @@
         var filterBtn=e.target.closest('[data-events-filter]');
         if(filterBtn){filter=filterBtn.getAttribute('data-events-filter');root.querySelectorAll('[data-events-filter]').forEach(function(b){b.classList.toggle('is-active',b===filterBtn);});renderList();return;}
         if(e.target.closest('[data-events-retry]'))loadEvents();
+        if(e.target.closest('[data-events-media-retry]'))loadMedia(eventId);
       });
     }
     eventId=new URLSearchParams(location.search).get('id')||'';
