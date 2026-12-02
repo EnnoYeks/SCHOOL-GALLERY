@@ -50,12 +50,11 @@
     return s;
   }
 
-  function esc(v) { return String(v == null ? '' : v)
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"')
-      .replace(/'/g, '&#39;'); }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
   function uid() { return 'nom-' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
   function fmtDate(v) { try { var d = new Date(v + 'T12:00:00'); return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); } catch (e) { return esc(v); } }
   function currentUser() { try { return window.HshsStore && HshsStore.currentUser ? HshsStore.currentUser() : null; } catch (e) { return null; } }
