@@ -11,6 +11,15 @@ on:
       - "js/media-slots.js"
       - "js/media-slots-core.js"
       - "js/pages/home.js"
+      - "js/hshs-studio-core.js"
+      - "js/hshs-studio.js"
+      - "js/hshs-upload.js"
+      - "js/mobile-shell.js"
+      - "js/hshs-auth-bridge.js"
+      - "js/navigation.js"
+      - "index.html"
+      - "buzz/index.html"
+      - "**/index.html"
       - "js/core/bootstrap.js"
       - "tests/home-loading-timeout.test.cjs"
       - "js/admin-media-page.js"
@@ -43,6 +52,10 @@ jobs:
           node --input-type=module --check < js/media-slots-core.js
           node --input-type=module --check < js/admin-media-page.js
           node --check js/storage.js
+          node --check js/hshs-studio-core.js
+          node --check js/mobile-shell.js
+          node --check js/navigation.js
+          node --check js/hshs-auth-bridge.js
           node --check js/hshs-upload.js
           node --check js/hshs-studio.js
           node --check js/hshs-report-actions.js
