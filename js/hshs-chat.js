@@ -96,9 +96,9 @@ import {
         return d.toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
     }
     function escapeHtml(s) {
-        return String(s || '').replace(/[&<>"']/g, function (ch) {
-            return ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": '&#39;' })[ch];
-        });
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
     }
     function isEmojiOnly(text) {
         var t = String(text || '').trim();
@@ -231,7 +231,7 @@ import {
                 : escapeHtml(prev.text || '');
             var badge = prev.unread ? '<span class="hshs-badge">' + prev.unread + '</span>' : '';
             return (
-                '<button type="button" class="hshs-contact' + (state.activeId === c.id ? ' active' : '') + '" data-uid="' + c.id + '">' +
+                '<button type="button" class="hshs-contact' + (state.activeId === c.id ? ' active' : '') + '" data-uid="' + escapeHtml(c.id) + '">' +
                 '<span class="hshs-contact-avatar">' + av +
                 '<i class="hshs-online-dot' + (online ? '' : ' off') + '"></i></span>' +
                 '<span class="hshs-contact-body">' +
