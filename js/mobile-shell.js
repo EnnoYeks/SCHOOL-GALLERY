@@ -9,7 +9,7 @@
   window.__hshsMobileShell = true;
   window.__hshsMobileShellBoot = true;
 
-  var VER = '261202fix1';
+  var VER = '261202skel1';
   var ALIAS = {
     '': 'home',
     index: 'home',
@@ -405,6 +405,8 @@
     if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
     var sk = root.querySelector('.hshs-load-skel');
     if (sk && sk.parentNode) { sk.classList.add('is-leaving'); setTimeout(function(){ if(sk && sk.parentNode) sk.parentNode.removeChild(sk); },150); }
+    root.classList.remove('hshs-skeleton-active');
+    root.removeAttribute('aria-busy');
   }
   function clearBindFlags(root) {
     if (!root || !root.dataset) return;
@@ -426,15 +428,15 @@
     var name = pageName(next.href);
     if (HARD[name]) { location.assign(next.href); return; }
     closeMore();
-    var tpl = await ensureTemplate(name);
+    var root = rootEl();
     try {
-      if (window.HshsSkeleton && window.HshsSkeleton.insert) window.HshsSkeleton.insert(rootEl(), name);
+      if (window.HshsSkeleton && window.HshsSkeleton.insert) window.HshsSkeleton.insert(root, name);
     } catch (e) { location.assign(next.href); return; }
+    var tpl = await ensureTemplate(name);
     if (!tpl) { location.assign(next.href); return; }
     if (!fromHistory) history.pushState({ url: next.href, page: name }, '', next.href);
     document.documentElement.setAttribute('data-hshs-page', name);
     document.body.classList.toggle('vibe-watching', name === 'buzz');
-    var root = rootEl();
     clearBindFlags(root);
     window.__hshsHomeMounted = false;
     window.__hshsRevealQueued = false;
