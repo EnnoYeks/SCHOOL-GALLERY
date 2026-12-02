@@ -14,10 +14,10 @@
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = base() + h + '?v=' + VER; l.dataset.hshsCss = h; document.head.appendChild(l);
   }
   function loadOnce(src, id, asModule) {
-    return new Promise(function (resolve) {
+    return new Promise(function (resolve, reject) {
       if (id && document.getElementById(id)) return resolve();
       var s = document.createElement('script'); if (id) s.id = id; s.src = src; if (asModule) s.type = 'module'; s.async = false;
-      s.onload = function () { resolve(); }; s.onerror = function () { resolve(); }; document.head.appendChild(s);
+      s.onload = function () { resolve(); }; s.onerror = function () { reject(new Error('Failed to load ' + src)); }; document.head.appendChild(s);
     });
   }
   async function mount() {
@@ -39,6 +39,6 @@
   function go() { if (!isPage()) return; if (!global.HshsRender) { setTimeout(go, 40); return; } mount(); }
   if (global.HshsApp && global.HshsApp.whenReady) global.HshsApp.whenReady(go);
   else document.addEventListener('hshs:foundation-ready', go, { once: true });
-  go(); setTimeout(go, 400);
+  go();
   document.addEventListener('hshs:page', function () { if (isPage()) mount(); });
 })(typeof window !== 'undefined' ? window : this);
