@@ -440,8 +440,8 @@
   background-size: 220% 100%;
   animation: mcShimmer 1.4s ease-in-out infinite;
 }
-.hshs-media-loading > img,
-.hshs-media-loading > video {
+.hshs-media-loading img,
+.hshs-media-loading video {
   opacity: 0;
 }
 .hshs-media-error::after {
