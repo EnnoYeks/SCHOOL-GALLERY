@@ -3,9 +3,9 @@
 .navbar.hshs-flat-top,
 body.has-mobile-shell .navbar,
 html[data-hshs-page] .navbar {
-  background: #071433 !important;
+  background: color-mix(in srgb, var(--p-bg) 92%, transparent) !important;
   border: 0 !important;
-  border-bottom: 1px solid rgba(59, 130, 246, .32) !important;
+  border-bottom: 1px solid var(--p-line) !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -40,8 +40,6 @@ body.has-mobile-shell .navbar-container.hshs-topbar {
 }
 
 .navbar .notification-icon,
-.navbar .profile-icon,
-.navbar .hshs-profile,
 .navbar .hshs-search-btn {
   width: 40px !important;
   height: 40px !important;
@@ -53,17 +51,10 @@ body.has-mobile-shell .navbar-container.hshs-topbar {
   justify-content: center !important;
 }
 
-.navbar .profile-icon,
-.navbar .hshs-profile {
-  border: 2px solid #3b82f6 !important;
-  background: #102a62 !important;
-  overflow: hidden;
-}
-
 .navbar .notification-icon {
-  background: #102a62 !important;
-  color: #93c5fd !important;
-  border: 1px solid rgba(59, 130, 246, .28) !important;
+  background: var(--p-surface) !important;
+  color: var(--p-mist) !important;
+  border: 1px solid var(--p-line) !important;
 }
 
 .navbar .hshs-settings-btn,

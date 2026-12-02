@@ -12,16 +12,16 @@ body.has-mobile-shell .navbar, .navbar.hshs-flat-top, html.hshs-nav-scrolled .na
 }
 .logo { color: #fff !important; -webkit-text-fill-color: #fff !important; gap: 10px !important; }
 .logo i, .logo .brand-mark {
-  width: 44px !important; height: 44px !important; border-radius: 50% !important; border: 0 !important; overflow: hidden; background: #0b1f4d;
+  width: 44px !important; height: 44px !important; border-radius: 50% !important; border: 0 !important; overflow: hidden; background: var(--p-bg-2);
 }
 .logo .brand-mark img { width: 44px; height: 44px; object-fit: cover; display: block; }
 .brand-copy strong { display: inline-flex !important; align-items: center; gap: 6px; color: #fff !important; font-weight: 800 !important; font-size: 1.05rem !important; -webkit-text-fill-color: #fff !important; }
-.brand-tick { color: #49c8ff !important; font-size: .85rem !important; }
+.brand-tick { color: var(--p-glow) !important; font-size: .85rem !important; }
 .brand-copy small { display: block !important; margin-top: 2px; font-size: .62rem !important; letter-spacing: .14em !important; text-transform: uppercase !important; color: #94a3b8 !important; font-weight: 700 !important; }
 .hshs-search-btn, body.has-mobile-shell .hshs-search-btn {
-  width: 42px !important; height: 42px !important; border-radius: 50% !important; background: #7c6bff !important; color: #071433 !important; border: 0 !important;
+  width: 42px !important; height: 42px !important; border-radius: 50% !important; border: 0 !important;
 }
-.notification-icon { width: 42px; height: 42px; border-radius: 50%; background: #122044; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+.notification-icon { width: 42px; height: 42px; border-radius: 50%; background: var(--p-surface); display: inline-flex; align-items: center; justify-content: center; color: #fff; }
 .profile-img, .hshs-avatar { width: 42px !important; height: 42px !important; border-radius: 50% !important; border: 2px solid #49c8ff !important; box-shadow: none !important; }
 .vibe-hero { padding: 8px 16px 18px; }
 .vibe-hero-card {

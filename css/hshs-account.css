@@ -44,7 +44,7 @@
     border-radius: 20px;
     text-decoration: none;
     color: #fff;
-    background: linear-gradient(135deg, #102a62, #12306e 60%, #0b1f4d);
+    background: linear-gradient(135deg, var(--p-bg-2), var(--p-bg));
     border: 1px solid rgba(255,255,255,.08);
     margin-bottom: 12px;
 }
@@ -101,7 +101,7 @@
     gap: 12px;
     padding: 13px 14px;
     border-radius: 16px;
-    background: color-mix(in srgb, var(--bg-secondary, #121a32) 92%, #1d4ed8 8%);
+    background: var(--p-surface);
     color: var(--text-primary, #fff);
     text-decoration: none;
 }
@@ -117,7 +117,7 @@
 .hshs-tabs { display: flex; gap: 8px; margin: 0 0 14px; }
 .hshs-tab {
     border: 0;
-    background: color-mix(in srgb, var(--bg-secondary, #121a32) 92%, #1d4ed8 8%);
+    background: var(--p-surface);
     color: var(--text-secondary, #8b97b3);
     padding: 8px 14px;
     border-radius: 20px;
@@ -125,10 +125,10 @@
     font-size: .82rem;
     cursor: pointer;
 }
-.hshs-tab.on { background: #2563eb; color: #fff; }
+.hshs-tab.on { background: var(--btn); color: var(--btn-ink); }
 .hshs-post-card,
 .hshs-notif-card {
-    background: color-mix(in srgb, var(--bg-secondary, #121a32) 92%, #1d4ed8 8%);
+    background: var(--p-surface);
     border-radius: 18px;
     padding: 14px;
     margin-bottom: 10px;

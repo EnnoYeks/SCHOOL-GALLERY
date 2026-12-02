@@ -187,7 +187,7 @@
   background: linear-gradient(145deg, #12306b, var(--hshs-blue));
 }
 .memories-media.is-event {
-  background: linear-gradient(145deg, #0b1f4d, #2563eb);
+  background: linear-gradient(145deg, var(--p-bg-2), var(--p-glow));
 }
 .memories-ph {
   position: absolute;

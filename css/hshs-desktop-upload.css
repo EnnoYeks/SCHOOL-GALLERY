@@ -18,10 +18,10 @@
     max-width: none !important;
     border-radius: 22px;
     overflow: hidden;
-    background: #071433;
+    background: var(--p-bg);
     box-shadow: 0 0 0 100vmax rgba(2, 8, 23, .62), 0 28px 80px rgba(0,0,0,.5);
   }
-  html.hshs-device-desktop .hshs-cam { background: #071433; }
+  html.hshs-device-desktop .hshs-cam { background: var(--p-bg); }
   html.hshs-device-desktop .hshs-cam-stage {
     inset: 16px;
     border-radius: 18px;
@@ -34,12 +34,12 @@
     height: 100%;
     overflow: hidden;
     padding: 0;
-    background: #071433;
+    background: var(--p-bg);
   }
   html.hshs-device-desktop .hshs-create-head {
     grid-column: 1 / -1;
     position: static;
-    background: #071433;
+    background: var(--p-bg);
     border-bottom: 1px solid rgba(255,255,255,.08);
     padding: 10px 16px;
   }
@@ -59,15 +59,15 @@
   html.hshs-device-desktop .hshs-create-bar {
     position: static;
     grid-column: 1 / -1;
-    background: #071433;
+    background: var(--p-bg);
     border-top: 1px solid rgba(255,255,255,.08);
     padding: 12px 18px;
   }
   html.hshs-device-desktop .hshs-create-go {
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    background: linear-gradient(135deg, var(--btn), var(--btn-2));
   }
   html.hshs-device-desktop .hshs-field:has(#hshsLink) { display: none; }
-  html.hshs-device-desktop .hshs-sheet { background: #071433; }
+  html.hshs-device-desktop .hshs-sheet { background: var(--p-bg); }
 
   .hshs-desk-upload {
     display: inline-flex;
@@ -77,8 +77,8 @@
     padding: 0 14px;
     border: 0;
     border-radius: 12px;
-    background: linear-gradient(135deg, #3b82f6, #2563eb);
-    color: #071433;
+    background: linear-gradient(135deg, var(--btn), var(--btn-2));
+    color: var(--btn-ink);
     font: 800 0.84rem Nunito, sans-serif;
     cursor: pointer;
   }
@@ -91,7 +91,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #071433;
+    background: var(--p-bg);
     padding: 28px;
   }
   .hshs-desk-start-x {
@@ -145,7 +145,7 @@
   }
   .hshs-desk-start-primary {
     border: 0;
-    background: linear-gradient(135deg,#2563eb,#1d4ed8);
+    background: linear-gradient(135deg, var(--btn), var(--btn-2));
     color: #fff;
   }
   .hshs-desk-start-ghost {
