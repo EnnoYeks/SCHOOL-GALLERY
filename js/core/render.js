@@ -29,14 +29,20 @@
     if (!node) return;
     while (node.firstChild) node.removeChild(node.firstChild);
   }
+  function clearPageContent(node) {
+    if (!node) return;
+    Array.from(node.children).forEach(function (child) {
+      if (!child.classList.contains('hshs-load-skel')) child.remove();
+    });
+  }
   function mount(target, content) {
     var root = typeof target === 'string' ? document.querySelector(target) : target;
     if (!root) return null;
-    clear(root);
+    if (root.classList.contains('hshs-skeleton-active')) clearPageContent(root); else clear(root);
     if (Array.isArray(content)) content.forEach(function (c) { if (c) root.appendChild(c); });
     else if (content) root.appendChild(content);
-    if (global.HshsSkeleton && typeof global.HshsSkeleton.clear === 'function') global.HshsSkeleton.clear(root);
-    else { root.classList.remove('hshs-skeleton-active'); root.removeAttribute('aria-busy'); }
+    // Keep the page skeleton over the template until the route controller calls reveal().
+    if (!root.classList.contains('hshs-skeleton-active')) root.removeAttribute('aria-busy');
     if (mountedReal(root)) revealPage();
     return root;
   }
@@ -70,16 +76,12 @@
   function mountHTML(target, html) {
     var root = typeof target === 'string' ? document.querySelector(target) : target;
     if (!root) return null;
-    clear(root);
+    if (root.classList.contains('hshs-skeleton-active')) clearPageContent(root); else clear(root);
     var wrap = document.createElement('div');
     wrap.innerHTML = html || '';
     while (wrap.firstChild) root.appendChild(wrap.firstChild);
-    if (global.HshsSkeleton && typeof global.HshsSkeleton.clear === 'function') {
-      global.HshsSkeleton.clear(root);
-    } else {
-      root.classList.remove('hshs-skeleton-active');
-      root.removeAttribute('aria-busy');
-    }
+    // The route skeleton is intentionally retained until HshsRoute.reveal().
+    if (!root.classList.contains('hshs-skeleton-active')) root.removeAttribute('aria-busy');
     if (mountedReal(root)) revealPage();
     return root;
   }
