@@ -14,6 +14,7 @@
 
   function loadOnce(src, id) {
     return new Promise(function (resolve, reject) {
+      var timeout = setTimeout(resolve, 6000);
       var existing = id && document.getElementById(id);
       if (existing) { if (existing.sheet) return resolve(); existing.addEventListener('load', resolve, { once: true }); existing.addEventListener('error', function () { reject(new Error('Failed to load ' + src)); }, { once: true }); return; }
       var link = document.createElement('link');
@@ -28,6 +29,7 @@
 
   function loadScriptOnce(src, id) {
     return new Promise(function (resolve, reject) {
+      var timeout = setTimeout(resolve, 6000);
       var existing = id && document.getElementById(id);
       if (existing) {
         if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return resolve();
@@ -571,13 +573,13 @@
     }
     document.documentElement.setAttribute('data-hshs-page', 'home');
     if (global.HshsPaint) global.HshsPaint.now();
-    await Promise.all([
+    Promise.all([
       loadOnce('/css/home.css?v=261202ui2', 'hshs-home-css'),
       loadOnce('/css/hshs-home-polish.css?v=261124mediafix1', 'hshs-home-polish-css'),
       loadOnce('/css/hshs-vibe-home.css?v=261124mediafix1', 'hshs-vibe-home-css'),
       loadOnce('/css/hshs-glass.css?v=261124mediafix1', 'hshs-glass-css'),
       loadOnce('/css/hshs-media-cards.css?v=261124mediafix1', 'hshs-media-cards-css')
-    ]);
+    ]).catch(function (error) { console.warn('[HSHS] Optional home styles did not all load:', error); });
     var tpl = global.HshsTemplates && global.HshsTemplates.home;
     if (!tpl) {
       showBootFallback();
@@ -622,12 +624,23 @@
   function boot() {
     function go() {
       if (!isPage()) return;
-      if (!global.HshsRender) return;
-      mount().catch(function (error) {
-        console.error('[HSHS] Home setup failed:', error && error.message || error);
-        var root = document.getElementById('hshs-page');
-        if (root) sectionError(root, 'Home could not start', function () { location.reload(); });
-      });
+      var started = Date.now();
+      var poll = setInterval(function () {
+        if (!isPage()) { clearInterval(poll); return; }
+        if (global.HshsRender) {
+          clearInterval(poll);
+          mount().catch(function (error) {
+            console.error('[HSHS] Home setup failed:', error && error.message || error);
+            var root = document.getElementById('hshs-page');
+            if (root) sectionError(root, 'Home could not start', function () { location.reload(); });
+          });
+          return;
+        }
+        if (Date.now() - started >= 9000) {
+          clearInterval(poll);
+          showBootFallback();
+        }
+      }, 40);
     }
     if (global.HshsApp && typeof global.HshsApp.whenReady === 'function') global.HshsApp.whenReady(go);
     else if (global.HshsApp && global.HshsApp.isReady && global.HshsApp.isReady()) go();
