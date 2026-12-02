@@ -659,3 +659,35 @@ body.hshs-pyramid-overlay-open .hshs-pyramid-inline{visibility:hidden}
   .skel-video-featured .vibe-skel-feat { padding:6px; }
   .skel-video-list .vibe-skel-row { grid-template-columns:104px minmax(0,1fr); }
 }
+
+
+/* Shared media readiness styles, available on every route. */
+.hshs-media-loading {
+  position: relative;
+  overflow: hidden;
+  background: var(--mc-surface-2, #16224d);
+}
+.hshs-media-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(100deg, rgba(255,255,255,.035) 25%, rgba(255,255,255,.12) 50%, rgba(255,255,255,.035) 75%);
+  background-size: 220% 100%;
+  animation: hshs-media-shimmer 1.4s ease-in-out infinite;
+}
+.hshs-media-loading img,
+.hshs-media-loading video { opacity: 0; }
+.hshs-media-error::after {
+  content: "Media unavailable";
+  display: grid;
+  place-items: center;
+  color: rgba(244,246,255,.7);
+  background: #16224d;
+  font-size: .8rem;
+  text-align: center;
+  animation: none;
+}
+@keyframes hshs-media-shimmer { to { background-position: -220% 0; } }
+@media (prefers-reduced-motion: reduce) { .hshs-media-loading::after { animation: none; } }
