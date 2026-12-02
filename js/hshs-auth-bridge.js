@@ -276,7 +276,12 @@
   }
 
   function showUploadGuestNotice() {
-    if (sessionStorage.getItem('hshsAuthNudge') === '1') return;
+    if (sessionStorage.getItem('hshsAuthNudge') === '1') {
+      openUploadAfterReady().catch(function (error) {
+        console.error('[HSHS] Could not open Upload Studio:', error && error.message);
+      });
+      return;
+    }
     sessionStorage.setItem('hshsAuthNudge', '1');
     showGuestCameraNotice(
       function continueAsGuest() {
