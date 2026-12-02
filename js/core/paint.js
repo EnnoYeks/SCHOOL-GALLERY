@@ -63,6 +63,7 @@
     opts = opts || {};
     if (!host) return;
     host.setAttribute('data-hshs-state', state);
+    host.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
     var old = host.querySelector(':scope > .hshs-section-state');
     if (old) old.parentNode.removeChild(old);
     if (state === 'loading') {
@@ -78,20 +79,13 @@
     if (retry && typeof opts.onRetry === 'function') retry.addEventListener('click', opts.onRetry);
   }
 
-  function releaseStuckSkeletons() {
-    // Only clear section-level stuck skels. Full-page skeletons + home bg remain.
-    document.querySelectorAll('.hshs-section-skel').forEach(function (sk) {
-      if (sk.parentNode) sk.parentNode.removeChild(sk);
-    });
-  }
 
   paintNow();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintNow);
   else paintNow();
   global.__hshsRevealPage = paintNow;
 
-  // Soft safety: after 12s only clear stuck section skels
-  setTimeout(releaseStuckSkeletons, 12000);
+  // Section placeholders are removed only by the section's own success, empty, or error transition.
 
   function repeat(html, n) {
     n = n || 1;
@@ -123,14 +117,90 @@
     }
   };
 
-  // Safe boot fallback: if #hshs-page is still empty after 15s, show a simple retry card.
-  setTimeout(function () {
-    try {
-      var page = document.getElementById('hshs-page');
-      if (!page || page.children.length > 0) return;
-      page.innerHTML = '<div class="hshs-section-state hshs-error" style="margin:2rem auto;max-width:420px;text-align:center;padding:2rem;"><strong>Taking longer than usual to load</strong><p style="margin:1rem 0;">The page is still starting. You can retry.</p><button type="button" onclick="location.reload()" style="padding:.6rem 1.2rem;border-radius:8px;border:0;background:#1d4ed8;color:#fff;font-weight:700;cursor:pointer;">Retry</button></div>';
-    } catch (e) {}
-  }, 15000);
+  // Boot failures are rendered by the bootstrap/navigation error handlers, never by elapsed time.
 
-  global.HshsPaint = { now: paintNow, section: section, markup: markup };
+    function cardState(card, state, opts) {
+    if (!card) return;
+    card.setAttribute('data-hshs-state', state);
+    card.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
+    card.classList.toggle('hshs-card-loading', state === 'loading');
+    card.classList.toggle('hshs-card-error', state === 'error');
+    var placeholder = card.querySelector(':scope > .hshs-card-skeleton');
+    if (state === 'loading') {
+      if (!placeholder) card.insertAdjacentHTML('afterbegin', (opts && opts.skeleton) || '<div class="hshs-card-skeleton" role="status" aria-label="Loading"><span></span></div>');
+      return;
+    }
+    if (placeholder) placeholder.remove();
+    if (state === 'error' && opts && opts.error) card.insertAdjacentHTML('beforeend', opts.error);
+  }
+
+  function mediaHost(media) {
+    if (!media || !media.closest) return null;
+    var known = media.closest('.hshs-slot-card__media, .home-feature-media, .home-trend-thumb, .vibe-feat, .vibe-row .shot, .photo-card, .photo-media, .photo-image-wrap, .memories-media, .events-card-cover, .sp-feature-media, .sp-card-media, .sp-hof-photo, .media-frame, figure');
+    if (known) return known;
+    var parent = media.parentElement;
+    if (!parent) return null;
+    var otherContent = Array.from(parent.children).some(function (child) {
+      return child !== media && child.tagName !== 'SOURCE';
+    });
+    return otherContent ? null : parent;
+  }
+
+  function trackMedia(media) {
+    if (!media || !media.dataset || media.dataset.hshsMediaTracked === '1') return;
+    if (media.tagName === 'IMG' && !media.getAttribute('src') && !media.getAttribute('srcset')) return;
+    var host = mediaHost(media);
+    if (!host) return;
+    media.dataset.hshsMediaTracked = '1';
+    host.classList.add('hshs-media-loading');
+    host.setAttribute('data-hshs-media-state', 'loading');
+    host.setAttribute('aria-busy', 'true');
+    function finish(state) {
+      if (!host) return;
+      host.classList.remove('hshs-media-loading', 'is-loading');
+      host.classList.toggle('hshs-media-error', state === 'error');
+      host.classList.toggle('is-loaded', state === 'success');
+      host.classList.toggle('is-error', state === 'error');
+      if (host.classList.contains('shot') && host.parentElement) {
+        host.parentElement.classList.toggle('is-loaded', state === 'success');
+        host.parentElement.classList.toggle('is-loading', state === 'loading');
+      }
+      host.setAttribute('data-hshs-media-state', state);
+      host.setAttribute('aria-busy', 'false');
+      media.removeEventListener('load', onLoad);
+      media.removeEventListener('error', onError);
+      media.removeEventListener('loadeddata', onLoad);
+    }
+    function onLoad() { finish('success'); }
+    function onError() { finish('error'); }
+    media.addEventListener('load', onLoad, { once: true });
+    media.addEventListener('error', onError, { once: true });
+    if (media.tagName === 'VIDEO') media.addEventListener('loadeddata', onLoad, { once: true });
+    if (media.tagName === 'IMG' && media.complete) finish(media.naturalWidth ? 'success' : 'error');
+    else if (media.tagName === 'VIDEO' && media.error) finish('error');
+    else if (media.tagName === 'VIDEO' && media.readyState >= 2) finish('success');
+  }
+
+  function trackMediaTree(root) {
+    if (!root || !root.querySelectorAll) return;
+    if (root.matches && root.matches('img,video')) trackMedia(root);
+    root.querySelectorAll('img,video').forEach(trackMedia);
+  }
+
+  function observeMedia(root) {
+    if (!root) return;
+    trackMediaTree(root);
+    if (root.__hshsMediaObserver || typeof MutationObserver === 'undefined') return;
+    var observer = new MutationObserver(function (records) {
+      records.forEach(function (record) {
+        record.addedNodes.forEach(function (node) {
+          if (node.nodeType === 1) trackMediaTree(node);
+        });
+      });
+    });
+    observer.observe(root, { childList: true, subtree: true });
+    root.__hshsMediaObserver = observer;
+  }
+
+global.HshsPaint = { now: paintNow, section: section, markup: markup, media: trackMedia, observeMedia: observeMedia, card: cardState };
 })(typeof window !== 'undefined' ? window : this);

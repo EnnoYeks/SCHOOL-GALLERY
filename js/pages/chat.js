@@ -48,37 +48,34 @@
     var fresh = !existing || existing.dataset.wired !== '1';
     if (fresh) g.HshsRender.mountHTML(root, g.HshsTemplates.chat);
     document.body.classList.add('has-mobile-shell');
-    var tries = 0;
-    function arm() {
-      if (g.HshsMessagesUi && g.HshsMessagesUi.boot) {
-        g.HshsMessagesUi.boot();
-        return;
-      }
+    if (g.HshsMessagesUi && g.HshsMessagesUi.boot) {
+      g.HshsMessagesUi.boot();
+    } else {
       var list = document.getElementById('hshsChatList');
-      if (list && !list.children.length) {
-        list.innerHTML = '<div class="msg-empty"><i class="fas fa-comment-dots"></i><h3>No conversations yet</h3><p>Sign in to message a classmate.</p><a class="msg-empty-cta" href="' + base() + '/login/">Sign in</a></div>';
-      }
-      if (++tries < 20) setTimeout(arm, 80);
+      if (list) list.innerHTML = '<div class="msg-empty" role="alert"><i class="fas fa-triangle-exclamation"></i><h3>Chat could not start</h3><p>The chat tools did not load. Retry this page.</p><button type="button" data-chat-retry>Retry</button></div>';
+      if (list) list.addEventListener('click', function (event) {
+        if (event.target.closest('[data-chat-retry]')) location.reload();
+      });
     }
-    arm();
     if (fresh && g.HshsChatLive && g.HshsChatLive.boot) g.HshsChatLive.boot();
+    if (g.HshsRoute && g.HshsRoute.reveal) g.HshsRoute.reveal();
   }
 
   function boot() {
     function go() {
       if (!isPage()) return;
-      if (!templateReady()) { setTimeout(go, 40); return; }
+      if (!templateReady()) return;
       mount();
     }
     if (g.HshsApp && g.HshsApp.whenReady) g.HshsApp.whenReady(go);
     else document.addEventListener('hshs:foundation-ready', go, { once: true });
     document.addEventListener('hshs:foundation-ready', function () {
-      if (isPage()) setTimeout(go, 0);
+      if (isPage()) go();
     });
     document.addEventListener('hshs:page', function (e) {
       var name = e && e.detail && e.detail.page;
       if (name && name !== PAGE) return;
-      if (isPage()) setTimeout(go, 0);
+      if (isPage()) go();
     });
   }
 

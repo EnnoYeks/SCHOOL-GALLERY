@@ -10,24 +10,34 @@
     return !!document.getElementById('masonryGrid');
   }
   function loadOnce(src, id) {
-    return new Promise(function (resolve) {
+    return new Promise(function (resolve, reject) {
       if (id && document.getElementById(id)) return resolve();
       var s = document.createElement('script');
       if (id) s.id = id;
       s.src = src;
       s.async = false;
       s.onload = resolve;
-      s.onerror = resolve;
+      s.onerror = function () { reject(new Error('Failed to load ' + src)); };
       document.head.appendChild(s);
     });
   }
   function loadCss(href) {
-    if (document.querySelector('link[data-hshs-css="' + href + '"]')) return;
-    var l = document.createElement('link');
-    l.rel = 'stylesheet';
-    l.href = '/' + href + '?v=261129media2';
-    l.setAttribute('data-hshs-css', href);
-    document.head.appendChild(l);
+    return new Promise(function (resolve, reject) {
+      var existing = document.querySelector('link[data-hshs-css="' + href + '"]');
+      if (existing) {
+        if (existing.sheet) return resolve();
+        existing.addEventListener('load', resolve, { once: true });
+        existing.addEventListener('error', function () { reject(new Error('Failed to load ' + href)); }, { once: true });
+        return;
+      }
+      var l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = '/' + href + '?v=261202loading2';
+      l.setAttribute('data-hshs-css', href);
+      l.onload = resolve;
+      l.onerror = function () { reject(new Error('Failed to load ' + href)); };
+      document.head.appendChild(l);
+    });
   }
   function mountTemplate() {
     var root = document.getElementById('hshs-page');
@@ -47,14 +57,13 @@
   async function mount() {
     if (!isPage()) return;
     if (global.HshsShell) try { global.HshsShell.ensureShell(); } catch (e) {}
-    loadCss('css/photos.css');
-    loadCss('css/photos-campus.css');
-    loadCss('css/hshs-media-cards.css');
+    await Promise.all([loadCss('css/photos.css'), loadCss('css/photos-campus.css'), loadCss('css/hshs-media-cards.css')]);
     if (!mountTemplate()) return;
-    await loadOnce('/js/hshs-media-cards.js?v=261129media2', 'hshs-media-cards');
-    await loadOnce('/js/photos.js?v=261129media2', 'hshs-leg-photos');
+    await loadOnce('/js/hshs-media-cards.js?v=261202loading2', 'hshs-media-cards');
+    await loadOnce('/js/photos.js?v=261202loading2', 'hshs-leg-photos');
     try {
-      if (typeof global.startPhotos === 'function') global.startPhotos();
+      if (typeof global.startPhotos === 'function') await global.startPhotos();
+      if (global.HshsRoute && global.HshsRoute.reveal) global.HshsRoute.reveal();
     } catch (e) {
       console.warn('[HSHS] Photos controller start failed', e);
     }
@@ -64,15 +73,11 @@
     if (global.HshsApp && global.HshsApp.whenReady) global.HshsApp.whenReady(go);
     else document.addEventListener('hshs:foundation-ready', go, { once: true });
     go();
-    setTimeout(go, 500);
-    setTimeout(function () {
-      if (document.querySelector('.loading-skeleton')) go();
-    }, 1400);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
   document.addEventListener('hshs:page', function () {
     if (!isPage()) return;
-    setTimeout(mount, 0);
+    mount().catch(function (error) { console.error('[HSHS] Photos page failed:', error); });
   });
 })(typeof window !== 'undefined' ? window : this);

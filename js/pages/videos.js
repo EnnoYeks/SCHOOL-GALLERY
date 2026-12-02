@@ -8,10 +8,10 @@
     return f === 'videos' || f === 'studio' || document.documentElement.getAttribute('data-hshs-page') === 'videos' || (global.HshsRoute && global.HshsRoute.is(PAGE));
   }
   function loadOnce(src, id) {
-    return new Promise(function (res) {
+    return new Promise(function (res, rej) {
       if (id && document.getElementById(id)) return res();
       var s = document.createElement('script'); if (id) s.id = id;
-      s.src = src; s.async = false; s.onload = function () { res(); }; s.onerror = function () { res(); };
+      s.src = src; s.async = false; s.onload = function () { res(); }; s.onerror = function () { rej(new Error('Failed to load ' + src)); };
       document.head.appendChild(s);
     });
   }
@@ -39,10 +39,10 @@
     }).then(function () { if (global.HshsDiscoverUi) global.HshsDiscoverUi.boot(); if (global.HshsRoute) global.HshsRoute.reveal(); });
   }
   function boot() {
-    function go() { if (!isPage()) return; if (!global.HshsRender) { setTimeout(go, 40); return; } mount(); }
+    function go() { if (!isPage()) return; if (!global.HshsRender) return; mount(); }
     if (global.HshsApp && typeof global.HshsApp.whenReady === 'function') global.HshsApp.whenReady(go);
     else document.addEventListener('hshs:foundation-ready', go, { once: true });
-    go(); setTimeout(go, 400);
+    go();
   }
   document.addEventListener('hshs:page', function () { if (isPage()) mount(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();

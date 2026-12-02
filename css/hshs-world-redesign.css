@@ -1,0 +1,69 @@
+/* HSHS World 2.0 — unified visual foundation. Loaded after page-specific styles. */
+:root{
+  --h2-bg:#07132f;--h2-bg-soft:#0b1b3d;--h2-surface:#10264d;--h2-surface-2:#142e59;
+  --h2-border:rgba(151,184,235,.18);--h2-text:#f7f9ff;--h2-muted:#aab8d2;
+  --h2-violet:#7650e8;--h2-violet-2:#9b72ff;--h2-gold:#f3bd25;--h2-radius:20px;
+  --h2-page-gutter:clamp(16px,3.5vw,28px);
+}
+html,body{background:var(--h2-bg)!important;color:var(--h2-text)}
+body.has-mobile-shell{background:var(--h2-bg)!important}
+#hshs-page{background:transparent!important;color:var(--h2-text);min-height:calc(100dvh - 64px)}
+#hshs-page main,#hshs-page .page-content{color:var(--h2-text)}
+/* One page rhythm across routes without changing their content structure. */
+.gallery-page,.photos-page,.videos-page,.buzz-page,.polls-page,.memories-page,.pf,.chat-page,.search-page,.notes-page,.settings-page,.home-page,.trending-page,.notifications-page,.saved-page{
+  box-sizing:border-box;max-width:1180px;width:min(100% - 2*var(--h2-page-gutter),1180px);
+  margin-inline:auto;padding-block:clamp(16px,3vw,28px) 104px;
+}
+#hshs-page :is(.gallery-hero-card,.photos-hero,.video-hero,.poll-card,.memory-card,.chat-thread,.search-card,.note-card,.set-card,.home-stat,.home-split-card,.pf-stats button,.gallery-empty,.photos-empty,.buzz-empty,.home-empty,.pf-empty){
+  border-color:var(--h2-border);border-radius:var(--h2-radius);
+}
+#hshs-page :is(.gallery-hero-card,.photos-hero,.video-hero,.poll-card,.memory-card,.chat-thread,.search-card,.note-card,.set-card,.home-stat,.home-split-card,.pf-stats button){
+  background:linear-gradient(145deg,rgba(20,46,89,.88),rgba(10,27,59,.94));
+  box-shadow:0 12px 32px rgba(0,0,0,.12);
+}
+#hshs-page :is(input,select,textarea){max-width:100%;box-sizing:border-box}
+#hshs-page :is(button,.btn,.gallery-btn-primary,.vibe-btn-primary,.pf-btn-primary,.pf-save,.hshs-btn,.set-save){
+  transition:background-color .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+#hshs-page :is(.gallery-btn-primary,.vibe-btn-primary,.pf-btn-primary,.pf-save,.hshs-btn,.set-save){
+  background:linear-gradient(120deg,var(--h2-violet),#4d83ed)!important;color:#fff!important;border:1px solid rgba(255,255,255,.13)!important;
+  box-shadow:0 8px 22px rgba(118,80,232,.2);
+}
+#hshs-page :is(.gallery-chip,.category-btn,.pf-tabs button,.set-tab){border-color:var(--h2-border)}
+/* Shared top bar: compact, legible and visually attached to the app. */
+body.has-mobile-shell .navbar,body.has-mobile-shell .navbar.hshs-flat-top{
+  background:linear-gradient(105deg,#10264d 0%,#123b61 100%)!important;
+  border:0!important;border-bottom:1px solid var(--h2-border)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.16)!important;
+}
+body.has-mobile-shell .navbar-container,body.has-mobile-shell .navbar-container.hshs-topbar{
+  background:transparent!important;
+}
+body.has-mobile-shell .navbar .notification-icon,body.has-mobile-shell .navbar .hshs-search-btn{
+  background:rgba(255,255,255,.09)!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important;
+}
+/* Replace the oversized brown mobile dock with a restrained navy glass dock. */
+body.has-mobile-shell .mobile-tabbar{
+  background:rgba(9,24,53,.94)!important;border:1px solid rgba(151,184,235,.25)!important;
+  box-shadow:0 14px 36px rgba(0,0,0,.36)!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  border-radius:24px!important;
+}
+body.has-mobile-shell .mobile-tabbar .nav-indicator{
+  background:linear-gradient(135deg,rgba(118,80,232,.32),rgba(77,131,237,.24))!important;
+  border:1px solid rgba(155,114,255,.24);border-radius:18px!important;
+}
+body.has-mobile-shell .mobile-tabbar a,body.has-mobile-shell .mobile-tabbar button{color:#e8efff!important}
+body.has-mobile-shell .mobile-tabbar a.active,body.has-mobile-shell .mobile-tabbar button.active{color:#fff!important}
+body.has-mobile-shell .more-sheet{background:#0b1b3d!important;border:1px solid var(--h2-border)!important;color:var(--h2-text)!important}
+body.has-mobile-shell .more-backdrop{background:rgba(2,8,22,.68)!important}
+#hshs-page :is(.tabs,.tab-list,.filter-tabs,.category-tabs){max-width:100%}
+#hshs-page :is(.tabs,.tab-list,.filter-tabs,.category-tabs){scrollbar-width:thin;scrollbar-color:rgba(151,184,235,.3) transparent}
+#hshs-page :is(.empty-state,.empty-state-card){background:linear-gradient(145deg,rgba(16,38,77,.72),rgba(8,23,50,.88));border:1px solid var(--h2-border);border-radius:var(--h2-radius)}
+@media(max-width:720px){
+  .gallery-page,.photos-page,.videos-page,.buzz-page,.polls-page,.memories-page,.pf,.chat-page,.search-page,.notes-page,.settings-page,.home-page,.trending-page,.notifications-page,.saved-page{
+    width:100%;padding:14px 16px calc(108px + env(safe-area-inset-bottom));
+  }
+  body.has-mobile-shell .mobile-tabbar{left:14px!important;right:14px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:none!important}
+  #hshs-page :is(.tabs,.tab-list,.filter-tabs,.category-tabs){overflow-x:auto;overscroll-behavior-inline:contain}
+}
+@media(prefers-reduced-motion:reduce){#hshs-page *,body.has-mobile-shell .mobile-tabbar *{transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}

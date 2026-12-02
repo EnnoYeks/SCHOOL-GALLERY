@@ -2,7 +2,7 @@
  * Media slots — load core from last known-good commit, then ensure
  * gallery/photos skeletons show while data is fetching.
  */
-const core = await import("./media-slots-core.js");
+const core = await import("./media-slots-core.js?v=261202loading2");
 
 function showGalleryFeedSkeleton(container, count) {
   if (!container) return;

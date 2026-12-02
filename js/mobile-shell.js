@@ -9,7 +9,7 @@
   window.__hshsMobileShell = true;
   window.__hshsMobileShellBoot = true;
 
-  var VER = '261202fix1';
+  var VER = '261202loading2';
   var ALIAS = {
     '': 'home',
     index: 'home',
@@ -358,32 +358,45 @@
     document.head.appendChild(st);
   }
   function loadScript(src, id) {
-    return new Promise(function (resolve) {
-      if (id && (document.getElementById(id) || loadedScripts[id])) return resolve();
+    return new Promise(function (resolve, reject) {
+      if (id && loadedScripts[id]) return resolve();
+      var existing = id && document.getElementById(id);
+      if (existing) {
+        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return resolve();
+        if (existing.dataset && existing.dataset.hshsLoadState === 'error') return reject(new Error('Failed to load ' + src));
+        existing.addEventListener('load', function () { loadedScripts[id] = 1; if (existing.dataset) existing.dataset.hshsLoadState = 'loaded'; resolve(); }, { once: true });
+        existing.addEventListener('error', function () { if (existing.dataset) existing.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load ' + src)); }, { once: true });
+        return;
+      }
       var s = document.createElement('script');
       if (id) s.id = id;
       s.src = src;
       s.async = false;
-      var timer = setTimeout(function () { resolve(); }, 6000);
-      s.onload = function () { clearTimeout(timer); loadedScripts[id || src] = 1; resolve(); };
-      s.onerror = function () { clearTimeout(timer); resolve(); };
+      s.onload = function () { loadedScripts[id || src] = 1; if (s.dataset) s.dataset.hshsLoadState = 'loaded'; resolve(); };
+      s.onerror = function () { if (s.dataset) s.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load ' + src)); };
       document.head.appendChild(s);
     });
   }
   function loadCss(file) {
-    return new Promise(function (resolve) {
+    return new Promise(function (resolve, reject) {
       var href = cssBase() + file;
       var links = document.querySelectorAll('link[rel="stylesheet"]');
       for (var i = 0; i < links.length; i++) {
-        if ((links[i].getAttribute('href') || '').indexOf(file) !== -1) return resolve();
+        var existing = links[i];
+        if ((existing.getAttribute('href') || '').indexOf(file) === -1) continue;
+        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return resolve();
+        if (existing.dataset && existing.dataset.hshsLoadState === 'error') return reject(new Error('Failed to load stylesheet ' + file));
+        if (existing.sheet) return resolve();
+        existing.addEventListener('load', function () { if (existing.dataset) existing.dataset.hshsLoadState = 'loaded'; resolve(); }, { once: true });
+        existing.addEventListener('error', function () { if (existing.dataset) existing.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load stylesheet ' + file)); }, { once: true });
+        return;
       }
       var l = document.createElement('link');
       l.rel = 'stylesheet';
       l.href = href + (href.indexOf('?') === -1 ? '?' : '&') + 'v=' + VER;
-      l.onload = resolve;
-      l.onerror = resolve;
+      l.onload = function () { if (l.dataset) l.dataset.hshsLoadState = 'loaded'; resolve(); };
+      l.onerror = function () { if (l.dataset) l.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load stylesheet ' + file)); };
       document.head.appendChild(l);
-      setTimeout(resolve, 500);
     });
   }
   function rootEl() {
@@ -405,6 +418,8 @@
     if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
     var sk = root.querySelector('.hshs-load-skel');
     if (sk && sk.parentNode) { sk.classList.add('is-leaving'); setTimeout(function(){ if(sk && sk.parentNode) sk.parentNode.removeChild(sk); },150); }
+    root.classList.remove('hshs-skeleton-active');
+    root.removeAttribute('aria-busy');
   }
   function clearBindFlags(root) {
     if (!root || !root.dataset) return;
@@ -416,6 +431,11 @@
     return window.HshsTemplates && window.HshsTemplates[name];
   }
   async function ensurePageScript(name) {
+    if (name === 'chat') {
+      await loadScript(jsBase() + 'hshs-chat-ui.js?v=' + VER, 'hshs-chat-ui');
+      await loadScript(jsBase() + 'hshs-chat-wire.js?v=' + VER, 'hshs-chat-wire');
+      if (!window.HshsChatLive) await import(jsBase() + 'hshs-chat-live.js?v=' + VER);
+    }
     await loadScript(jsBase() + 'pages/' + name + '.js?v=' + (name === 'gallery' ? '261124card1' : VER), 'hshs-page-mod-' + name);
   }
   async function navigate(url, fromHistory) {
@@ -426,15 +446,15 @@
     var name = pageName(next.href);
     if (HARD[name]) { location.assign(next.href); return; }
     closeMore();
-    var tpl = await ensureTemplate(name);
+    var root = rootEl();
     try {
-      if (window.HshsSkeleton && window.HshsSkeleton.insert) window.HshsSkeleton.insert(rootEl(), name);
+      if (window.HshsSkeleton && window.HshsSkeleton.insert) window.HshsSkeleton.insert(root, name);
     } catch (e) { location.assign(next.href); return; }
+    var tpl = await ensureTemplate(name);
     if (!tpl) { location.assign(next.href); return; }
     if (!fromHistory) history.pushState({ url: next.href, page: name }, '', next.href);
     document.documentElement.setAttribute('data-hshs-page', name);
     document.body.classList.toggle('vibe-watching', name === 'buzz');
-    var root = rootEl();
     clearBindFlags(root);
     window.__hshsHomeMounted = false;
     window.__hshsRevealQueued = false;
@@ -448,10 +468,12 @@
     fixLinks(document);
     rebuildMoreGrid();
     markActive();
-    popIn(root);
     window.scrollTo(0, 0);
     await ensurePageScript(name);
     document.dispatchEvent(new CustomEvent('hshs:page', { detail: { page: name, url: next.href } }));
+    // The page shell is revealed only after its page controller has loaded and received the route event.
+    // Independently managed section/card skeletons remain in place until their own data or media settles.
+    popIn(root);
     if (window.HshsRoute && window.HshsRoute.reveal) window.HshsRoute.reveal();
     document.title = TITLES[name] || 'HSHS World';
     fixLinks(document);

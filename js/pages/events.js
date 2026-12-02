@@ -2,7 +2,7 @@
   'use strict';
   if (g.__hshsEventsPage) return;
   g.__hshsEventsPage = true;
-  var root, events = [], filter = 'upcoming', eventId = '';
+  var root, events = [], filter = 'upcoming', eventId = '', loadingEvents = false;
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function dateValue(ev) {
     var v = ev.date || ev.starts_at || ev.startsAt || ev.start_date || ev.startDate;
@@ -42,8 +42,14 @@
   function renderList() {
     var list = root.querySelector('#eventsList');
     var detail = root.querySelector('#eventDetail');
-    if (eventId) { list.hidden = true; detail.hidden = false; renderDetail(); return; }
+    if (eventId) { list.hidden = true; detail.hidden = false; if (loadingEvents) { detail.innerHTML = '<div class="events-state" role="status">Loading event details…</div>'; return; } renderDetail(); return; }
     list.hidden = false; detail.hidden = true;
+    if (loadingEvents) {
+      list.setAttribute('aria-busy', 'true');
+      list.innerHTML = g.HshsPaint && g.HshsPaint.markup ? g.HshsPaint.markup.feed(3) : '<div class="events-state" role="status">Loading events…</div>';
+      return;
+    }
+    list.removeAttribute('aria-busy');
     var now = new Date(); now.setHours(0,0,0,0);
     var shown = events.filter(function (ev) {
       var d = dateValue(ev); if (!d) return filter === 'all';
@@ -72,11 +78,15 @@
   }
   async function loadMedia(id) {
     var target = root.querySelector('#eventMedia');
-    if (!g.supabase || !target) { target.innerHTML = '<div class="events-state"><strong>Event media is not available right now.</strong></div>'; return; }
-    var tables = ['photos','videos','posts'];
+    if (!g.supabase || !target) { if(target)target.innerHTML = '<div class="events-state"><strong>Event media is not available right now.</strong><button type="button" data-events-media-retry>Retry</button></div>'; return; }
+    target.setAttribute('aria-busy','true');
+    target.innerHTML=g.HshsPaint&&g.HshsPaint.markup?g.HshsPaint.markup.feed(3):'<div class="events-state" role="status">Loading event media…</div>';
+    var tables = ['photos','videos','posts'], failures=0;
     var results = await Promise.all(tables.map(async function(table){
-      try { var q=g.supabase.from(table).select('*').eq('event_id',id).limit(80); if(table==='posts')q=q.eq('status','published'); var r=await q; if(r.error)throw r.error; return (r.data||[]).map(function(row){row.__table=table;row.__video=table==='videos'||/video/i.test(row.type||'');return row;}); } catch(e){return [];}
+      try { var q=g.supabase.from(table).select('*').eq('event_id',id).limit(80); if(table==='posts')q=q.eq('status','published'); var r=await q; if(r.error)throw r.error; return (r.data||[]).map(function(row){row.__table=table;row.__video=table==='videos'||/video/i.test(row.type||'');return row;}); } catch(e){failures++;return [];}
     }));
+    target.removeAttribute('aria-busy');
+    if(failures===tables.length){target.innerHTML='<div class="events-state"><strong>Event media could not load</strong><p>Check your connection and retry.</p><button type="button" data-events-media-retry>Retry</button></div>';return;}
     var items=results.flat().filter(function(x){return !!mediaUrl(x);});
     // Deduplicate: batch uploads can write both a post and a photo row for the same media.
     var seen = Object.create(null);
@@ -92,16 +102,29 @@
     wireImages(target);
   }
   async function loadEvents() {
-    var target=root.querySelector('#eventsList');
-    if(!g.supabase){target.innerHTML='<div class="events-state"><strong>Events are unavailable</strong><p>Database connection is not ready.</p></div>';return;}
+    if(loadingEvents)return;
+    var list=root.querySelector('#eventsList');
+    var detail=root.querySelector('#eventDetail');
+    loadingEvents=true;
+    if(eventId&&detail){detail.hidden=false;detail.innerHTML='<div class="events-state" role="status">Loading event details…</div>';}
+    else if(list){list.hidden=false;list.setAttribute('aria-busy','true');list.innerHTML=g.HshsPaint&&g.HshsPaint.markup?g.HshsPaint.markup.feed(3):'<div class="events-state" role="status">Loading events…</div>';}
+    if(!g.supabase){
+      loadingEvents=false;
+      var unavailable=eventId?detail:list;
+      if(unavailable)unavailable.innerHTML='<div class="events-state"><strong>Events are unavailable</strong><p>Database connection is not ready.</p><button type="button" data-events-retry>Retry</button></div>';
+      return;
+    }
     try {
       var r=await g.supabase.from('events').select('*').order('date',{ascending:true});
       if(r.error)throw r.error;
       events=r.data||[];
+      loadingEvents=false;
       renderList();
     } catch(e) {
+      loadingEvents=false;
       console.warn('[HSHS] Event list unavailable',e);
-      target.innerHTML='<div class="events-state"><i class="fas fa-cloud-exclamation"></i><strong>Could not load events</strong><p>Try refreshing this page.</p><button type="button" data-events-retry>Retry</button></div>';
+      var target=eventId?detail:list;
+      if(target){target.removeAttribute('aria-busy');target.innerHTML='<div class="events-state"><i class="fas fa-cloud-exclamation"></i><strong>Could not load events</strong><p>Check your connection and retry.</p><button type="button" data-events-retry>Retry</button></div>';}
     }
   }
   function mount() {
@@ -116,15 +139,16 @@
         var filterBtn=e.target.closest('[data-events-filter]');
         if(filterBtn){filter=filterBtn.getAttribute('data-events-filter');root.querySelectorAll('[data-events-filter]').forEach(function(b){b.classList.toggle('is-active',b===filterBtn);});renderList();return;}
         if(e.target.closest('[data-events-retry]'))loadEvents();
+        if(e.target.closest('[data-events-media-retry]'))loadMedia(eventId);
       });
     }
     eventId=new URLSearchParams(location.search).get('id')||'';
-    renderList();
     if(!events.length)loadEvents();
+    else { loadingEvents=false; renderList(); }
     if(g.HshsRoute)g.HshsRoute.reveal();
   }
   function onRoute(e){if(e&&e.detail&&e.detail.page==='events')mount();}
   document.addEventListener('hshs:page',onRoute);
-  function boot(){var go=function(){if(!g.HshsRender){setTimeout(go,50);return;}mount();};if(g.HshsApp&&g.HshsApp.whenReady)g.HshsApp.whenReady(go);else document.addEventListener('hshs:foundation-ready',go,{once:true});}
+  function boot(){var go=function(){if(!g.HshsRender)return;mount();};if(g.HshsApp&&g.HshsApp.whenReady)g.HshsApp.whenReady(go);else document.addEventListener('hshs:foundation-ready',go,{once:true});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })(typeof window!=='undefined'?window:this);

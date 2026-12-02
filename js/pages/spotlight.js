@@ -12,7 +12,7 @@
     { id: 'community', label: 'Community', icon: 'fa-heart' },
     { id: 'events', label: 'Events', icon: 'fa-calendar' }
   ];
-  var state = { posts: [], hall: [], filter: 'all', anniversary: null };
+  var state = { posts: [], hall: [], filter: 'all', anniversary: null, postsLoading: false, hallLoading: false, postsError: false, hallError: false };
   function isPage() { var f = global.HshsPaths ? HshsPaths.key() : ''; return f === PAGE || (global.HshsRoute && global.HshsRoute.is(PAGE)); }
   function base() { return '/'; }
   function loadCss() {
@@ -44,6 +44,7 @@
   function visible() { return state.posts.filter(function (p) { return state.filter === 'all' || hallOf(p) === state.filter; }); }
   function renderStats() {
     var box = document.getElementById('spStats'); if (!box) return;
+    if (state.postsLoading) { box.innerHTML = global.HshsPaint && global.HshsPaint.markup ? global.HshsPaint.markup.memory(3) : '<div role="status">Loading statistics…</div>'; return; }
     var people = {}; state.posts.forEach(function (p) { people[author(p)] = 1; });
     box.innerHTML = [[state.posts.length, 'Moments'], [Object.keys(people).length, 'Creators'], [state.hall.length, 'Hall of Fame']].map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
   }
@@ -54,13 +55,25 @@
   }
   function renderBoard() {
     var grid = document.getElementById('spotlightGrid'), featured = document.getElementById('featuredStudent'), list = visible();
-    if (featured) featured.innerHTML = featureHtml(list[0] || state.posts[0] || null);
-    if (grid) grid.innerHTML = list.length ? list.slice(0, 12).map(cardHtml).join('') : '<div class="sp-empty"><i class="fas fa-compass"></i><strong>Nothing in this hall yet</strong><p>Share a photo or video in that area, or nominate someone below.</p></div>';
+    if (state.postsLoading) {
+      var skeleton = global.HshsPaint && global.HshsPaint.markup ? global.HshsPaint.markup.feed(3) : '<div role="status">Loading spotlight…</div>';
+      if (featured) featured.innerHTML = skeleton;
+      if (grid) grid.innerHTML = skeleton;
+    } else if (state.postsError) {
+      var error = '<div class="sp-empty"><strong>Spotlight moments could not load</strong><p>Check your connection and retry.</p><button type="button" data-spotlight-retry>Retry</button></div>';
+      if (featured) featured.innerHTML = error;
+      if (grid) grid.innerHTML = error;
+    } else {
+      if (featured) featured.innerHTML = featureHtml(list[0] || state.posts[0] || null);
+      if (grid) grid.innerHTML = list.length ? list.slice(0, 12).map(cardHtml).join('') : '<div class="sp-empty"><i class="fas fa-compass"></i><strong>Nothing in this hall yet</strong><p>Share a photo or video in that area, or nominate someone below.</p></div>';
+    }
     renderFilters(); renderStats(); renderHall(); renderCats(); wireModal();
   }
   function renderHall() {
     var box = document.getElementById('hallOfFameList'); if (!box) return;
-    box.innerHTML = state.hall.length ? state.hall.map(function (p) {
+    if (state.hallLoading) { box.innerHTML = global.HshsPaint && global.HshsPaint.markup ? global.HshsPaint.markup.memory(3) : '<div role="status">Loading recognitions…</div>'; return; }
+    if (state.hallError) { box.innerHTML = '<div class="sp-empty"><strong>Recognitions could not load</strong><button type="button" data-spotlight-retry>Retry</button></div>'; }
+    else box.innerHTML = state.hall.length ? state.hall.map(function (p) {
       var img = safeImage(p.portrait_url) ? '<img src="' + esc(p.portrait_url) + '" alt="Portrait of ' + esc(p.name) + '">' : '<span class="sp-hof-initial">' + initial(p.name) + '</span>';
       return '<article class="sp-hof-card"><div class="sp-hof-photo">' + img + '</div><div class="sp-hof-copy"><span class="sp-pill">' + esc(hallLabel(p.category)) + '</span><h3>' + esc(p.name) + '</h3><strong>' + esc(p.title) + '</strong><p>' + esc(p.editorial || p.achievement || '') + '</p><button type="button" class="sp-hof-more" data-hof-id="' + esc(p.id) + '">Read their story <i class="fas fa-arrow-right"></i></button></div></article>';
     }).join('') : '<div class="sp-empty compact"><strong>Hall of Fame is being prepared</strong><p>Recognitions will appear here once published by the school.</p></div>';
@@ -68,6 +81,7 @@
   }
   function renderCats() {
     var cats = document.getElementById('spotlightCategories'); if (!cats) return;
+    if (state.postsLoading) { cats.innerHTML = global.HshsPaint && global.HshsPaint.markup ? global.HshsPaint.markup.memory(4) : '<div role="status">Loading categories…</div>'; return; }
     cats.innerHTML = HALLS.filter(function (h) { return h.id !== 'all'; }).map(function (h) {
       var n = state.posts.filter(function (p) { return hallOf(p) === h.id; }).length;
       return '<button type="button" data-filter="' + h.id + '"><i class="fas ' + h.icon + '"></i><strong>' + h.label + '</strong><small>' + n + ' moment' + (n === 1 ? '' : 's') + '</small></button>';
@@ -117,28 +131,47 @@
     });
   }
   async function loadData() {
-    var posts = [];
-    try { if (global.db && global.db.getPosts) posts = await global.db.getPosts(60, 0); } catch (e) { posts = []; }
-    state.posts = (posts || []).filter(function (p) { return p && p.id; }).sort(function (a, b) { return score(b) - score(a) || dateValue(b.createdAt || b.timestamp) - dateValue(a.createdAt || a.timestamp); });
-    try {
-      var response = await fetch('/api/spotlight', { headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error('Spotlight data unavailable');
-      var data = await response.json(); state.hall = Array.isArray(data.hall) ? data.hall : []; state.anniversary = data.anniversary || null;
-    } catch (e) { state.hall = []; state.anniversary = null; }
-    renderBoard(); renderAnniversary();
+    state.postsLoading = true; state.hallLoading = true; state.postsError = false; state.hallError = false;
+    renderBoard();
+    var postsTask = (async function () {
+      try {
+        if (!global.db || !global.db.getPosts) throw new Error('Posts database is unavailable');
+        var posts = await global.db.getPosts(60, 0);
+        state.posts = (posts || []).filter(function (p) { return p && p.id; }).sort(function (a, b) { return score(b) - score(a) || dateValue(b.createdAt || b.timestamp) - dateValue(a.createdAt || a.timestamp); });
+      } catch (e) { state.posts = []; state.postsError = true; }
+      state.postsLoading = false;
+      renderBoard();
+    })();
+    var hallTask = (async function () {
+      try {
+        var response = await fetch('/api/spotlight', { headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error('Spotlight data unavailable');
+        var data = await response.json(); state.hall = Array.isArray(data.hall) ? data.hall : []; state.anniversary = data.anniversary || null;
+      } catch (e) { state.hall = []; state.anniversary = null; state.hallError = true; }
+      state.hallLoading = false;
+      renderHall(); renderAnniversary();
+    })();
+    await Promise.all([postsTask, hallTask]);
   }
   function mount() {
     if (!isPage() || !global.HshsRender) return;
     var root = document.getElementById('hshs-page'); if (!root) return;
     var tpl = global.HshsTemplates && global.HshsTemplates[PAGE];
     if (tpl && !document.getElementById('featuredStudent')) { if (global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl); else root.innerHTML = tpl; }
-    loadCss(); state.posts = []; state.hall = []; renderBoard(); wireForm(); loadData();
+    loadCss(); state.posts = []; state.hall = []; state.postsLoading = true; state.hallLoading = true; state.postsError = false; state.hallError = false;
+    renderBoard(); wireForm();
+    var retryRoot = document.getElementById('hshs-page');
+    if (retryRoot && !retryRoot.dataset.spotlightRetryBound) {
+      retryRoot.dataset.spotlightRetryBound = '1';
+      retryRoot.addEventListener('click', function (event) { if (event.target.closest('[data-spotlight-retry]')) loadData(); });
+    }
+    loadData();
     if (global.HshsRoute) global.HshsRoute.reveal();
   }
   function boot() {
-    function go() { if (!isPage()) return; if (global.HshsRender) mount(); else setTimeout(go, 40); }
+    function go() { if (!isPage() || !global.HshsRender) return; mount(); }
     if (global.HshsApp && global.HshsApp.whenReady) global.HshsApp.whenReady(go); else document.addEventListener('hshs:foundation-ready', go, { once: true });
-    go(); setTimeout(go, 500);
+    go();
   }
   document.addEventListener('hshs:page', function () { if (isPage()) boot(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();

@@ -27,6 +27,27 @@ function safeMediaSource(value) {
   return /^https?:\/\//i.test(raw) ? raw : "";
 }
 
+function setCardMediaState(card, mediaBox, state) {
+  card.dataset.hshsState = state;
+  card.setAttribute("aria-busy", state === "loading" ? "true" : "false");
+  const placeholder = mediaBox.querySelector(".hshs-slot-media-skeleton");
+  if (placeholder) placeholder.remove();
+  // The shared media observer supplies the visible error overlay for mounted page cards.
+  const host = card.parentElement;
+  if (host) {
+    const pending = host.querySelector('[data-hshs-state="loading"]');
+    host.setAttribute("aria-busy", pending ? "true" : "false");
+  }
+}
+
+function addCardMediaSkeleton(mediaBox) {
+  const placeholder = document.createElement("span");
+  placeholder.className = "hshs-slot-media-skeleton";
+  placeholder.setAttribute("role", "status");
+  placeholder.setAttribute("aria-label", "Loading media");
+  mediaBox.appendChild(placeholder);
+}
+
 function cleanTitle(value) {
   const title = String(value || "").trim();
   return /^(campus moment|hshs moment|campus photo|campus video)$/i.test(title) ? "" : title;
@@ -38,6 +59,7 @@ function renderHomeHero(container, items) {
   container.hidden = !photos.length;
   if (!photos.length) return 0;
   const duration = Math.max(1, photos.length) * 4.5;
+  container.setAttribute("aria-busy", "true");
   photos.slice(0, 6).forEach((item, index) => {
     const span = document.createElement("span");
     span.className = "is-campus";
@@ -46,18 +68,28 @@ function renderHomeHero(container, items) {
     span.style.animationDelay = (index * 4.5) + "s";
     span.style.animationPlayState = document.hidden ? "paused" : "running";
     const img = document.createElement("img");
-    img.src = safeMediaSource(item.poster || item.src);
+    const imageSource = safeMediaSource(item.poster || item.src);
     if (item.srcSet) img.srcset = item.srcSet;
     img.sizes = "100vw";
     img.alt = "";
     img.loading = index === 0 ? "eager" : "lazy";
     img.decoding = "async";
     if (index === 0) img.fetchPriority = "high";
-    img.addEventListener("error", () => {
-      span.hidden = true;
-      if (![...container.children].some(node => !node.hidden)) container.hidden = true;
-    }, { once: true });
+    let settled = false;
+    function finishHeroImage(ok) {
+      if (settled) return;
+      settled = true;
+      span.classList.remove("is-slot-loading");
+      if (!ok) { span.classList.add("is-slot-error"); span.hidden = true; }
+      const pending = container.querySelector(".is-slot-loading");
+      container.setAttribute("aria-busy", pending ? "true" : "false");
+      if (!ok && ![...container.children].some(node => !node.hidden && !node.classList.contains("is-slot-error"))) container.hidden = true;
+    }
+    span.classList.add("is-slot-loading");
+    img.addEventListener("load", () => finishHeroImage(true), { once: true });
+    img.addEventListener("error", () => finishHeroImage(false), { once: true });
     span.appendChild(img);
+    img.src = imageSource;
     container.appendChild(span);
   });
   if (!window.__hshsHeroVisibilityBound) {
@@ -90,23 +122,19 @@ function renderHomeFeatured(container, slot, items) {
     media.className = "home-feature-media";
     media.setAttribute("role", "img");
     media.setAttribute("aria-label", item.caption || "HSHS World media");
+    card.dataset.hshsState = "loading";
+    card.setAttribute("aria-busy", "true");
+    addCardMediaSkeleton(media);
     const img = document.createElement("img");
-    img.src = safeMediaSource(item.video ? item.poster : item.src);
     if (item.srcSet) img.srcset = item.srcSet;
     img.sizes = "(max-width: 640px) 72vw, 220px";
     img.alt = item.caption || "HSHS World media";
     img.loading = "lazy";
     img.decoding = "async";
-    img.addEventListener("load", () => img.classList.add("is-loaded"), { once: true });
-    img.addEventListener("error", () => {
-      card.hidden = true;
-      if (![...container.children].some(node => !node.hidden)) {
-        container.hidden = true;
-        const section = container.closest("[data-media-slot-section]");
-        if (section) section.hidden = true;
-      }
-    }, { once: true });
+    img.addEventListener("load", () => { img.classList.add("is-loaded"); setCardMediaState(card, media, "success"); }, { once: true });
+    img.addEventListener("error", () => setCardMediaState(card, media, "error"), { once: true });
     media.appendChild(img);
+    img.src = safeMediaSource(item.video ? item.poster : item.src);
     media.style.animationDelay = (index * 1.2) + "s";
     const overlay = document.createElement("div");
     overlay.className = "home-feature-overlay";
@@ -134,6 +162,7 @@ function renderHomeFeatured(container, slot, items) {
     card.append(media, overlay, body);
     container.appendChild(card);
   });
+  container.setAttribute("aria-busy", container.querySelector('[data-hshs-state="loading"]') ? "true" : "false");
   return cards.length;
 }
 
@@ -150,22 +179,21 @@ function renderHomeTrend(container, item, rank) {
   link.href = safeLink(item.linkUrl) || "/trending/";
   const thumb = document.createElement("span");
   thumb.className = "home-trend-thumb";
+  container.setAttribute("aria-busy", "true");
   const image = document.createElement("img");
-  image.src = source;
   if (item.srcSet) image.srcset = item.srcSet;
   image.sizes = "56px";
   image.alt = "";
   image.loading = "lazy";
   image.decoding = "async";
-  image.addEventListener("error", () => {
-    container.hidden = true;
-    const section = container.closest(".home-section");
-    if (section && ["homeTrendA", "homeTrendB"].every(id => {
-      const el = document.getElementById(id);
-      return !el || el.hidden;
-    })) section.hidden = true;
-  }, { once: true });
+  const trendCard = link;
+  trendCard.dataset.hshsState = "loading";
+  trendCard.setAttribute("aria-busy", "true");
+  addCardMediaSkeleton(thumb);
+  image.addEventListener("load", () => { image.classList.add("is-loaded"); setCardMediaState(trendCard, thumb, "success"); container.setAttribute("aria-busy", "false"); }, { once: true });
+  image.addEventListener("error", () => { setCardMediaState(trendCard, thumb, "error"); container.setAttribute("aria-busy", "false"); }, { once: true });
   thumb.appendChild(image);
+  image.src = source;
   const copy = document.createElement("span");
   copy.className = "home-trend-copy";
   const label = document.createElement("small");
@@ -277,21 +305,20 @@ export function renderSlot(key, container, suppliedSlot, options = {}) {
 
     if (item.video) {
       const video = document.createElement("video");
-      video.src = item.videoUrl;
       if (item.poster) video.poster = item.poster;
       video.muted = true;
       video.playsInline = true;
       video.preload = "metadata";
       video.controls = preview || slot.layout === "card";
-      video.addEventListener("loadeddata", () => video.classList.add("is-loaded"), { once: true });
-      video.addEventListener("error", () => {
-        card.hidden = true;
-        hideIfEmpty(container, preview);
-      }, { once: true });
+      card.dataset.hshsState = "loading";
+      card.setAttribute("aria-busy", "true");
+      addCardMediaSkeleton(mediaBox);
+      video.addEventListener("loadeddata", () => { video.classList.add("is-loaded"); setCardMediaState(card, mediaBox, "success"); }, { once: true });
+      video.addEventListener("error", () => setCardMediaState(card, mediaBox, "error"), { once: true });
       mediaBox.appendChild(video);
+      video.src = item.videoUrl;
     } else {
       const img = document.createElement("img");
-      img.src = item.src;
       if (item.srcSet) img.srcset = item.srcSet;
       img.sizes = key === "home_hero" ? "100vw" : slot.layout === "strip" ? "320px" : "(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw";
       img.alt = item.altText || item.caption || "HSHS World media";
@@ -299,12 +326,13 @@ export function renderSlot(key, container, suppliedSlot, options = {}) {
       img.decoding = "async";
       if (key === "home_hero" && index === 0) img.fetchPriority = "high";
       img.style.objectPosition = (item.focalX * 100) + "% " + (item.focalY * 100) + "%";
-      img.addEventListener("load", () => img.classList.add("is-loaded"), { once: true });
-      img.addEventListener("error", () => {
-        card.hidden = true;
-        hideIfEmpty(container, preview);
-      }, { once: true });
+      card.dataset.hshsState = "loading";
+      card.setAttribute("aria-busy", "true");
+      addCardMediaSkeleton(mediaBox);
+      img.addEventListener("load", () => { img.classList.add("is-loaded"); setCardMediaState(card, mediaBox, "success"); }, { once: true });
+      img.addEventListener("error", () => setCardMediaState(card, mediaBox, "error"), { once: true });
       mediaBox.appendChild(img);
+      img.src = item.src;
     }
 
     card.appendChild(mediaBox);
@@ -319,6 +347,7 @@ export function renderSlot(key, container, suppliedSlot, options = {}) {
   });
 
   container.appendChild(fragment);
+  container.setAttribute("aria-busy", container.querySelector('[data-hshs-state="loading"]') ? "true" : "false");
   return items.length;
 }
 
@@ -358,14 +387,7 @@ export async function loadSlots(keys, containers, options = {}) {
   });
   if (!unique.length) return {};
   const url = PUBLIC_API + "?keys=" + encodeURIComponent(unique.join(","));
-  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timeoutId = controller ? setTimeout(() => controller.abort(), 6500) : null;
-  let response;
-  try {
-    response = await fetch(url, { cache: options.noStore ? "no-store" : "default", signal: controller ? controller.signal : undefined });
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
-  }
+  const response = await fetch(url, { cache: options.noStore ? "no-store" : "default" });
   if (!response.ok) throw new Error("Media slots could not be loaded (" + response.status + ")");
   const payload = await response.json();
   const byKey = new Map((payload.slots || []).map(slot => [slot.key, slot]));

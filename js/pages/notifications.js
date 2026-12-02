@@ -75,12 +75,13 @@
       location.href=window.HshsPaths?HshsPaths.href(card.getAttribute('data-go')):('/'+String(card.getAttribute('data-go')||'').replace(/^.*\//,'').replace(/\.html$/,'')+'/');
     });
     render(tab);
+    if(g.HshsRoute&&g.HshsRoute.reveal)g.HshsRoute.reveal();
   }
   function boot(){
-    function go(){ if(!isPage()) return; if(!g.HshsRender){ setTimeout(go,40); return; } mount(); }
+    function go(){ if(!isPage()) return; if(!g.HshsRender)return; mount(); }
     if(g.HshsApp&&g.HshsApp.whenReady) g.HshsApp.whenReady(go);
     else document.addEventListener('hshs:foundation-ready',go,{once:true});
-    document.addEventListener('hshs:page',function(){ if(isPage()) setTimeout(go,0); });
+    document.addEventListener('hshs:page',function(){ if(isPage()) go(); });
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true}); else boot();
 })(typeof window!=='undefined'?window:this);

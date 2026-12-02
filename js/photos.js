@@ -16,7 +16,10 @@
       this.currentFilter = 'all';
       this.query = '';
       this.photos = [];
-      this.init();
+      this.loading = true;
+      this.loadError = false;
+      this.grid = document.getElementById('masonryGrid');
+      this.ready = this.init();
     }
     async init() {
       this.setupFilters();
@@ -40,8 +43,20 @@
     async loadPhotos() {
       var grid = document.getElementById('masonryGrid');
       if (!grid) return;
+      this.loading = true;
+      this.loadError = false;
+      grid.hidden = false;
+      grid.setAttribute('aria-busy', 'true');
+      grid.innerHTML = window.HshsPaint && window.HshsPaint.markup ? window.HshsPaint.markup.feed(6) : '<div class="photos-loading" role="status">Loading photos…</div>';
+      if (!grid.dataset.retryWired) {
+        grid.dataset.retryWired = '1';
+        grid.addEventListener('click', (event) => {
+          if (!event.target.closest('[data-photos-retry]')) return;
+          this.loadPhotos();
+        });
+      }
       try {
-        var mediaSlots = await import('/js/media-slots.js?v=261129media2');
+        var mediaSlots = await import('/js/media-slots.js?v=261202loading2');
         await mediaSlots.loadSlots(['photos_page'], { photos_page: grid }, {
           renderers: {
             photos_page: (slot, items) => {
@@ -75,13 +90,19 @@
                   category: item.category || ''
                 };
               }).filter(Boolean);
+              this.loading = false;
+              this.loadError = false;
               this.render();
               return this.photos.length;
             }
           }
         });
+        this.loading = false;
+        this.render();
       } catch (error) {
         console.error('[HSHS] Managed photos slot failed:', error);
+        this.loading = false;
+        this.loadError = true;
         this.photos = [];
         this.render();
       }
@@ -107,10 +128,17 @@
       var grid = document.getElementById('masonryGrid');
       if (!grid) return;
       var list = this.filtered();
+      if (this.loading) { grid.hidden = false; grid.setAttribute('aria-busy', 'true'); return; }
+      grid.removeAttribute('aria-busy');
+      if (this.loadError) {
+        grid.hidden = false;
+        grid.innerHTML = '<div class="photos-empty"><strong>Photos could not load</strong><p>Check your connection and try again.</p><button type="button" data-photos-retry>Retry</button></div>';
+        return;
+      }
       if (!list.length) {
         if (!this.photos.length) {
-          grid.hidden = true;
-          grid.innerHTML = '';
+          grid.hidden = false;
+          grid.innerHTML = '<div class="photos-empty"><strong>No photos yet</strong><p>Shared campus moments will appear here.</p></div>';
         } else {
           grid.hidden = false;
           grid.innerHTML = '<div class="photos-empty">No photos match this filter.</div>';
@@ -147,6 +175,7 @@
       if (photo.width && photo.height) card.style.aspectRatio = String(photo.width) + ' / ' + String(photo.height);
       card.style.setProperty('--photo-dominant', photo.dominantColor || '#10245a');
       card.classList.add('is-loading');
+      card.setAttribute('aria-busy', 'true');
       var img = document.createElement('img');
       img.className = 'photo-image';
       img.alt = photo.altText || photo.title || '';
@@ -173,14 +202,14 @@
       } else {
         img.src = photo.image || '';
       }
-      function markImageLoaded() { card.classList.add('is-loaded'); card.classList.remove('is-loading'); }
+      function markImageLoaded() { card.classList.add('is-loaded'); card.classList.remove('is-loading'); card.removeAttribute('aria-busy'); }
       img.addEventListener('load', markImageLoaded, { once: true });
       var imageFailed = img.complete && img.naturalWidth === 0;
       if (img.complete && !imageFailed) markImageLoaded();
       img.addEventListener('error', function () {
-        card.remove();
-        var grid = document.getElementById('masonryGrid');
-        if (grid && !grid.querySelector('.photo-card')) grid.hidden = true;
+        card.classList.add('is-error');
+        card.classList.remove('is-loading');
+        card.removeAttribute('aria-busy');
       }, { once: true });
       var cap = document.createElement('div');
       cap.className = 'photo-caption';
@@ -240,7 +269,8 @@
       card.appendChild(like);
       card.appendChild(cap);
       card.addEventListener('click', this.openModal.bind(this, photo));
-      return imageFailed ? null : card;
+      if (imageFailed) { card.classList.add('is-error'); card.classList.remove('is-loading'); card.removeAttribute('aria-busy'); }
+      return card;
     }
     setupSearch() {
       var self = this;
@@ -303,11 +333,14 @@
   }
 
   function startPhotos() {
-    if (!document.getElementById('masonryGrid')) return;
+    var grid = document.getElementById('masonryGrid');
+    if (!grid) return Promise.resolve();
+    if (window.__hshsPhotosPage && window.__hshsPhotosPage.grid === grid) return window.__hshsPhotosPage.ready;
     try {
       if (window.__hshsPhotosPage && typeof window.__hshsPhotosPage.destroy === 'function') window.__hshsPhotosPage.destroy();
     } catch (e) {}
     window.__hshsPhotosPage = new PhotosPage();
+    return window.__hshsPhotosPage.ready;
   }
   window.startPhotos = startPhotos;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startPhotos);

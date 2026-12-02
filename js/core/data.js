@@ -71,13 +71,19 @@
     console.info('[HSHS] Data bridge ready (Phase 6)');
   }
   function boot() {
-    var tries = 0;
-    function tick() {
-      tries++;
-      if (store() || global.db || tries > 25) { markDataReady(); return; }
-      setTimeout(tick, 40);
+    var ready = false;
+    function check() {
+      if (ready || (!store() && !global.db)) return;
+      ready = true;
+      markDataReady();
+      document.removeEventListener('hshs:store-ready', check);
+      document.removeEventListener('hshs:db-ready', check);
+      document.removeEventListener('hshs:foundation-ready', check);
     }
-    tick();
+    document.addEventListener('hshs:store-ready', check);
+    document.addEventListener('hshs:db-ready', check);
+    document.addEventListener('hshs:foundation-ready', check);
+    check();
   }
   global.HshsData = {
     store: store, getState: getState, currentUser: currentUser, postsByUser: postsByUser,
@@ -86,6 +92,6 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot, { once: true });
   } else {
-    setTimeout(boot, 30);
+    boot();
   }
 })(typeof window !== 'undefined' ? window : this);

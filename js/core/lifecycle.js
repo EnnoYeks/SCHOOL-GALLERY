@@ -139,7 +139,7 @@
     });
 
     window.addEventListener('popstate', function () {
-      setTimeout(function () { activateCurrent(true, true); }, 30);
+      activateCurrent(true, true);
     });
 
     var orig = global.__hshsOnPageReady;

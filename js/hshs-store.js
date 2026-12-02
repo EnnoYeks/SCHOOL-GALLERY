@@ -308,4 +308,5 @@
     };
     window.HshsStore = api;
     state();
+    document.dispatchEvent(new CustomEvent('hshs:store-ready'));
 })();
