@@ -101,7 +101,7 @@ html.hshs-ready body > *:not(#hshs-boot) {
   0%, 70%, 100% { transform: scale(1); opacity: .28; box-shadow: none; }
   18% { transform: scale(1.85); opacity: 1; background: var(--p-soft, #60a5fa); box-shadow: 0 0 14px color-mix(in srgb, var(--p-soft) 70%, transparent); }
 }
-@keyframes hshsSkel { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   .hshs-boot-dots i,
   .hshs-boot-badge,
