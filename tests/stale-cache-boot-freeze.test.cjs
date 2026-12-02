@@ -22,6 +22,7 @@ assert.doesNotMatch(cssLoader[0], /setTimeout|clearTimeout/, 'mobile-shell style
 
 assert.match(shell, /navigate\([^)]*\)\.catch\(function \(\) \{ location\.assign/, 'navigation failures should retain hard-navigation recovery');
 assert.match(render, /clearPageContent/, 'template mounting must preserve the route skeleton');
+assert.match(render, /observeMedia/, 'template mounts should register dynamic media tracking');
 assert.match(render, /Keep the page skeleton over the template/, 'renderer should defer skeleton removal until route reveal');
 assert.match(route, /hshs:page/, 'route controller should reveal after the destination page event');
 assert.match(shell, /var VER = '261202loading2'/, 'mobile navigation should use the new cache version');
