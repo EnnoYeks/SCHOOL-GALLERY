@@ -9,7 +9,7 @@
   window.__hshsMobileShell = true;
   window.__hshsMobileShellBoot = true;
 
-  var VER = '261202loading2';
+  var VER = '261202ui2';
   var ALIAS = {
     '': 'home',
     index: 'home',
@@ -460,6 +460,7 @@
     window.__hshsRevealQueued = false;
     var css = PAGE_CSS[name] || [];
     await Promise.all(css.map(loadCss));
+    await loadCss('hshs-world-redesign.css');
     try {
       if (window.HshsRender && window.HshsRender.mountHTML) window.HshsRender.mountHTML(root, tpl);
       else root.innerHTML = tpl;
