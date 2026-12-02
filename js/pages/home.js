@@ -325,7 +325,8 @@
     var stats = { totalPhotos: null, totalVideos: null, totalStudents: null, totalLikes: null };
     try {
       var db = global.db;
-      if (db && typeof db.getAnalytics === 'function') {
+      if (!db) throw new Error('School data store is unavailable');
+      if (typeof db.getAnalytics === 'function') {
         var result = await db.getAnalytics();
         if (result && result.ok !== false) {
           stats.totalPhotos = result.totalPhotos == null ? null : Number(result.totalPhotos);
@@ -390,7 +391,7 @@
 
   async function loadUpcomingEvents() {
     var db = global.db;
-    if (!db) return [];
+    if (!db) throw new Error('School data store is unavailable');
     try {
       if (typeof db.getUpcomingEvents === 'function') return await db.getUpcomingEvents(2) || [];
       if (typeof db.getEvents === 'function') {
