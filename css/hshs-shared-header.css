@@ -156,3 +156,5 @@ body.has-mobile-shell .navbar-container.hshs-topbar {
 @media (max-width: 420px) {
   .hshs-session-chip em { display: none; }
 }
+
+@media (max-width:1024px){ .navbar .profile-icon{display:none!important} }
