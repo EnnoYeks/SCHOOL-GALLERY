@@ -404,6 +404,7 @@
     ensureSharedChrome();
     bind();
     refresh();
+    if(g.HshsRoute&&g.HshsRoute.reveal)g.HshsRoute.reveal();
   }
   function boot() {
     var go = function () {
