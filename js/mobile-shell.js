@@ -289,8 +289,8 @@
   }
   var TAB_ICO = {
     home: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.2 3.5 10.2V20a1.2 1.2 0 0 0 1.2 1.2H9.2V14h5.6v7.2h4.5A1.2 1.2 0 0 0 20.5 20V10.2L12 3.2z"/></svg>',
-    vibe: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.2" y="8" width="3.2" height="8" rx="1.6" fill="currentColor"/><rect x="11.4" y="5" width="3.2" height="14" rx="1.6" fill="currentColor"/><circle cx="18.6" cy="5.2" r="1.6" fill="currentColor"/></svg>',
-    gallery: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="11" height="8.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="8" y="9" width="13" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 16.8 12.4 14.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.4 14.2 15 16.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    vibe: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M13.5 2.8 5.6 13.4h5.3l-1.2 7.8 8.7-11.2h-5.4z"/></svg>',
+    gallery: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4.5 17.5 10 12.5l3.2 3 2.3-2.2 4 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     cloud: '<svg class="tab-cloud" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18.2h10.2a4 4 0 0 0 .35-8 5.4 5.4 0 0 0-10.4 1.5A3.5 3.5 0 0 0 7 18.2z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12 16.2V9.2m0 0-2.3 2.3M12 9.2l2.3 2.3"/></svg>'
   };
   function buildBar() {
