@@ -490,7 +490,21 @@
       return renderFeaturedFallback(token, grid);
     }).catch(function (error) {
       if (token !== renderToken) return;
+      // A failed slot request must settle every placeholder created for that request.
+      // The hero is decorative, so clear its loading state; featured and trend cards
+      // remain independently retryable rather than displaying permanent skeletons.
       if (grid) sectionError(grid, 'Featured moments could not load', function () { renderFeaturedFallback(++renderToken, grid); });
+      ['homeTrendA', 'homeTrendB'].forEach(function (id) {
+        var host = document.getElementById(id);
+        if (host) sectionError(host, 'Trending media could not load', function () { renderData(); });
+      });
+      var hero = containers.home_hero;
+      if (hero) {
+        hero.querySelectorAll('.is-slot-loading').forEach(function (node) {
+          node.classList.remove('is-slot-loading');
+        });
+        hero.setAttribute('aria-busy', 'false');
+      }
       console.warn('[HSHS] Featured media slots failed:', error && error.message || error);
     });
 
