@@ -9,7 +9,7 @@
   window.__hshsMobileShell = true;
   window.__hshsMobileShellBoot = true;
 
-  var VER = '261203ui1';
+  var VER = '261203ui2';
   var ALIAS = {
     '': 'home',
     index: 'home',
@@ -473,7 +473,7 @@
       await loadScript(jsBase() + 'hshs-chat-wire.js?v=' + VER, 'hshs-chat-wire');
       if (!window.HshsChatLive) await import(jsBase() + 'hshs-chat-live.js?v=' + VER);
     }
-    await loadScript(jsBase() + 'pages/' + name + '.js?v=' + (name === 'gallery' ? '261124card1' : VER), 'hshs-page-mod-' + name);
+    await loadScript(jsBase() + 'pages/' + name + '.js?v=' + (name === 'gallery' ? '261203ui2' : VER), 'hshs-page-mod-' + name);
   }
   async function navigate(url, fromHistory) {
     var next;
