@@ -2,7 +2,7 @@
 // NAVIGATION & UI INTERACTIONS
 // ============================================
 
-var HSHS_ASSET_VER = '261130comments1';
+var HSHS_ASSET_VER = '261201runtime1';
 window.__hshsAssetVer = HSHS_ASSET_VER;
 
 (function () {
@@ -23,54 +23,55 @@ class Navigation {
         this.setupScrollEffects();
     }
     setupDropdowns() {
-        const notificationIcon = document.querySelector('.notification-icon');
-        const notificationDropdown = document.getElementById('notificationDropdown');
-        if (notificationIcon && notificationDropdown) {
-            notificationIcon.addEventListener('click', (e) => {
-                if (window.matchMedia('(max-width: 1024px)').matches) return;
+        if (this._dropdownDelegationBound) return;
+        this._dropdownDelegationBound = true;
+        document.addEventListener('click', (e) => {
+            const notification = e.target.closest('.notification-icon');
+            const profile = e.target.closest('.profile-icon');
+            const notificationDropdown = document.getElementById('notificationDropdown');
+            const profileDropdown = document.getElementById('profileDropdown');
+            if (notification && !window.matchMedia('(max-width: 1024px)').matches) {
                 e.stopPropagation();
-                notificationDropdown.classList.toggle('active');
-            });
-        }
-        const profileIcon = document.querySelector('.profile-icon');
-        const profileDropdown = document.getElementById('profileDropdown');
-        if (profileIcon && profileDropdown) {
-            profileIcon.addEventListener('click', (e) => {
-                if (window.matchMedia('(max-width: 1024px)').matches) return;
+                if (notificationDropdown) notificationDropdown.classList.toggle('active');
+                if (profileDropdown) profileDropdown.classList.remove('active');
+                return;
+            }
+            if (profile && !window.matchMedia('(max-width: 1024px)').matches) {
                 e.stopPropagation();
-                profileDropdown.classList.toggle('active');
-            });
-        }
-        document.addEventListener('click', () => {
+                if (profileDropdown) profileDropdown.classList.toggle('active');
+                if (notificationDropdown) notificationDropdown.classList.remove('active');
+                return;
+            }
             if (notificationDropdown) notificationDropdown.classList.remove('active');
             if (profileDropdown) profileDropdown.classList.remove('active');
         });
     }
     setupMobileMenu() {
-        const mobileMenuToggle = document.getElementById('mobileMenuToggle');
-        const navLinks = document.querySelector('.nav-links');
-        if (mobileMenuToggle && navLinks) {
-            mobileMenuToggle.addEventListener('click', () => {
-                navLinks.classList.toggle('mobile-visible');
-                mobileMenuToggle.classList.toggle('active');
-            });
-        }
+        if (this._mobileMenuDelegationBound) return;
+        this._mobileMenuDelegationBound = true;
+        document.addEventListener('click', (e) => {
+            const toggle = e.target.closest('#mobileMenuToggle');
+            if (!toggle) return;
+            const links = document.querySelector('.nav-links');
+            if (!links) return;
+            links.classList.toggle('mobile-visible');
+            toggle.classList.toggle('active');
+            toggle.setAttribute('aria-expanded', links.classList.contains('mobile-visible') ? 'true' : 'false');
+        });
     }
     setupScrollEffects() {
-        const navbar = document.querySelector('.navbar');
-        if (!navbar) return;
-        var ticking = false;
+        let ticking = false;
         window.addEventListener('scroll', function () {
             if (ticking) return;
             ticking = true;
             requestAnimationFrame(function () {
-                navbar.classList.toggle('scrolled', window.pageYOffset > 100);
+                const navbar = document.querySelector('.navbar');
+                if (navbar) navbar.classList.toggle('scrolled', window.pageYOffset > 100);
                 ticking = false;
             });
         }, { passive: true });
     }
 }
-
 const navigation = new Navigation();
 
 function switchTab(tabName) {
