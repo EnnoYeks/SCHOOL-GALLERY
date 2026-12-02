@@ -483,7 +483,7 @@
     var grid = containers.home_featured;
 
     // Each region settles independently. A slow events request cannot hold back featured cards or stats.
-    import('/js/media-slots.js?v=261202loading1').then(function (mediaSlots) {
+    import('/js/media-slots.js?v=261202loading2').then(function (mediaSlots) {
       return mediaSlots.loadSlots(Object.keys(containers), containers, { skeletonCount: 3 });
     }).then(function () {
       if (token !== renderToken || featuredHasCards(grid)) return;
@@ -558,7 +558,7 @@
     document.documentElement.setAttribute('data-hshs-page', 'home');
     if (global.HshsPaint) global.HshsPaint.now();
     await Promise.all([
-      loadOnce('/css/home.css?v=261124mediafix1', 'hshs-home-css'),
+      loadOnce('/css/home.css?v=261202loading2', 'hshs-home-css'),
       loadOnce('/css/hshs-home-polish.css?v=261124mediafix1', 'hshs-home-polish-css'),
       loadOnce('/css/hshs-vibe-home.css?v=261124mediafix1', 'hshs-vibe-home-css'),
       loadOnce('/css/hshs-glass.css?v=261124mediafix1', 'hshs-glass-css'),
