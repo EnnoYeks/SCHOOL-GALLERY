@@ -11,6 +11,20 @@ on:
       - "js/media-slots.js"
       - "js/media-slots-core.js"
       - "js/pages/home.js"
+      - "js/pages/more.js"
+      - "js/pages/search.js"
+      - "js/pages/profile.js"
+      - "js/pages/gallery.js"
+      - "js/hshs-chat.js"
+      - "js/hshs-auth-bridge.js"
+      - "js/hshs-school.js"
+      - "js/hshs-campus.js"
+      - "js/hshs-messages-ui.js"
+      - "js/hshs-chat-wire.js"
+      - "js/hshs-shared-header.js"
+      - "js/gallery.js"
+      - "js/comments.js"
+      - "js/reactions.js"
       - "js/core/bootstrap.js"
       - "tests/home-loading-timeout.test.cjs"
       - "js/admin-media-page.js"
@@ -63,6 +77,23 @@ jobs:
           node --check js/pages/memories.js
           node --check js/pages/buzz.js
           node --check js/pages/gallery.js
+      - name: Check escaping patch JavaScript syntax
+        run: |
+          node --check js/pages/more.js
+          node --check js/pages/search.js
+          node --check js/hshs-chat.js
+          node --check js/pages/profile.js
+          node --check js/hshs-auth-bridge.js
+          node --check js/hshs-school.js
+          node --check js/pages/gallery.js
+          node --check js/hshs-campus.js
+          node --check js/hshs-messages-ui.js
+          node --check js/hshs-chat-wire.js
+          node --check js/pages/home.js
+          node --check js/hshs-shared-header.js
+          node --check js/gallery.js
+          node --check js/comments.js
+          node --check js/reactions.js
       - name: Test anniversary date validation
         run: |
           node tests/home-loading-timeout.test.cjs
