@@ -98,6 +98,7 @@
     wireImages(target);
   }
   async function loadEvents() {
+    if(loadingEvents)return;
     var list=root.querySelector('#eventsList');
     var detail=root.querySelector('#eventDetail');
     loadingEvents=true;
