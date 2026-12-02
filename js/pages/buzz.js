@@ -367,13 +367,12 @@
   function boot() {
     var go = function () {
       if (!isPage()) { stop(); return; }
-      if (!global.HshsRender) { setTimeout(go, 40); return; }
+      if (!global.HshsRender) return;
       mount();
     };
     if (global.HshsApp && typeof global.HshsApp.whenReady === 'function') global.HshsApp.whenReady(go);
     else document.addEventListener('hshs:foundation-ready', go, { once: true });
     go();
-    setTimeout(go, 500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
