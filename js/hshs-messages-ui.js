@@ -83,7 +83,9 @@
     return String(name || '?').replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).map(function (p) { return p[0]; }).join('').slice(0, 2).toUpperCase();
   }
   function esc(s) {
-    return String(s || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
   }
   function nowTime() {
     var d = new Date(), h = d.getHours(), m = d.getMinutes(), am = h >= 12 ? 'PM' : 'AM';
@@ -262,18 +264,18 @@
       var sender = (!m.mine && item && item.group && m.sender && !m.cont) ? '<span class="hshs-sender">' + esc(m.sender) + '</span>' : '';
       var body;
       if (m.kind === 'photo' && m.src) {
-        body = '<div class="hshs-bubble-media"><img src="' + m.src + '" alt="Photo"><div class="hshs-bubble-text">' + esc(m.text || 'Photo') + '</div></div>';
+        body = '<div class="hshs-bubble-media"><img src="' + esc(m.src) + '" alt="Photo"><div class="hshs-bubble-text">' + esc(m.text || 'Photo') + '</div></div>';
       } else if (m.kind === 'video') {
         body = '<div class="hshs-bubble-media">';
-        if (m.src) body += '<video controls preload="metadata" src="' + m.src + '"></video>';
+        if (m.src) body += '<video controls preload="metadata" src="' + esc(m.src) + '"></video>';
         body += '<div class="hshs-bubble-text">' + esc(m.text || m.fileName || 'Video') + '</div></div>';
       } else if (m.kind === 'file') {
         body = '<div class="hshs-file-chip"><i class="fas fa-file-lines"></i><span><b>' + esc(m.fileName || 'Document') + '</b><small>' + esc(m.fileMeta || 'File') + '</small></span></div>';
       } else if (m.kind === 'voice') {
         body = '<div class="hshs-bubble-voice">Voice note</div>';
-        if (m.src) body += '<audio controls preload="none" src="' + m.src + '"></audio>';
+        if (m.src) body += '<audio controls preload="none" src="' + esc(m.src) + '"></audio>';
       } else {
-        body = '<div class="hshs-bubble-text">' + String(m.text || '').replace(/\n/g, '<br>') + '</div>';
+        body = '<div class="hshs-bubble-text">' + esc(m.text || '').replace(/\n/g, '<br>') + '</div>';
       }
       var pendingCls = m.pending ? ' is-pending' : (m.failed ? ' is-failed' : '');
       return '<div class="hshs-row ' + (m.mine ? 'mine' : 'theirs') + (m.cont ? ' cont' : '') + pendingCls + '" data-mi="' + i + '" data-mid="' + esc(m.id || m.clientId || '') + '">' + av +
