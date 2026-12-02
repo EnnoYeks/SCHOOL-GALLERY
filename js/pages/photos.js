@@ -32,7 +32,7 @@
       }
       var l = document.createElement('link');
       l.rel = 'stylesheet';
-      l.href = '/' + href + '?v=261129media2';
+      l.href = '/' + href + '?v=261202loading2';
       l.setAttribute('data-hshs-css', href);
       l.onload = resolve;
       l.onerror = function () { reject(new Error('Failed to load ' + href)); };
@@ -59,8 +59,8 @@
     if (global.HshsShell) try { global.HshsShell.ensureShell(); } catch (e) {}
     await Promise.all([loadCss('css/photos.css'), loadCss('css/photos-campus.css'), loadCss('css/hshs-media-cards.css')]);
     if (!mountTemplate()) return;
-    await loadOnce('/js/hshs-media-cards.js?v=261129media2', 'hshs-media-cards');
-    await loadOnce('/js/photos.js?v=261129media2', 'hshs-leg-photos');
+    await loadOnce('/js/hshs-media-cards.js?v=261202loading2', 'hshs-media-cards');
+    await loadOnce('/js/photos.js?v=261202loading2', 'hshs-leg-photos');
     try {
       if (typeof global.startPhotos === 'function') await global.startPhotos();
       if (global.HshsRoute && global.HshsRoute.reveal) global.HshsRoute.reveal();
