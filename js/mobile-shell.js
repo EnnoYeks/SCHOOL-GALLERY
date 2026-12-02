@@ -332,8 +332,7 @@
       e.preventDefault();
       e.stopPropagation();
       closeMore();
-      if (window.__hshsOpenUploadForPage) window.__hshsOpenUploadForPage(location.pathname);
-      else if (window.__hshsOpenUpload) window.__hshsOpenUpload();
+      openUpload();
     });
     document.getElementById('openMoreSheet').addEventListener('click', function (e) {
       e.preventDefault();
@@ -350,6 +349,60 @@
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMore(); });
   }
+  var uploadToastTimer = null;
+  function showUploadToast(message) {
+    var toast = document.getElementById('hshs-upload-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'hshs-upload-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      toast.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translateX(-50%);z-index:2147483000;max-width:calc(100vw - 32px);padding:11px 16px;border:1px solid var(--p-line);border-radius:14px;background:var(--p-surface);color:var(--p-mist);font:700 13px/1.35 inherit;box-shadow:0 8px 28px color-mix(in srgb,var(--p-bg) 45%,transparent);text-align:center;pointer-events:none';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.style.display = 'block';
+    if (uploadToastTimer) clearTimeout(uploadToastTimer);
+    uploadToastTimer = setTimeout(function () {
+      toast.style.display = 'none';
+      uploadToastTimer = null;
+    }, 2500);
+  }
+
+  async function openUpload() {
+    try {
+      if (typeof window.__hshsOpenUploadForPage === 'function') {
+        await window.__hshsOpenUploadForPage(location.pathname);
+        return;
+      }
+      if (typeof window.__hshsOpenUpload === 'function') {
+        await window.__hshsOpenUpload();
+        return;
+      }
+
+      showUploadToast('Opening upload…');
+      if (typeof window.__hshsEnsureStudio !== 'function') {
+        await loadScript(jsBase() + 'hshs-upload.js?v=261203up1', 'hshs-upload');
+      }
+      if (typeof window.__hshsEnsureStudio !== 'function') {
+        throw new Error('Upload loader did not register __hshsEnsureStudio.');
+      }
+      await window.__hshsEnsureStudio();
+      if (typeof window.__hshsOpenUploadForPage === 'function') {
+        await window.__hshsOpenUploadForPage(location.pathname);
+        return;
+      }
+      if (typeof window.__hshsOpenUpload === 'function') {
+        await window.__hshsOpenUpload();
+        return;
+      }
+      throw new Error('Upload Studio loaded without an open handler.');
+    } catch (error) {
+      console.error('[HSHS] Upload could not start:', error);
+      showUploadToast('Upload could not start. Check your connection and tap + again.');
+    }
+  }
+
   function ensurePopCss() {
     if (document.getElementById('hshs-tpl-pop')) return;
     var st = document.createElement('style');
