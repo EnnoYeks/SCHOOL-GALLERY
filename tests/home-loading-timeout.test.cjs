@@ -7,6 +7,10 @@ const home = fs.readFileSync('js/pages/home.js', 'utf8');
 const bootstrap = fs.readFileSync('js/core/bootstrap.js', 'utf8');
 const paint = fs.readFileSync('js/core/paint.js', 'utf8');
 const mediaCards = fs.readFileSync('js/hshs-media-cards.js', 'utf8');
+const dataBridge = fs.readFileSync('js/core/data.js', 'utf8');
+const store = fs.readFileSync('js/hshs-store.js', 'utf8');
+const events = fs.readFileSync('js/pages/events.js', 'utf8');
+const memories = fs.readFileSync('js/pages/memories.js', 'utf8');
 
 assert.match(slotsWrapper, /import\(["']\.\/media-slots-core\.js\?v=/, 'media slots should import the cache-busted same-origin core');
 assert.doesNotMatch(slotsWrapper, /cdn\.jsdelivr\.net/, 'media slots should not depend on an external CDN');
