@@ -9,7 +9,7 @@
   window.__hshsMobileShell = true;
   window.__hshsMobileShellBoot = true;
 
-  var VER = '261005sk1';
+  var VER = '261202fix1';
   var ALIAS = {
     '': 'home',
     index: 'home',
@@ -358,8 +358,9 @@
       if (id) s.id = id;
       s.src = src;
       s.async = false;
-      s.onload = function () { loadedScripts[id || src] = 1; resolve(); };
-      s.onerror = function () { resolve(); };
+      var timer = setTimeout(function () { resolve(); }, 6000);
+      s.onload = function () { clearTimeout(timer); loadedScripts[id || src] = 1; resolve(); };
+      s.onerror = function () { clearTimeout(timer); resolve(); };
       document.head.appendChild(s);
     });
   }
@@ -420,7 +421,9 @@
     if (HARD[name]) { location.assign(next.href); return; }
     closeMore();
     var tpl = await ensureTemplate(name);
-    if (window.HshsSkeleton && window.HshsSkeleton.insert) window.HshsSkeleton.insert(rootEl(), name);
+    try {
+      if (window.HshsSkeleton && window.HshsSkeleton.insert) window.HshsSkeleton.insert(rootEl(), name);
+    } catch (e) { location.assign(next.href); return; }
     if (!tpl) { location.assign(next.href); return; }
     if (!fromHistory) history.pushState({ url: next.href, page: name }, '', next.href);
     document.documentElement.setAttribute('data-hshs-page', name);
@@ -431,8 +434,10 @@
     window.__hshsRevealQueued = false;
     var css = PAGE_CSS[name] || [];
     await Promise.all(css.map(loadCss));
-    if (window.HshsRender && window.HshsRender.mountHTML) window.HshsRender.mountHTML(root, tpl);
-    else root.innerHTML = tpl;
+    try {
+      if (window.HshsRender && window.HshsRender.mountHTML) window.HshsRender.mountHTML(root, tpl);
+      else root.innerHTML = tpl;
+    } catch (e) { location.assign(next.href); return; }
     document.title = TITLES[name] || 'HSHS World';
     fixLinks(document);
     rebuildMoreGrid();
@@ -476,7 +481,7 @@
     if (HARD[name]) return;
     e.preventDefault();
     if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-    navigate(a.href);
+    navigate(a.href).catch(function () { location.assign(a.href); });
   }, true);
 
   // Boot
@@ -492,6 +497,6 @@
     boot();
   }
   window.addEventListener('popstate', function () {
-    navigate(location.href, true);
+    navigate(location.href, true).catch(function () { location.assign(location.href); });
   });
 })();

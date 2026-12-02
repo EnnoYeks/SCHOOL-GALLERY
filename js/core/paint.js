@@ -122,5 +122,15 @@
       return '<div class="hshs-section-state hshs-error"><strong>' + (title || 'Could not load this section') + '</strong><button type="button" data-hshs-retry>Retry</button></div>';
     }
   };
+
+  // Safe boot fallback: if #hshs-page is still empty after 15s, show a simple retry card.
+  setTimeout(function () {
+    try {
+      var page = document.getElementById('hshs-page');
+      if (!page || page.children.length > 0) return;
+      page.innerHTML = '<div class="hshs-section-state hshs-error" style="margin:2rem auto;max-width:420px;text-align:center;padding:2rem;"><strong>Taking longer than usual to load</strong><p style="margin:1rem 0;">The page is still starting. You can retry.</p><button type="button" onclick="location.reload()" style="padding:.6rem 1.2rem;border-radius:8px;border:0;background:#1d4ed8;color:#fff;font-weight:700;cursor:pointer;">Retry</button></div>';
+    } catch (e) {}
+  }, 15000);
+
   global.HshsPaint = { now: paintNow, section: section, markup: markup };
 })(typeof window !== 'undefined' ? window : this);
