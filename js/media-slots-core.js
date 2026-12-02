@@ -32,12 +32,7 @@ function setCardMediaState(card, mediaBox, state) {
   card.setAttribute("aria-busy", state === "loading" ? "true" : "false");
   const placeholder = mediaBox.querySelector(".hshs-slot-media-skeleton");
   if (placeholder) placeholder.remove();
-  if (state === "error" && !mediaBox.querySelector(".hshs-slot-media-error")) {
-    const error = document.createElement("span");
-    error.className = "hshs-slot-media-error";
-    error.textContent = "Media unavailable";
-    mediaBox.appendChild(error);
-  }
+  // The shared media observer supplies the visible error overlay for mounted page cards.
   const host = card.parentElement;
   if (host) {
     const pending = host.querySelector('[data-hshs-state="loading"]');
