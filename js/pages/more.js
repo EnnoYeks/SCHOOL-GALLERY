@@ -108,13 +108,12 @@
     if (global.HshsRoute && global.HshsRoute.reveal) global.HshsRoute.reveal();
   }
   function boot() {
-    var go = function () { if (!isPage()) return; if (!global.HshsRender) { setTimeout(go, 40); return; } mount(); };
+    var go = function () { if (!isPage()) return; if (!global.HshsRender) return; mount(); };
     if (global.HshsApp && global.HshsApp.whenReady) global.HshsApp.whenReady(go);
     else document.addEventListener('hshs:foundation-ready', go, { once: true });
-    document.addEventListener('hshs:page', function () { if (isPage()) setTimeout(go, 0); });
+    document.addEventListener('hshs:page', function () { if (isPage()) go(); });
     document.addEventListener('hshs:auth', function () { if (isPage()) hydrateProfile(); });
     document.addEventListener('hshs:profile', function () { if (isPage()) hydrateProfile(); });
-    [80, 350, 900, 1800].forEach(function (ms) { setTimeout(function () { if (isPage()) hydrateProfile(); }, ms); });
   }
   global.HshsMore = { mount: mount };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
