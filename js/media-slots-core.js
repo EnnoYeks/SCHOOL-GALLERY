@@ -64,6 +64,7 @@ function renderHomeHero(container, items) {
   container.hidden = !photos.length;
   if (!photos.length) return 0;
   const duration = Math.max(1, photos.length) * 4.5;
+  container.setAttribute("aria-busy", "true");
   photos.slice(0, 6).forEach((item, index) => {
     const span = document.createElement("span");
     span.className = "is-campus";
@@ -79,10 +80,19 @@ function renderHomeHero(container, items) {
     img.loading = index === 0 ? "eager" : "lazy";
     img.decoding = "async";
     if (index === 0) img.fetchPriority = "high";
-    img.addEventListener("error", () => {
-      span.hidden = true;
-      if (![...container.children].some(node => !node.hidden)) container.hidden = true;
-    }, { once: true });
+    let settled = false;
+    function finishHeroImage(ok) {
+      if (settled) return;
+      settled = true;
+      span.classList.remove("is-slot-loading");
+      if (!ok) span.classList.add("is-slot-error");
+      const pending = container.querySelector(".is-slot-loading");
+      container.setAttribute("aria-busy", pending ? "true" : "false");
+      if (!ok && ![...container.children].some(node => !node.hidden && !node.classList.contains("is-slot-error"))) container.hidden = true;
+    }
+    span.classList.add("is-slot-loading");
+    img.addEventListener("load", () => finishHeroImage(true), { once: true });
+    img.addEventListener("error", () => finishHeroImage(false), { once: true });
     span.appendChild(img);
     container.appendChild(span);
   });
