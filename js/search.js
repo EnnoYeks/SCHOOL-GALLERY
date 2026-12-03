@@ -5,78 +5,129 @@
 
 class SearchManager {
     constructor() {
-        this.searchInput = document.getElementById('searchInput');
-        this.searchResults = document.getElementById('searchResults');
         this.debounceTimer = null;
+        this.latestQuery = 0;
         this.init();
     }
 
     init() {
-        if (this.searchInput && this.searchResults) {
-            this.searchInput.addEventListener('input', (e) => {
-                this.handleSearch(e.target.value);
-            });
+        document.addEventListener('input', (event) => {
+            if (!event.target || event.target.id !== 'searchInput') return;
+            this.handleSearch(event.target.value);
+        });
+        document.addEventListener('focusin', (event) => {
+            if (!event.target || event.target.id !== 'searchInput') return;
+            const results = document.getElementById('searchResults');
+            if (results && event.target.value.trim()) results.classList.add('active');
+        });
+        document.addEventListener('click', (event) => {
+            const input = document.getElementById('searchInput');
+            const results = document.getElementById('searchResults');
+            if (!results) return;
+            if (input && (event.target === input || input.contains(event.target))) return;
+            if (results.contains(event.target)) return;
+            results.classList.remove('active');
+        });
+        document.addEventListener('keydown', (event) => {
+            if (!event.target || event.target.id !== 'searchInput' || event.key !== 'Enter') return;
+            event.preventDefault();
+            this.navigate(event.target.value);
+        });
+        document.addEventListener('submit', (event) => {
+            const form = event.target;
+            const input = document.getElementById('searchInput');
+            if (!input || (form !== input.form && !form.contains(input))) return;
+            event.preventDefault();
+            this.navigate(input.value);
+        });
+    }
 
-            document.addEventListener('click', (e) => {
-                if (e.target !== this.searchInput) {
-                    this.searchResults.classList.remove('active');
-                }
-            });
+    esc(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
+    }
 
-            this.searchInput.addEventListener('focus', () => {
-                if (this.searchInput.value.length > 0) {
-                    this.searchResults.classList.add('active');
-                }
-            });
-        }
+    navigate(value) {
+        const query = String(value || '').trim();
+        if (!query) return;
+        const base = window.HshsPaths && typeof HshsPaths.href === 'function'
+            ? HshsPaths.href('search') : '/search/';
+        window.location.href = base + '?q=' + encodeURIComponent(query);
     }
 
     handleSearch(query) {
         clearTimeout(this.debounceTimer);
-
-        if (query.length === 0) {
-            this.searchResults.classList.remove('active');
+        const value = String(query || '').trim();
+        const results = document.getElementById('searchResults');
+        if (!value) {
+            if (results) results.classList.remove('active');
             return;
         }
-
-        this.debounceTimer = setTimeout(() => {
-            this.performSearch(query);
-        }, 300);
+        this.debounceTimer = setTimeout(() => this.performSearch(value), 250);
     }
 
     async performSearch(query) {
+        const resultsBox = document.getElementById('searchResults');
+        if (!resultsBox) return;
+        const requestId = ++this.latestQuery;
         let results = [];
         try {
-            if (window.db && typeof window.db.search === 'function') results = await window.db.search(query, 'all');
-        } catch (e) { results = []; }
-        if ((!results || !results.length) && window.HshsPeople && HshsPeople.search) {
-            const people = await HshsPeople.search(query);
-            results = (people || []).map((u) => ({
-                kind: 'user',
-                uid: u.uid,
-                title: u.name,
-                username: u.username,
-                category: 'account',
-                image: u.photoURL || ''
-            }));
+            if (window.db && typeof window.db.search === 'function') {
+                results = await window.db.search(query, 'all');
+            }
+        } catch (error) {
+            console.warn('[HSHS] Header search unavailable:', error);
         }
-
-        if (!results || results.length === 0) {
+        if (requestId !== this.latestQuery || !document.getElementById('searchResults')) return;
+        if (window.HshsPeople && typeof HshsPeople.search === 'function') {
+            try {
+                const people = await HshsPeople.search(query);
+                const known = new Set((results || []).filter(r => r.kind === 'user').map(r => String(r.uid || r.id)));
+                (people || []).forEach(user => {
+                    const uid = String(user.uid || user.id || '');
+                    if (!uid || known.has(uid)) return;
+                    results.push({
+                        kind: 'user', uid, id: user.id || uid,
+                        title: user.name || user.fullName || user.username || 'Student',
+                        username: user.username || '', category: 'account',
+                        image: user.photoURL || user.photo_url || ''
+                    });
+                });
+            } catch (error) {}
+        }
+        if (requestId !== this.latestQuery) return;
+        if (!results || !results.length) {
             this.displayNoResults(query);
             return;
         }
-
         this.displayResults(results);
-        this.searchResults.classList.add('active');
+        resultsBox.classList.add('active');
+    }
+
+    resultHref(result) {
+        if (result.kind === 'user') {
+            return '/profile/?uid=' + encodeURIComponent(result.uid || result.id || '');
+        }
+        const kind = String(result.kind || result.category || '').toLowerCase();
+        const route = kind === 'video' || kind === 'videos' ? 'videos' :
+            kind === 'photo' || kind === 'photos' ? 'photos' : 'search';
+        const base = window.HshsPaths && typeof HshsPaths.href === 'function'
+            ? HshsPaths.href(route) : (route === 'videos' ? '/videos/' : route === 'photos' ? '/photos/' : '/search/');
+        if (result.id != null && result.id !== '') return base + '?id=' + encodeURIComponent(result.id);
+        return '/search/?q=' + encodeURIComponent(result.title || '');
     }
 
     displayResults(results) {
-        const html = results.slice(0, 8).map(result => {
+        const box = document.getElementById('searchResults');
+        if (!box) return;
+        const html = (results || []).slice(0, 8).map(result => {
             const isUser = result.kind === 'user';
-            const icon = isUser ? 'fa-user' : (result.image ? 'fa-image' : result.thumbnail ? 'fa-video' : 'fa-file');
-            const href = isUser
-                ? ('/profile/?uid=' + encodeURIComponent(result.uid || result.id || ''))
-                : '#';
+            const icon = isUser ? 'fa-user' : (result.image ? 'fa-image' : result.kind === 'video' ? 'fa-video' : 'fa-file');
+            const title = this.esc(result.title || '');
+            const username = this.esc(result.username || 'student');
+            const category = this.esc(result.category || (result.kind === 'video' ? 'video' : 'post'));
+            const href = this.esc(this.resultHref(result));
             return `
                 <a class="search-result-item" href="${href}" style="
                     display:block; padding: 0.75rem 1rem;
@@ -87,28 +138,29 @@ class SearchManager {
                         <i class="fas ${icon}" style="color: var(--primary-color);"></i>
                         <div style="flex: 1; min-width: 0;">
                             <div style="font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                ${result.title || ''}
+                                ${title}
                             </div>
                             <div style="font-size: 0.8rem; color: var(--text-secondary);">
-                                ${isUser ? ('@' + (result.username || 'student')) : (result.category ? Utils.capitalize(result.category) : 'Post')}
+                                ${isUser ? '@' + username : category}
                             </div>
                         </div>
                     </div>
                 </a>
             `;
         }).join('');
-
-        this.searchResults.innerHTML = html;
+        box.innerHTML = html;
     }
 
     displayNoResults(query) {
-        this.searchResults.innerHTML = `
+        const box = document.getElementById('searchResults');
+        if (!box) return;
+        box.innerHTML = `
             <div style="padding: 1.5rem; text-align: center; color: var(--text-secondary);">
                 <i class="fas fa-search" style="font-size: 2rem; margin-bottom: 0.5rem; display: block; opacity: 0.5;"></i>
-                <p>No results found for "${query}"</p>
+                <p>No results found for "${this.esc(query)}"</p>
             </div>
         `;
-        this.searchResults.classList.add('active');
+        box.classList.add('active');
     }
 }
 

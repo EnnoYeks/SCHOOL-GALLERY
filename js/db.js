@@ -134,6 +134,49 @@ class Database {
         return this.queryTable("videos", limitCount, offset);
     }
 
+    async search(query, kind = "all") {
+        const raw = String(query == null ? "" : query).trim();
+        if (raw.length < 2) return [];
+        const safe = raw.replace(/[%,_]/g, char => "\\" + char).replace(/,/g, "\\,");
+        const pattern = "%" + safe + "%";
+        const mediaKinds = kind === "all" ? ["posts", "photos", "videos"] :
+            (["posts", "photos", "videos"].includes(kind) ? [kind] : []);
+        const tasks = mediaKinds.map(async table => {
+            let q = supabase.from(table).select("*")
+                .or("title.ilike." + pattern + ",description.ilike." + pattern + ",caption.ilike." + pattern)
+                .order("created_at", { ascending: false }).limit(20);
+            if (table === "posts") q = q.eq("status", "published");
+            else q = q.or("status.is.null,status.eq.published").or("title.ilike." + pattern + ",description.ilike." + pattern + ",caption.ilike." + pattern);
+            const { data, error } = await q;
+            if (error) throw error;
+            return (data || []).map(row => ({
+                kind: table === "videos" ? "video" : table === "photos" ? "photo" : (String(row.type || "").toLowerCase().includes("video") ? "video" : "post"),
+                title: row.title || row.caption || row.description || "Untitled",
+                username: row.author_username || row.username || row.author || "",
+                uid: row.author_id || row.authorId || "",
+                category: row.category || table.replace(/s$/, ""),
+                image: row.image_url || row.image || row.thumbnail_url || row.thumbnailUrl || "",
+                id: row.id
+            }));
+        });
+        if (kind === "all" || kind === "users" || kind === "user") {
+            tasks.push((async () => {
+                const { data, error } = await supabaseSocial.from("users").select("id,firebase_uid,full_name,username,photo_url")
+                    .or("full_name.ilike." + pattern + ",username.ilike." + pattern)
+                    .limit(20);
+                if (error) throw error;
+                return (data || []).map(row => ({
+                    kind: "user", title: row.full_name || row.username || "Student",
+                    username: row.username || "", uid: row.firebase_uid || row.id || "",
+                    category: "account", image: row.photo_url || "", id: row.id
+                }));
+            })());
+        }
+        const settled = await Promise.allSettled(tasks);
+        return settled.filter(item => item.status === "fulfilled").flatMap(item => item.value);
+    }
+
+
     async getFeatured(limitCount = 4) {
         try {
             const tables = ["posts", "photos", "videos"];
