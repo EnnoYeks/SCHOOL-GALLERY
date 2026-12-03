@@ -90,7 +90,9 @@ def test_studio_loader_uses_pinned_compose_and_local_dock_fix():
     db = read("js/db.js")
     assert "ce906cf3e27d744c35f26b2bbee33620a7814b21/js/hshs-studio.js" in studio
     assert "hshs-studio-dock-fix.js" in studio
-    assert "load(CDN, function () { load(FIX); });" in studio
+    assert "var coreCdn =" in studio and "var coreRaw =" in studio
+    assert "loadCore(coreCdn)" in studio and "return loadCore(coreRaw)" in studio
+    assert "return loadScript(fix)" in studio
     assert "window.__hshsStudioDockFix" in dock_fix
     assert "enhanceComposeBoards" in dock_fix
     assert "function uploadPoster(file, options)" in storage
