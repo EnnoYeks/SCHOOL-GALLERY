@@ -1,4 +1,10 @@
 
+function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+}
+
 // ============================================
 // COMMENT SYSTEM
 // ============================================
@@ -121,7 +127,7 @@ class CommentManager {
                 border-radius: 8px;
             ">
                 <div style="display: flex; gap: 0.75rem; margin-bottom: 0.5rem;">
-                    <img src="${comment.authorAvatar}" alt="${comment.author}" style="
+                    <img src="${escapeHtml(comment.authorAvatar || '')}" alt="${escapeHtml(comment.author || '')}" style="
                         width: 32px;
                         height: 32px;
                         border-radius: 50%;
@@ -129,17 +135,17 @@ class CommentManager {
                     ">
                     <div style="flex: 1;">
                         <div style="font-weight: 600; color: var(--text-primary);">
-                            ${comment.author}
+                            ${escapeHtml(comment.author || '')}
                             ${comment.edited ? '<span style="font-size: 0.75rem; color: var(--text-tertiary);">(edited)</span>' : ''}
                         </div>
                         <div style="font-size: 0.8rem; color: var(--text-tertiary);">
-                            ${Utils.formatDate(comment.createdAt)}
+                            ${escapeHtml(Utils.formatDate(comment.createdAt))}
                         </div>
                     </div>
                 </div>
                 
                 <div style="margin-left: 2.75rem; margin-bottom: 0.75rem; color: var(--text-primary);">
-                    ${comment.text}
+                    ${escapeHtml(comment.text || '')}
                 </div>
 
                 <div style="display: flex; gap: 1.5rem; margin-left: 2.75rem; font-size: 0.85rem;">
@@ -147,7 +153,7 @@ class CommentManager {
                         const btn = this;
                         btn.style.color = btn.style.color === 'var(--primary-color)' ? 'var(--text-secondary)' : 'var(--primary-color)';
                     ">
-                        <i class="far fa-heart"></i> Like (${comment.likes})
+                        <i class="far fa-heart"></i> Like (${Number(comment.likes || 0)})
                     </button>
                     <button style="background: none; border: none; color: var(--text-secondary); cursor: pointer;">
                         <i class="fas fa-reply"></i> Reply
@@ -168,7 +174,7 @@ class CommentManager {
                                 border-left: 2px solid var(--secondary-color);
                             ">
                                 <div style="display: flex; gap: 0.5rem; margin-bottom: 0.25rem;">
-                                    <img src="${reply.authorAvatar}" alt="${reply.author}" style="
+                                    <img src="${escapeHtml(reply.authorAvatar || '')}" alt="${escapeHtml(reply.author || '')}" style="
                                         width: 24px;
                                         height: 24px;
                                         border-radius: 50%;
@@ -179,7 +185,7 @@ class CommentManager {
                                             ${reply.author}
                                         </div>
                                         <div style="font-size: 0.8rem; color: var(--text-secondary);">
-                                            ${reply.text}
+                                            ${escapeHtml(reply.text || '')}
                                         </div>
                                     </div>
                                 </div>

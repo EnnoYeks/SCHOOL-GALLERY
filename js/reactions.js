@@ -1,4 +1,10 @@
 
+function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+}
+
 // ============================================
 // REACTIONS & ENGAGEMENT SYSTEM
 // ============================================
@@ -55,7 +61,7 @@ class ReactionManager {
 
     // Show reaction animation
     showReactionAnimation(itemId, emoji) {
-        const element = document.querySelector(`[data-post-id="${itemId}"]`);
+        const element = Array.from(document.querySelectorAll('[data-post-id]')).find(node => node.getAttribute('data-post-id') === String(itemId));
         if (!element) return;
 
         const animation = document.createElement('div');
@@ -173,7 +179,7 @@ class ReactionManager {
 
         container.innerHTML = `
             <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-                <button class="reaction-btn like-btn" data-item-id="${itemId}" style="
+                <button class="reaction-btn like-btn" data-item-id="${escapeHtml(itemId)}" style="
                     padding: 0.75rem 1.5rem;
                     border: 1px solid var(--border-color);
                     border-radius: 25px;
@@ -199,7 +205,7 @@ class ReactionManager {
                     <i class="fas fa-comment"></i> Comment
                 </button>
 
-                <button class="reaction-btn save-btn" data-item-id="${itemId}" style="
+                <button class="reaction-btn save-btn" data-item-id="${escapeHtml(itemId)}" style="
                     padding: 0.75rem 1.5rem;
                     border: 1px solid var(--border-color);
                     border-radius: 25px;

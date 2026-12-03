@@ -1,4 +1,10 @@
 
+function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+}
+
 // ============================================
 // GALLERY/FEED PAGE LOGIC
 // ============================================
@@ -73,7 +79,7 @@ class GalleryPage {
             ? window.HshsStorage.mediaUrl(post)
             : (/^(blob:|data:)/i.test(String(post.image || post.imageUrl || post.thumbnailUrl || '')) ? '' : (post.image || post.imageUrl || post.thumbnailUrl || ''));
         const mediaHtml = mediaSrc
-            ? `<img src="${mediaSrc}" alt="${post.title}" class="post-media">`
+            ? `<img src="${escapeHtml(mediaSrc)}" alt="${escapeHtml(post.title || '')}" class="post-media">`
             : `<div class="post-media home-feature-media-empty"><i class="fas fa-align-left"></i></div>`;
         card.innerHTML = `
             <div class="post-content">
@@ -82,20 +88,20 @@ class GalleryPage {
                 
                 <div class="post-info">
                     <h2 class="post-title">${post.title}</h2>
-                    <p class="post-description">${Utils.truncateText(post.description, 150)}</p>
+                    <p class="post-description">${escapeHtml(Utils.truncateText(post.description, 150))}</p>
                     <div class="post-meta">
                         <div class="meta-item">
-                            <i class="fas fa-user"></i> ${post.author}
+                            <i class="fas fa-user"></i> ${escapeHtml(post.author || '')}
                         </div>
                         <div class="meta-item">
-                            <i class="fas fa-calendar"></i> ${Utils.formatDate(post.createdAt)}
+                            <i class="fas fa-calendar"></i> ${escapeHtml(Utils.formatDate(post.createdAt))}
                         </div>
                     </div>
                 </div>
 
                 <!-- Side Actions -->
                 <div class="side-actions">
-                    <button class="action-btn like-action" onclick="reactionManager.toggleLike('${post.id}')">
+                    <button class="action-btn like-action" onclick="reactionManager.toggleLike(${escapeHtml(JSON.stringify(String(post.id)))})">
                         <i class="far fa-heart"></i>
                         <div class="action-count">${Utils.formatNumber(post.likes)}</div>
                     </button>
@@ -103,7 +109,7 @@ class GalleryPage {
                         <i class="far fa-comment"></i>
                         <div class="action-count">${Utils.formatNumber(post.comments)}</div>
                     </button>
-                    <button class="action-btn share-action" onclick="reactionManager.sharePost('${post.id}')">
+                    <button class="action-btn share-action" onclick="reactionManager.sharePost(${escapeHtml(JSON.stringify(String(post.id)))})">
                         <i class="fas fa-share"></i>
                         <div class="action-count">${Utils.formatNumber(post.shares)}</div>
                     </button>
