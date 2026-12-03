@@ -26,6 +26,9 @@ on:
       - "js/hshs-chat-nodemo.js"
       - "js/profile-controller.js"
       - "js/hshs-profile-cloud.js"
+      - "js/trending-ui.js"
+      - "js/hshs-nav-account-tab.js"
+      - "js/search.js"
       - "js/hshs-auth-bridge.js"
       - "js/hshs-account.js"
       - "js/mobile-shell.js"
@@ -72,6 +75,9 @@ jobs:
           node --check js/hshs-studio.js
           node --check js/hshs-report-actions.js
           node --check js/hshs-profile-cloud.js
+          node --check js/search.js
+          node --check js/hshs-nav-account-tab.js
+          node --check js/trending-ui.js
           node --check js/hshs-chat.js
           node --check js/hshs-auth-bridge.js
           node --check js/hshs-account.js
