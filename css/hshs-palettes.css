@@ -140,12 +140,7 @@ html body .mobile-tabbar .tab-upload-btn,
   height: 0.72em;
   border-radius: 6px;
   color: transparent !important;
-  background: linear-gradient(90deg,
-    color-mix(in srgb, var(--p-mist) 16%, var(--p-surface)),
-    color-mix(in srgb, var(--p-soft) 42%, var(--p-surface)),
-    color-mix(in srgb, var(--p-mist) 16%, var(--p-surface)));
-  background-size: 220% 100%;
-  animation: hshsSkel 1.15s ease-in-out infinite;
+
 }
 .home-feature-empty,
 .home-trend-empty {
@@ -167,16 +162,19 @@ html body .mobile-tabbar .tab-upload-btn,
   font-weight: 800;
   cursor: pointer;
 }
-.home-skeleton,
-.hshs-slot-skeleton,
-.loading-skeleton,
-.hshs-sk-line,
-.hshs-sk-split i {
-  background-image: linear-gradient(100deg,
-    color-mix(in srgb, var(--p-mist) 10%, var(--p-surface)) 30%,
-    color-mix(in srgb, var(--p-soft) 28%, var(--p-surface)) 50%,
-    color-mix(in srgb, var(--p-mist) 10%, var(--p-surface)) 70%) !important;
+:root {
+  --sk-base: color-mix(in srgb, var(--p-bg-2) 70%, var(--p-surface));
+  --sk-hi: color-mix(in srgb, var(--p-glow) 38%, var(--p-surface));
 }
+.home-skeleton, .hshs-slot-skeleton, .loading-skeleton, .hshs-sk-line, .hshs-sk-bar, .hshs-sk-ava, .hshs-sk-media, .hshs-sk-split i, .gallery-skel-media, .home-stat strong.is-stat-loading {
+  background-color: var(--sk-base) !important;
+  background-image: linear-gradient(100deg, var(--sk-base) 30%, var(--sk-hi) 50%, var(--sk-base) 70%) !important;
+  background-size: 220% 100% !important;
+  animation: hshsSkel 1.15s ease-in-out infinite;
+}
+@keyframes hshsSkel { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .home-stat strong.is-stat-loading { animation: none; }
+  .home-skeleton, .hshs-slot-skeleton, .loading-skeleton, .hshs-sk-line, .hshs-sk-bar, .hshs-sk-ava, .hshs-sk-media, .hshs-sk-split i, .gallery-skel-media, .home-stat strong.is-stat-loading, .hshs-page-skel * {
+    animation: none !important;
+  }
 }
