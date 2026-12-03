@@ -148,11 +148,13 @@
     var photos = [];
     var videos = [];
     var requests = [];
-    try {
-      if (g.HshsPeople && g.HshsPeople.search) people = await g.HshsPeople.search(q);
-      else if (g.db && g.db.searchUsers) people = await g.db.searchUsers(q, 24);
-      if ((!people || !people.length) && g.HshsLocalSocial) people = g.HshsLocalSocial.search(q);
-    } catch (e) { people = []; }
+    if (q.length >= 2) {
+      try {
+        if (g.HshsPeople && g.HshsPeople.search) people = await g.HshsPeople.search(q);
+        else if (g.db && g.db.searchUsers) people = await g.db.searchUsers(q, 24);
+        if ((!people || !people.length) && g.HshsLocalSocial) people = g.HshsLocalSocial.search(q);
+      } catch (e) { people = []; }
+    }
     if (q.length >= 2 && g.db && typeof g.db.search === 'function') {
       requests = await Promise.allSettled([
         g.db.search(q, 'posts'),
