@@ -34,17 +34,22 @@
 
   function styleAccountTab(a) {
     if (!a) return;
-    var pic = avatarUrl().replace(/"/g, '');
+    var pic = avatarUrl();
     // Already styled with this picture? Do nothing (this stops the loop).
     if (a.dataset.accountTab === '1' && a.dataset.accountPic === pic) return;
     a.dataset.accountTab = '1';
     a.dataset.accountPic = pic;
     a.setAttribute('aria-label', 'Account');
     a.setAttribute('title', 'Account');
-    a.innerHTML =
-      '<span class="tab-account-pic" aria-hidden="true">' +
-      '<img src="' + pic + '" alt="">' +
-      '</span>';
+    a.textContent = '';
+    var wrap = document.createElement('span');
+    wrap.className = 'tab-account-pic';
+    wrap.setAttribute('aria-hidden', 'true');
+    var img = document.createElement('img');
+    img.src = pic;
+    img.alt = '';
+    wrap.appendChild(img);
+    a.appendChild(wrap);
   }
 
   function ensureCss() {

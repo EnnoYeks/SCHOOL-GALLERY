@@ -1,4 +1,10 @@
 
+function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+}
+
 // ============================================
 // SEARCH FUNCTIONALITY
 // ============================================
@@ -78,7 +84,7 @@ class SearchManager {
                 ? ('/profile/?uid=' + encodeURIComponent(result.uid || result.id || ''))
                 : '#';
             return `
-                <a class="search-result-item" href="${href}" style="
+                <a class="search-result-item" href="${escapeHtml(href)}" style="
                     display:block; padding: 0.75rem 1rem;
                     border-bottom: 1px solid var(--border-color);
                     cursor: pointer; text-decoration:none; color:inherit;
@@ -87,10 +93,10 @@ class SearchManager {
                         <i class="fas ${icon}" style="color: var(--primary-color);"></i>
                         <div style="flex: 1; min-width: 0;">
                             <div style="font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                ${result.title || ''}
+                                ${escapeHtml(result.title || '')}
                             </div>
                             <div style="font-size: 0.8rem; color: var(--text-secondary);">
-                                ${isUser ? ('@' + (result.username || 'student')) : (result.category ? Utils.capitalize(result.category) : 'Post')}
+                                ${escapeHtml(isUser ? ('@' + (result.username || 'student')) : (result.category ? Utils.capitalize(result.category) : 'Post'))}
                             </div>
                         </div>
                     </div>
@@ -105,7 +111,7 @@ class SearchManager {
         this.searchResults.innerHTML = `
             <div style="padding: 1.5rem; text-align: center; color: var(--text-secondary);">
                 <i class="fas fa-search" style="font-size: 2rem; margin-bottom: 0.5rem; display: block; opacity: 0.5;"></i>
-                <p>No results found for "${query}"</p>
+                <p>No results found for "${escapeHtml(query)}"</p>
             </div>
         `;
         this.searchResults.classList.add('active');
