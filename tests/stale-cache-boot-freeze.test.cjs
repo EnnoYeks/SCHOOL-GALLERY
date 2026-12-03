@@ -21,8 +21,7 @@ assert.match(scriptLoader[0], /addEventListener\('load'/, 'mobile-shell scripts 
 assert.match(scriptLoader[0], /addEventListener\('error'/, 'mobile-shell scripts must reject on error');
 const cssLoader = shell.match(/function loadCss\([\s\S]*?\n  function rootEl/);
 assert.ok(cssLoader, 'mobile-shell loadCss exists');
-assert.match(cssLoader[0], /setTimeout/, 'mobile-shell stylesheet loads need a bounded timeout');
-assert.match(cssLoader[0], /clearTimeout/, 'mobile-shell stylesheet loads must clear their timeout after settling');
+assert.doesNotMatch(cssLoader[0], /setTimeout|clearTimeout/, 'mobile-shell stylesheets must settle only on load/error events');
 assert.match(cssLoader[0], /addEventListener\('load'/, 'mobile-shell stylesheets must resolve on load');
 assert.match(cssLoader[0], /addEventListener\('error'/, 'mobile-shell stylesheets must reject on error');
 
