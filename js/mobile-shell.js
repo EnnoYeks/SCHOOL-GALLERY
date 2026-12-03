@@ -332,8 +332,7 @@
       e.preventDefault();
       e.stopPropagation();
       closeMore();
-      if (window.__hshsOpenUploadForPage) window.__hshsOpenUploadForPage(location.pathname);
-      else if (window.__hshsOpenUpload) window.__hshsOpenUpload();
+      openUpload();
     });
     document.getElementById('openMoreSheet').addEventListener('click', function (e) {
       e.preventDefault();
@@ -350,6 +349,60 @@
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMore(); });
   }
+  var uploadToastTimer = null;
+  function showUploadToast(message) {
+    var toast = document.getElementById('hshs-upload-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'hshs-upload-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      toast.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translateX(-50%);z-index:2147483000;max-width:calc(100vw - 32px);padding:11px 16px;border:1px solid var(--p-line);border-radius:14px;background:var(--p-surface);color:var(--p-mist);font:700 13px/1.35 system-ui,sans-serif;box-shadow:0 8px 28px color-mix(in srgb,var(--p-bg) 45%,transparent);text-align:center;pointer-events:none';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.style.display = 'block';
+    if (uploadToastTimer) clearTimeout(uploadToastTimer);
+    uploadToastTimer = setTimeout(function () {
+      toast.style.display = 'none';
+      uploadToastTimer = null;
+    }, 2500);
+  }
+
+  async function openUpload() {
+    try {
+      if (typeof window.__hshsOpenUploadForPage === 'function') {
+        await window.__hshsOpenUploadForPage(location.pathname);
+        return;
+      }
+      if (typeof window.__hshsOpenUpload === 'function') {
+        await window.__hshsOpenUpload();
+        return;
+      }
+
+      showUploadToast('Opening upload…');
+      if (typeof window.__hshsEnsureStudio !== 'function') {
+        await loadScript(jsBase() + 'hshs-upload.js?v=261203up1', 'hshs-upload');
+      }
+      if (typeof window.__hshsEnsureStudio !== 'function') {
+        throw new Error('Upload loader did not register __hshsEnsureStudio.');
+      }
+      await window.__hshsEnsureStudio();
+      if (typeof window.__hshsOpenUploadForPage === 'function') {
+        await window.__hshsOpenUploadForPage(location.pathname);
+        return;
+      }
+      if (typeof window.__hshsOpenUpload === 'function') {
+        await window.__hshsOpenUpload();
+        return;
+      }
+      throw new Error('Upload Studio loaded without an open handler.');
+    } catch (error) {
+      console.error('[HSHS] Upload could not start:', error);
+      showUploadToast('Upload could not start. Check your connection and tap + again.');
+    }
+  }
+
   function ensurePopCss() {
     if (document.getElementById('hshs-tpl-pop')) return;
     var st = document.createElement('style');
@@ -359,41 +412,46 @@
   }
   function loadScript(src, id) {
     return new Promise(function (resolve, reject) {
+      if (id && loadedScripts[id]) return resolve();
+      var existing = id && document.getElementById(id);
+      if (existing && existing.dataset && existing.dataset.hshsLoadState === 'loaded') {
+        loadedScripts[id] = 1;
+        return resolve();
+      }
+      if (existing && existing.dataset && existing.dataset.hshsLoadState === 'error') {
+        return reject(new Error('Failed to load ' + src));
+      }
+      var script = existing || document.createElement('script');
       var settled = false;
-      var timer = setTimeout(function () { if (!settled) { settled = true; resolve(); } }, 6000);
-      function finish(error, element) {
+      var timer = setTimeout(function () {
+        finish(new Error('Timed out loading ' + src));
+      }, 8000);
+      function finish(error) {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        if (error) reject(error);
-        else {
-          if (id) loadedScripts[id] = 1;
-          if (element && element.dataset) element.dataset.hshsLoadState = 'loaded';
+        script.removeEventListener('load', onLoad);
+        script.removeEventListener('error', onError);
+        if (error) {
+          if (script.dataset) script.dataset.hshsLoadState = 'error';
+          if (script.parentNode) script.parentNode.removeChild(script);
+          reject(error);
+        } else {
+          loadedScripts[id || src] = 1;
+          if (script.dataset) script.dataset.hshsLoadState = 'loaded';
           resolve();
         }
       }
-      if (id && loadedScripts[id]) return finish();
-      var existing = id && document.getElementById(id);
-      if (existing) {
-        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return finish(null, existing);
-        if (existing.dataset && existing.dataset.hshsLoadState === 'error') return finish(new Error('Failed to load ' + src));
-        existing.addEventListener('load', function () { finish(null, existing); }, { once: true });
-        existing.addEventListener('error', function () {
-          if (existing.dataset) existing.dataset.hshsLoadState = 'error';
-          finish(new Error('Failed to load ' + src));
-        }, { once: true });
-        return;
+      function onLoad() { finish(); }
+      function onError() { finish(new Error('Failed to load ' + src)); }
+      script.addEventListener('load', onLoad, { once: true });
+      script.addEventListener('error', onError, { once: true });
+      if (!existing) {
+        if (id) script.id = id;
+        script.src = src;
+        script.async = false;
+        document.head.appendChild(script);
       }
-      var script = document.createElement('script');
-      if (id) script.id = id;
-      script.src = src;
-      script.async = false;
-      script.onload = function () { finish(null, script); };
-      script.onerror = function () {
-        if (script.dataset) script.dataset.hshsLoadState = 'error';
-        finish(new Error('Failed to load ' + src));
-      };
-      document.head.appendChild(script);
     });
   }
   function loadCss(file) {
