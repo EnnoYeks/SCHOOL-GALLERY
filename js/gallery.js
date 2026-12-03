@@ -87,7 +87,7 @@ class GalleryPage {
                 <div class="post-overlay"></div>
                 
                 <div class="post-info">
-                    <h2 class="post-title">${post.title}</h2>
+                    <h2 class="post-title">${escapeHtml(post.title || '')}</h2>
                     <p class="post-description">${escapeHtml(Utils.truncateText(post.description, 150))}</p>
                     <div class="post-meta">
                         <div class="meta-item">

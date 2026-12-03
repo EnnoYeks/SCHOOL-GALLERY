@@ -182,7 +182,7 @@ class CommentManager {
                                     ">
                                     <div>
                                         <div style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary);">
-                                            ${reply.author}
+                                            ${escapeHtml(reply.author || '')}
                                         </div>
                                         <div style="font-size: 0.8rem; color: var(--text-secondary);">
                                             ${escapeHtml(reply.text || '')}
