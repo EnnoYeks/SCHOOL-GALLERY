@@ -3,6 +3,12 @@
   if (g.__hshsChatNodemo) return;
   g.__hshsChatNodemo = true;
 
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
   function av(seed) {
     return 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + encodeURIComponent(seed || 'hshs') + '&backgroundColor=1e3a5f';
   }
@@ -116,9 +122,9 @@
       return;
     }
     list.innerHTML = rows.map(function (u) {
-      return '<button type="button" class="hshs-people-row" data-uid="' + u.uid + '">' +
-        '<img src="' + (u.photoURL || u.avatar || av(u.name || u.uid)) + '" alt="">' +
-        '<span><strong>' + String(u.name || 'HSHS Student') + '</strong><small>@' + String(u.username || 'student') + '</small></span></button>';
+      return '<button type="button" class="hshs-people-row" data-uid="' + esc(u.uid) + '">' +
+        '<img src="' + esc(u.photoURL || u.avatar || av(u.name || u.uid)) + '" alt="">' +
+        '<span><strong>' + esc(u.name || 'HSHS Student') + '</strong><small>@' + esc(u.username || 'student') + '</small></span></button>';
     }).join('');
     list.querySelectorAll('[data-uid]').forEach(function (btn) {
       btn.onclick = function () {

@@ -1,3 +1,9 @@
+function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+}
+
 // ============================================
 // NOTIFICATION SYSTEM
 // ============================================
@@ -119,10 +125,10 @@ class NotificationManager {
 
         toast.innerHTML = `
             <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem;">
-                ${title}
+                ${escapeHtml(title)}
             </div>
             <div style="font-size: 0.9rem; color: var(--text-secondary);">
-                ${message}
+                ${escapeHtml(message)}
             </div>
         `;
 
@@ -203,13 +209,13 @@ class NotificationManager {
                 <div style="display: flex; justify-content: space-between; align-items: start; gap: 0.5rem;">
                     <div style="flex: 1;">
                         <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem;">
-                            ${n.title}
+                            ${escapeHtml(n.title || '')}
                         </div>
                         <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
-                            ${n.message}
+                            ${escapeHtml(n.message || '')}
                         </div>
                         <div style="font-size: 0.75rem; color: var(--text-tertiary);">
-                            ${Utils.formatDate(n.createdAt)}
+                            ${escapeHtml(Utils.formatDate(n.createdAt))}
                         </div>
                     </div>
                     ${!n.read ? '<div style="width: 8px; height: 8px; background: var(--primary-color); border-radius: 50%;"></div>' : ''}

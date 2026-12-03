@@ -22,6 +22,10 @@ on:
       - "js/hshs-shared-header.js"
       - "js/reactions.js"
       - "js/hshs-school.js"
+      - "js/notifications.js"
+      - "js/hshs-chat-nodemo.js"
+      - "js/profile-controller.js"
+      - "js/hshs-profile-cloud.js"
       - "js/hshs-auth-bridge.js"
       - "js/hshs-account.js"
       - "js/mobile-shell.js"
@@ -97,6 +101,10 @@ jobs:
           node --check js/hshs-shared-header.js
           node --check js/reactions.js
           node --check js/hshs-school.js
+          node --check js/notifications.js
+          node --check js/hshs-chat-nodemo.js
+          node --check js/profile-controller.js
+          node --check js/hshs-profile-cloud.js
           node --input-type=module --check < js/hshs-chat.js
       - name: Test anniversary date validation
         run: |

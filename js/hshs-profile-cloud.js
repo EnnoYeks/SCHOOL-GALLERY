@@ -5,6 +5,12 @@
   if (g.__hshsProfileCloud) return;
   g.__hshsProfileCloud = true;
 
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
   function isProfilePage() {
     var file = (location.pathname.split('/').pop() || '').toLowerCase();
     return (window.HshsPaths && HshsPaths.key() === 'profile') || file === 'profile.html' || document.documentElement.getAttribute('data-hshs-page') === 'profile';
@@ -105,7 +111,7 @@
       if (u.house) bits.push(u.house);
       (u.interests || []).slice(0, 6).forEach(function (x) { bits.push(x); });
       tags.innerHTML = bits.map(function (x) {
-        return '<span>' + String(x).replace(/[<>]/g, '') + '</span>';
+        return '<span>' + escapeHtml(x) + '</span>';
       }).join('');
     }
     ensurePhotoControls(true);
