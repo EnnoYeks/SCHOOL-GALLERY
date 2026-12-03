@@ -99,7 +99,7 @@
     return m + ':' + String(s).padStart(2, '0');
   }
   function avatarHtml(item) {
-    return '<img src="' + (item.avatar || AV(item.name)) + '" alt="" loading="lazy">';
+    return '<img src="' + esc(item.avatar || AV(item.name)) + '" alt="" loading="lazy">';
   }
   function threadId(item) { return (item && (item.id || item.sample)) || ''; }
   function previewOf(msg) {
@@ -258,24 +258,24 @@
     var html = '<div class="hshs-date-chip">Today</div>';
     html += messages.map(function (m, i) {
       var av = (!m.mine && !m.cont)
-        ? '<span class="hshs-bubble-av">' + (item && item.avatar ? '<img src="' + item.avatar + '" alt="">' : avLabel) + '</span>'
+        ? '<span class="hshs-bubble-av">' + (item && item.avatar ? '<img src="' + esc(item.avatar) + '" alt="">' : avLabel) + '</span>'
         : '';
       var ticks = m.mine ? '<span class="hshs-ticks' + (m.read ? ' read' : '') + '">OK</span>' : '';
       var sender = (!m.mine && item && item.group && m.sender && !m.cont) ? '<span class="hshs-sender">' + esc(m.sender) + '</span>' : '';
       var body;
       if (m.kind === 'photo' && m.src) {
-        body = '<div class="hshs-bubble-media"><img src="' + m.src + '" alt="Photo"><div class="hshs-bubble-text">' + esc(m.text || 'Photo') + '</div></div>';
+        body = '<div class="hshs-bubble-media"><img src="' + esc(m.src) + '" alt="Photo"><div class="hshs-bubble-text">' + esc(m.text || 'Photo') + '</div></div>';
       } else if (m.kind === 'video') {
         body = '<div class="hshs-bubble-media">';
-        if (m.src) body += '<video controls preload="metadata" src="' + m.src + '"></video>';
+        if (m.src) body += '<video controls preload="metadata" src="' + esc(m.src) + '"></video>';
         body += '<div class="hshs-bubble-text">' + esc(m.text || m.fileName || 'Video') + '</div></div>';
       } else if (m.kind === 'file') {
         body = '<div class="hshs-file-chip"><i class="fas fa-file-lines"></i><span><b>' + esc(m.fileName || 'Document') + '</b><small>' + esc(m.fileMeta || 'File') + '</small></span></div>';
       } else if (m.kind === 'voice') {
         body = '<div class="hshs-bubble-voice">Voice note</div>';
-        if (m.src) body += '<audio controls preload="none" src="' + m.src + '"></audio>';
+        if (m.src) body += '<audio controls preload="none" src="' + esc(m.src) + '"></audio>';
       } else {
-        body = '<div class="hshs-bubble-text">' + String(m.text || '').replace(/\n/g, '<br>') + '</div>';
+        body = '<div class="hshs-bubble-text">' + esc(m.text || '').replace(/\n/g, '<br>') + '</div>';
       }
       var pendingCls = m.pending ? ' is-pending' : (m.failed ? ' is-failed' : '');
       return '<div class="hshs-row ' + (m.mine ? 'mine' : 'theirs') + (m.cont ? ' cont' : '') + pendingCls + '" data-mi="' + i + '" data-mid="' + esc(m.id || m.clientId || '') + '">' + av +

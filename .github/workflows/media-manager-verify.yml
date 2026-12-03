@@ -16,6 +16,19 @@ on:
       - "**/index.html"
       - "tests/upload-recovery-static.test.cjs"
       - "js/hshs-chat.js"
+      - "js/comments.js"
+      - "js/gallery.js"
+      - "js/hshs-messages-ui.js"
+      - "js/hshs-shared-header.js"
+      - "js/reactions.js"
+      - "js/hshs-school.js"
+      - "js/notifications.js"
+      - "js/hshs-chat-nodemo.js"
+      - "js/profile-controller.js"
+      - "js/hshs-profile-cloud.js"
+      - "js/trending-ui.js"
+      - "js/hshs-nav-account-tab.js"
+      - "js/search.js"
       - "js/hshs-auth-bridge.js"
       - "js/hshs-account.js"
       - "js/mobile-shell.js"
@@ -62,6 +75,9 @@ jobs:
           node --check js/hshs-studio.js
           node --check js/hshs-report-actions.js
           node --check js/hshs-profile-cloud.js
+          node --check js/search.js
+          node --check js/hshs-nav-account-tab.js
+          node --check js/trending-ui.js
           node --check js/hshs-chat.js
           node --check js/hshs-auth-bridge.js
           node --check js/hshs-account.js
@@ -83,6 +99,19 @@ jobs:
           node --check js/pages/memories.js
           node --check js/pages/buzz.js
           node --check js/pages/gallery.js
+      - name: Check targeted HTML escaping JavaScript syntax
+        run: |
+          node --check js/comments.js
+          node --check js/gallery.js
+          node --check js/hshs-messages-ui.js
+          node --check js/hshs-shared-header.js
+          node --check js/reactions.js
+          node --check js/hshs-school.js
+          node --check js/notifications.js
+          node --check js/hshs-chat-nodemo.js
+          node --check js/profile-controller.js
+          node --check js/hshs-profile-cloud.js
+          node --input-type=module --check < js/hshs-chat.js
       - name: Test anniversary date validation
         run: |
           node tests/home-loading-timeout.test.cjs

@@ -60,7 +60,14 @@
   function currentUser() { try { return window.HshsStore && HshsStore.currentUser ? HshsStore.currentUser() : null; } catch (e) { return null; } }
   function users() { try { return window.HshsStore && HshsStore.listUsers ? HshsStore.listUsers() : []; } catch (e) { return []; } }
   function profileLink(id) { return '/profile/?user=' + encodeURIComponent(id); }
-  function schoolLink(path) { return path || '#'; }
+  function schoolLink(path) {
+    var value = String(path || '').trim();
+    if (!value) return '#';
+    try {
+      var url = new URL(value, location.origin);
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '#';
+    } catch (e) { return '#'; }
+  }
 
   function schoolHubMarkup() {
     return '<section class="hshs-school-hub" id="hshsSchoolHub">' +

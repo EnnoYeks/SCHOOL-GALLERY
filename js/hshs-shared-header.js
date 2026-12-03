@@ -48,8 +48,19 @@
     if (!photo) {
       photo = '';
     }
-    if (pic && photo) pic.innerHTML = '<img src="' + String(photo).replace(/"/g, '') + '" alt="">';
-    else if (pic) pic.innerHTML = '<b>' + String(label).charAt(0).toUpperCase() + '</b>';
+    if (pic) {
+      pic.textContent = '';
+      if (photo) {
+        var img = document.createElement('img');
+        img.src = photo;
+        img.alt = '';
+        pic.appendChild(img);
+      } else {
+        var initial = document.createElement('b');
+        initial.textContent = String(label).charAt(0).toUpperCase();
+        pic.appendChild(initial);
+      }
+    }
     if (badge) {
       badge.className = 'hshs-session-badge is-in';
       badge.textContent = '';

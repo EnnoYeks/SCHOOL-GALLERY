@@ -1,3 +1,9 @@
+function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+}
+
 // ============================================
 // PROFILE PAGE CONTROLLER
 // ============================================
@@ -74,12 +80,12 @@ class ProfileController {
                     
                     <div style="margin-bottom: 1rem;">
                         <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Full Name</label>
-                        <input type="text" id="editFullName" value="${profile.fullName}" style="width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 8px;">
+                        <input type="text" id="editFullName" value="${escapeHtml(profile.fullName)}" style="width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 8px;">
                     </div>
 
                     <div style="margin-bottom: 1rem;">
                         <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Bio</label>
-                        <textarea id="editBio" style="width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 8px; height: 100px;">${profile.bio}</textarea>
+                        <textarea id="editBio" style="width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 8px; height: 100px;">${escapeHtml(profile.bio)}</textarea>
                     </div>
 
                     <div style="display: flex; gap: 1rem;">
