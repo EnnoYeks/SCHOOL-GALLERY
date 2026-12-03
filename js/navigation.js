@@ -132,7 +132,8 @@ document.addEventListener('DOMContentLoaded', () => {
         var s = document.createElement('script');
         s.id = id;
         s.async = false;
-        s.src = bust(current.replace(/navigation\.js(\?.*)?$/, file));
+        var pinned = { 'hshs-upload.js': '261203up1', 'hshs-auth-bridge.js': '261203up1', 'hshs-school.js': '261203up1', 'mobile-shell.js': '261203up1' };
+        s.src = current.replace(/navigation\.js(\?.*)?$/, file).replace(/(\?.*)?$/, '?v=' + (pinned[file] || HSHS_ASSET_VER));
         document.head.appendChild(s);
     }
     function addCss(id, file) {

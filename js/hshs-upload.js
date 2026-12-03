@@ -94,10 +94,26 @@
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       var script = document.createElement('script');
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        script.onload = script.onerror = null;
+        if (script.parentNode) script.parentNode.removeChild(script);
+        reject(new Error('Timed out loading ' + src));
+      }, 8000);
+      function finish(error) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        script.onload = script.onerror = null;
+        if (error) reject(error);
+        else resolve();
+      }
       script.src = src;
       script.async = false;
-      script.onload = function () { resolve(); };
-      script.onerror = function () { reject(new Error('Could not load ' + src)); };
+      script.onload = function () { finish(); };
+      script.onerror = function () { finish(new Error('Could not load ' + src)); };
       document.head.appendChild(script);
     });
   }
@@ -147,7 +163,7 @@
       script = document.createElement('script');
       script.id = 'hshs-studio-loader';
       script.setAttribute('data-hshs-studio-loader', '1');
-      script.src = '/js/hshs-studio.js?v=261203ready1';
+      script.src = '/js/hshs-studio.js?v=261203up1';
       script.async = false;
       script.onload = waitForReady;
       script.onerror = function () { reject(new Error('Could not load the Upload Studio loader.')); };

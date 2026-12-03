@@ -14,8 +14,8 @@
   window.__hshsStudioReady = ready;
   window.__hshsStudioLoader = true;
 
+  var coreLocal = "/js/hshs-studio-core.js?v=261203up1";
   var coreCdn = "https://cdn.jsdelivr.net/gh/EnnoYeks/SCHOOL-GALLERY@ce906cf3e27d744c35f26b2bbee33620a7814b21/js/hshs-studio.js";
-  var coreRaw = "https://raw.githubusercontent.com/EnnoYeks/SCHOOL-GALLERY/ce906cf3e27d744c35f26b2bbee33620a7814b21/js/hshs-studio.js";
   var source = document.currentScript && document.currentScript.src;
   var base = source ? source.replace(/hshs-studio\.js(?:\?.*)?$/, "") : "/js/";
   var fix = base + "hshs-studio-dock-fix.js?v=261129dock5";
@@ -34,10 +34,26 @@
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       var script = document.createElement("script");
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        script.onload = script.onerror = null;
+        if (script.parentNode) script.parentNode.removeChild(script);
+        reject(new Error("Timed out loading " + src));
+      }, 8000);
+      function finish(error) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        script.onload = script.onerror = null;
+        if (error) reject(error);
+        else resolve();
+      }
       script.src = src;
       script.async = false;
-      script.onload = function () { resolve(); };
-      script.onerror = function () { reject(new Error("Could not load " + src)); };
+      script.onload = function () { finish(); };
+      script.onerror = function () { finish(new Error("Could not load " + src)); };
       document.head.appendChild(script);
     });
   }
@@ -50,9 +66,9 @@
     });
   }
 
-  loadCore(coreCdn).catch(function (cdnError) {
-    console.warn("[HSHS] Primary Studio CDN failed; trying GitHub raw:", cdnError.message);
-    return loadCore(coreRaw);
+  loadCore(coreLocal).catch(function (localError) {
+    console.warn("[HSHS] Local Studio core failed; trying jsDelivr:", localError.message);
+    return loadCore(coreCdn);
   }).then(function () {
     return loadScript(fix).catch(function (error) {
       console.warn("[HSHS] Studio dock enhancement unavailable:", error.message);
