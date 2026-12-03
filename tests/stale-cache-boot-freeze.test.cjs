@@ -12,13 +12,19 @@ assert.doesNotMatch(vercel, /\/css\/\(\.\*\).*immutable/, 'css cache must not be
 assert.match(vercel, /\/js\/\(\.\*\).*max-age=0, must-revalidate/, 'js should revalidate');
 assert.match(vercel, /\/css\/\(\.\*\).*max-age=0, must-revalidate/, 'css should revalidate');
 
-// Navigation asset readiness is event-driven; no timer may complete a load.
+// Navigation asset readiness is event-driven with bounded timeouts as a failure fallback.
 const scriptLoader = shell.match(/function loadScript\([\s\S]*?\n  function loadCss/);
 assert.ok(scriptLoader, 'mobile-shell loadScript exists');
-assert.doesNotMatch(scriptLoader[0], /setTimeout|clearTimeout/, 'mobile-shell scripts must wait for load/error events');
+assert.match(scriptLoader[0], /setTimeout/, 'mobile-shell script loads need a bounded timeout');
+assert.match(scriptLoader[0], /clearTimeout/, 'mobile-shell script loads must clear their timeout after settling');
+assert.match(scriptLoader[0], /addEventListener\('load'/, 'mobile-shell scripts must resolve on load');
+assert.match(scriptLoader[0], /addEventListener\('error'/, 'mobile-shell scripts must reject on error');
 const cssLoader = shell.match(/function loadCss\([\s\S]*?\n  function rootEl/);
 assert.ok(cssLoader, 'mobile-shell loadCss exists');
-assert.doesNotMatch(cssLoader[0], /setTimeout|clearTimeout/, 'mobile-shell stylesheets must wait for load/error events');
+assert.match(cssLoader[0], /setTimeout/, 'mobile-shell stylesheet loads need a bounded timeout');
+assert.match(cssLoader[0], /clearTimeout/, 'mobile-shell stylesheet loads must clear their timeout after settling');
+assert.match(cssLoader[0], /addEventListener\('load'/, 'mobile-shell stylesheets must resolve on load');
+assert.match(cssLoader[0], /addEventListener\('error'/, 'mobile-shell stylesheets must reject on error');
 
 assert.match(shell, /navigate\([^)]*\)\.catch\(function \(\) \{ location\.assign/, 'navigation failures should retain hard-navigation recovery');
 assert.match(render, /clearPageContent/, 'template mounting must preserve the route skeleton');
