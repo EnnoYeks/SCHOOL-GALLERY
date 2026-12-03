@@ -9,7 +9,7 @@
   window.__hshsMobileShell = true;
   window.__hshsMobileShellBoot = true;
 
-  var VER = '261202ui4';
+  var VER = '261203ui2';
   var ALIAS = {
     '': 'home',
     index: 'home',
@@ -65,7 +65,7 @@
   };
   var HARD = { admin: 1, login: 1, 'edit-profile': 1 };
   var GUEST_PIC = 'data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#1d4ed8"/><circle cx="32" cy="24" r="10" fill="white"/><path d="M14 54c4-12 14-18 18-18s14 6 18 18" fill="white"/></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#7038A5"/><circle cx="32" cy="24" r="10" fill="white"/><path d="M14 54c4-12 14-18 18-18s14 6 18 18" fill="white"/></svg>'
   );
   var loadedScripts = Object.create(null);
 
@@ -289,8 +289,8 @@
   }
   var TAB_ICO = {
     home: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.2 3.5 10.2V20a1.2 1.2 0 0 0 1.2 1.2H9.2V14h5.6v7.2h4.5A1.2 1.2 0 0 0 20.5 20V10.2L12 3.2z"/></svg>',
-    vibe: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.2" y="8" width="3.2" height="8" rx="1.6" fill="currentColor"/><rect x="11.4" y="5" width="3.2" height="14" rx="1.6" fill="currentColor"/><circle cx="18.6" cy="5.2" r="1.6" fill="currentColor"/></svg>',
-    gallery: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="11" height="8.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="8" y="9" width="13" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 16.8 12.4 14.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.4 14.2 15 16.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    vibe: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M13.5 2.8 5.6 13.4h5.3l-1.2 7.8 8.7-11.2h-5.4z"/></svg>',
+    gallery: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4.5 17.5 10 12.5l3.2 3 2.3-2.2 4 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     cloud: '<svg class="tab-cloud" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18.2h10.2a4 4 0 0 0 .35-8 5.4 5.4 0 0 0-10.4 1.5A3.5 3.5 0 0 0 7 18.2z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12 16.2V9.2m0 0-2.3 2.3M12 9.2l2.3 2.3"/></svg>'
   };
   function buildBar() {
@@ -456,24 +456,42 @@
   }
   function loadCss(file) {
     return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = setTimeout(function () { if (!settled) { settled = true; resolve(); } }, 6000);
+      function finish(error, element) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (error) reject(error);
+        else {
+          if (element && element.dataset) element.dataset.hshsLoadState = 'loaded';
+          resolve();
+        }
+      }
       var href = cssBase() + file;
       var links = document.querySelectorAll('link[rel="stylesheet"]');
       for (var i = 0; i < links.length; i++) {
         var existing = links[i];
         if ((existing.getAttribute('href') || '').indexOf(file) === -1) continue;
-        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return resolve();
-        if (existing.dataset && existing.dataset.hshsLoadState === 'error') return reject(new Error('Failed to load stylesheet ' + file));
-        if (existing.sheet) return resolve();
-        existing.addEventListener('load', function () { if (existing.dataset) existing.dataset.hshsLoadState = 'loaded'; resolve(); }, { once: true });
-        existing.addEventListener('error', function () { if (existing.dataset) existing.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load stylesheet ' + file)); }, { once: true });
+        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return finish(null, existing);
+        if (existing.dataset && existing.dataset.hshsLoadState === 'error') return finish(new Error('Failed to load stylesheet ' + file));
+        if (existing.sheet) return finish(null, existing);
+        existing.addEventListener('load', function () { finish(null, existing); }, { once: true });
+        existing.addEventListener('error', function () {
+          if (existing.dataset) existing.dataset.hshsLoadState = 'error';
+          finish(new Error('Failed to load stylesheet ' + file));
+        }, { once: true });
         return;
       }
-      var l = document.createElement('link');
-      l.rel = 'stylesheet';
-      l.href = href + (href.indexOf('?') === -1 ? '?' : '&') + 'v=' + VER;
-      l.onload = function () { if (l.dataset) l.dataset.hshsLoadState = 'loaded'; resolve(); };
-      l.onerror = function () { if (l.dataset) l.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load stylesheet ' + file)); };
-      document.head.appendChild(l);
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href + (href.indexOf('?') === -1 ? '?' : '&') + 'v=' + VER;
+      link.onload = function () { finish(null, link); };
+      link.onerror = function () {
+        if (link.dataset) link.dataset.hshsLoadState = 'error';
+        finish(new Error('Failed to load stylesheet ' + file));
+      };
+      document.head.appendChild(link);
     });
   }
   function rootEl() {
@@ -504,7 +522,7 @@
   }
   async function ensureTemplate(name) {
     if (window.HshsTemplates && window.HshsTemplates[name]) return window.HshsTemplates[name];
-    await loadScript(jsBase() + 'core/templates/' + name + '.js?v=' + (name === 'gallery' ? '261124card1' : name === 'more' ? '261125morefix1' : VER), 'hshs-tpl-' + name);
+    await loadScript(jsBase() + 'core/templates/' + name + '.js?v=' + (name === 'gallery' ? '261203ui2' : name === 'more' ? '261125morefix1' : VER), 'hshs-tpl-' + name);
     return window.HshsTemplates && window.HshsTemplates[name];
   }
   async function ensurePageScript(name) {
@@ -513,7 +531,7 @@
       await loadScript(jsBase() + 'hshs-chat-wire.js?v=' + VER, 'hshs-chat-wire');
       if (!window.HshsChatLive) await import(jsBase() + 'hshs-chat-live.js?v=' + VER);
     }
-    await loadScript(jsBase() + 'pages/' + name + '.js?v=' + (name === 'gallery' ? '261124card1' : VER), 'hshs-page-mod-' + name);
+    await loadScript(jsBase() + 'pages/' + name + '.js?v=' + (name === 'gallery' ? '261203ui2' : VER), 'hshs-page-mod-' + name);
   }
   async function navigate(url, fromHistory) {
     var next;
@@ -527,7 +545,9 @@
     try {
       if (window.HshsSkeleton && window.HshsSkeleton.insert) window.HshsSkeleton.insert(root, name);
     } catch (e) { location.assign(next.href); return; }
-    var tpl = await ensureTemplate(name);
+    var tpl;
+    try { tpl = await ensureTemplate(name); }
+    catch (e) { location.assign(next.href); return; }
     if (!tpl) { location.assign(next.href); return; }
     if (!fromHistory) history.pushState({ url: next.href, page: name }, '', next.href);
     document.documentElement.setAttribute('data-hshs-page', name);
@@ -536,8 +556,10 @@
     window.__hshsHomeMounted = false;
     window.__hshsRevealQueued = false;
     var css = PAGE_CSS[name] || [];
-    await Promise.all(css.map(loadCss));
-    await loadCss('hshs-world-redesign.css');
+    try { await Promise.all(css.map(loadCss)); }
+    catch (e) { location.assign(next.href); return; }
+    try { await loadCss('hshs-world-redesign.css'); }
+    catch (e) { location.assign(next.href); return; }
     try {
       if (window.HshsRender && window.HshsRender.mountHTML) window.HshsRender.mountHTML(root, tpl);
       else root.innerHTML = tpl;
@@ -547,7 +569,8 @@
     rebuildMoreGrid();
     markActive();
     window.scrollTo(0, 0);
-    await ensurePageScript(name);
+    try { await ensurePageScript(name); }
+    catch (e) { location.assign(next.href); return; }
     document.dispatchEvent(new CustomEvent('hshs:page', { detail: { page: name, url: next.href } }));
     // The page shell is revealed only after its page controller has loaded and received the route event.
     // Independently managed section/card skeletons remain in place until their own data or media settles.
