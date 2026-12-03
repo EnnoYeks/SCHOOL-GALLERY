@@ -9,7 +9,6 @@ html[data-hshs-page="profile"] .navbar.hshs-flat-top {
 }
 html[data-hshs-page="profile"] .navbar .logo,
 html[data-hshs-page="profile"] .navbar .nav-actions,
-html[data-hshs-page="profile"] .navbar .profile-icon,
 html[data-hshs-page="profile"] .navbar .notification-icon {
   display:flex!important;
   visibility:visible!important;

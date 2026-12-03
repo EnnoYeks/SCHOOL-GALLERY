@@ -1,19 +1,19 @@
 :root {
-    --primary-color: var(--p-glow, #1d4ed8);
-    --secondary-color: var(--p-soft, #0ea5e9);
-    --accent-color: #eab308;
+    --primary-color: var(--p-glow);
+    --secondary-color: var(--p-soft);
+    --accent-color: var(--btn);
 }
 body.dark-mode {
-    --primary-color: var(--p-soft, #60a5fa);
+    --primary-color: var(--p-soft);
     --secondary-color: var(--p-soft, #38bdf8);
-    --accent-color: var(--p-glow, #3b82f6);
+    --accent-color: var(--btn);
 }
 
 .animated-bg {
     background:
-        radial-gradient(1200px 700px at 12% 18%, rgba(234,179,8,.28), transparent 58%),
+        radial-gradient(1200px 700px at 12% 18%, color-mix(in srgb,var(--p-glow) 28%,transparent), transparent 58%),
         radial-gradient(900px 600px at 88% 12%, color-mix(in srgb, var(--p-soft) 32%, transparent), transparent 55%),
-        radial-gradient(800px 700px at 80% 88%, rgba(180,35,24,.22), transparent 60%),
+        radial-gradient(800px 700px at 80% 88%, color-mix(in srgb,var(--p-soft) 22%,transparent), transparent 60%),
         radial-gradient(700px 500px at 10% 82%, color-mix(in srgb, var(--p-glow) 35%, transparent), transparent 58%),
         linear-gradient(160deg, var(--p-bg) 0%, var(--p-bg-2) 38%, var(--p-bg-2) 68%, var(--p-glow) 100%) !important;
     background-size: 140% 140% !important;
@@ -27,9 +27,9 @@ body.dark-mode {
 .gradient-bg {
     background:
         radial-gradient(ellipse at 20% 30%, color-mix(in srgb, var(--p-glow) 55%, transparent), transparent 58%),
-        radial-gradient(ellipse at 78% 18%, rgba(234,179,8,.38), transparent 55%),
+        radial-gradient(ellipse at 78% 18%, color-mix(in srgb,var(--p-glow) 38%,transparent), transparent 55%),
         radial-gradient(ellipse at 70% 78%, color-mix(in srgb, var(--p-soft) 42%, transparent), transparent 58%),
-        radial-gradient(ellipse at 18% 82%, rgba(180,35,24,.28), transparent 60%) !important;
+        radial-gradient(ellipse at 18% 82%, color-mix(in srgb,var(--p-soft) 28%,transparent), transparent 60%) !important;
     animation: hshsDrift 16s ease-in-out infinite alternate !important;
 }
 @keyframes hshsDrift {
@@ -37,10 +37,10 @@ body.dark-mode {
     50% { transform: translate(6%, 8%) scale(1.12) rotate(6deg); }
     100% { transform: translate(-8%, 4%) scale(1.04) rotate(-6deg); }
 }
-.shape-1 { background: linear-gradient(135deg, var(--p-glow, #1d4ed8), var(--p-soft, #0ea5e9)) !important; }
-.shape-2 { background: linear-gradient(135deg, #eab308, var(--p-glow, #2563eb)) !important; }
-.shape-3 { background: linear-gradient(135deg, var(--p-soft, #0ea5e9), #14b8a6) !important; }
-.shape-4 { background: linear-gradient(135deg, #b42318, var(--p-glow, #1d4ed8)) !important; }
+.shape-1 { background: linear-gradient(135deg, var(--p-glow), var(--p-soft)) !important; }
+.shape-2 { background: linear-gradient(135deg, var(--btn), var(--p-glow)) !important; }
+.shape-3 { background: linear-gradient(135deg, var(--p-soft), var(--p-glow)) !important; }
+.shape-4 { background: linear-gradient(135deg, var(--btn), var(--p-glow)) !important; }
 
 @media (max-width: 1024px) {
     body.has-mobile-shell .hero-text {
@@ -79,13 +79,13 @@ body.dark-mode {
         color: #fff;
     }
     body.has-mobile-shell .brand-tick {
-        color: var(--p-glow, #3b82f6);
+        color: var(--p-glow);
         font-size: .7rem;
     }
     body.has-mobile-shell .hshs-search-btn {
         width: 40px; height: 40px; border: 0; border-radius: 50%;
-        background: #ffcc00;
-        color: #102047; font-size: 15px; display: inline-flex;
+        background: var(--btn);
+        color: var(--p-bg); font-size: 15px; display: inline-flex;
         align-items: center; justify-content: center;
         box-shadow: none;
     }
@@ -127,7 +127,7 @@ body.dark-mode {
 }
 .vibe-tab.active,
 body.light-mode .vibe-tab.active {
-    background: var(--p-glow, #1d4ed8) !important;
+    background: var(--p-glow) !important;
 }
 .spotlight-filters {
     display: none !important;

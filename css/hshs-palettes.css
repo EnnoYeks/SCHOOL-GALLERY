@@ -1,19 +1,19 @@
-/* HSHS World — Dusty Rose is the fixed site palette. Buttons stay Amethyst. */
+/* HSHS World palette tokens. Amethyst is the initial root palette. */
 :root {
   --btn: #7038A5;
   --btn-2: #A56DE2;
   --btn-ink: #F3E8FF;
-  /* Dusty Rose locked in */
-  --p-bg: #381A27;
-  --p-bg-2: #6E2D40;
-  --p-surface: #4A2433;
-  --p-line: rgba(152, 84, 109, 0.5);
-  --p-glow: #C27C92;
-  --p-soft: #E7A9BA;
-  --p-mist: #F7E4E9;
+  /* Amethyst is the root palette; per-login selection is managed by js/hshs-palettes.js. */
+  --p-bg: #24103D;
+  --p-bg-2: #4B1E7A;
+  --p-surface: #321454;
+  --p-line: rgba(112, 56, 165, 0.5);
+  --p-glow: #A56DE2;
+  --p-soft: #D6B6F5;
+  --p-mist: #F3E8FF;
 }
 
-/* Keep the other definitions for safety, but root is now Dusty Rose permanently */
+/* Alternate palettes remain available for per-login selection. */
 html[data-palette="midnight-emerald"] {
   --p-bg: #071D16; --p-bg-2: #0E3B2E; --p-surface: #0B2C22;
   --p-line: rgba(23, 77, 56, 0.5); --p-glow: #2E7D5B; --p-soft: #5EBE97; --p-mist: #D6F7E8;

@@ -24,7 +24,11 @@
     if (u && (u.id || u.uid)) return { id: u.id || u.uid, name: u.name || u.displayName || 'HSHS student', klass: u.classYear || 'S1' };
     return { id: 'guest', name: 'Guest student', klass: 'S1' };
   }
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>'); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
   function toast(msg) { var el = document.createElement('div'); el.className = 'campus-toast'; el.textContent = msg; document.body.appendChild(el); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1600); }
   function alertPush(uid, item) { var s = state(); s.alerts[uid] = s.alerts[uid] || []; s.alerts[uid].unshift(item); s.alerts[uid] = s.alerts[uid].slice(0, 40); save(s); }
   function follow(id) {

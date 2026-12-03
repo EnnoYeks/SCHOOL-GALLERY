@@ -32,10 +32,15 @@ assert.match(home, /if \(!tpl\)/, 'missing home template should be handled');
 
 const bootstrapLoader = bootstrap.match(/function loadScript\([\s\S]*?\n  function ver/);
 assert.ok(bootstrapLoader, 'bootstrap script loader exists');
-assert.doesNotMatch(bootstrapLoader[0], /setTimeout|clearTimeout/, 'bootstrap scripts must wait for load/error events');
+assert.match(bootstrapLoader[0], /setTimeout/ , 'bootstrap script loads need a bounded timeout');
+assert.match(bootstrapLoader[0], /8000/, 'bootstrap script timeout should be eight seconds');
+assert.match(bootstrapLoader[0], /addEventListener\('load'/, 'bootstrap scripts should settle on load events');
+assert.match(bootstrapLoader[0], /addEventListener\('error'/, 'bootstrap scripts should settle on error events');
 const cssLoader = bootstrap.match(/function loadCssWait\([\s\S]*?\n  function loadTemplate/);
 assert.ok(cssLoader, 'bootstrap stylesheet loader exists');
-assert.doesNotMatch(cssLoader[0], /setTimeout|clearTimeout/, 'stylesheets must wait for load/error events');
+assert.match(cssLoader[0], /setTimeout\(finish,8000\)/, 'stylesheet loading should have an eight-second bound');
+assert.match(cssLoader[0], /resolve\(\)/, 'stylesheet timeouts must resolve non-fatally');
+assert.doesNotMatch(cssLoader[0], /reject\(/, 'stylesheet failures must never reject bootstrap');
 
 assert.doesNotMatch(paint, /releaseStuckSkeletons|12000|15000/, 'section and page skeletons must never be removed by a timer');
 assert.match(paint, /function trackMedia/, 'paint should expose media readiness tracking');

@@ -92,7 +92,7 @@
 
 .preset-theme.active {
     border-color: var(--primary-color);
-    background: rgba(99, 102, 241, 0.1);
+    background: color-mix(in srgb,var(--btn) 10%,transparent);
 }
 
 .theme-preview {
@@ -143,7 +143,7 @@
 
 .bg-option.active {
     border-color: var(--primary-color);
-    background: rgba(99, 102, 241, 0.1);
+    background: color-mix(in srgb,var(--btn) 10%,transparent);
 }
 
 .bg-preview {
@@ -189,7 +189,7 @@
 
 .font-option.active {
     border-color: var(--primary-color);
-    background: rgba(99, 102, 241, 0.1);
+    background: color-mix(in srgb,var(--btn) 10%,transparent);
 }
 
 .font-preview {

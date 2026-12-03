@@ -97,7 +97,7 @@ import {
     }
     function escapeHtml(s) {
         return String(s || '').replace(/[&<>"']/g, function (ch) {
-            return ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": '&#39;' })[ch];
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
         });
     }
     function isEmojiOnly(text) {
