@@ -25,7 +25,7 @@
     if (document.querySelector('link[data-hshs-search-css]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = base() + 'css/hshs-account.css?v=261002follow1';
+    l.href = base() + 'css/hshs-account.css?v=261203s2';
     l.setAttribute('data-hshs-search-css', '1');
     document.head.appendChild(l);
     var s = document.createElement('link');

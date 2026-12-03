@@ -10,7 +10,7 @@
             .map(function (s) { return s.getAttribute('src') || ''; })
             .find(function (s) { return s.indexOf('navigation.js') !== -1 && s.indexOf('mobile-navigation') === -1; });
         var href = guess
-            ? guess.replace(/js\/navigation\.js.*$/, 'css/hshs-theme.css')
+            ? guess.replace(/js\/navigation\.js.*$/, 'css/hshs-theme.css?v=261203s2')
             : ('/css/hshs-theme.css');
         var link = document.createElement('link');
         link.id = 'hshs-theme-css';
