@@ -25,7 +25,7 @@
     var link = existing || document.createElement("link");
     link.id = "hshs-studio-css";
     link.rel = "stylesheet";
-    link.href = "/css/hshs-studio.css?v=261129cool1";
+    link.href = "/css/hshs-studio.css?v=261204cam1";
     if (!existing) document.head.appendChild(link);
   } catch (error) {
     console.warn("[HSHS] Studio stylesheet could not be prepared:", error);
