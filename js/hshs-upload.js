@@ -88,7 +88,7 @@
       link.rel = 'stylesheet';
       document.head.appendChild(link);
     }
-    link.href = '/css/hshs-studio.css?v=261129compose2';
+    link.href = '/css/hshs-studio.css?v=261204cam1';
   }
 
   function loadScript(src) {
