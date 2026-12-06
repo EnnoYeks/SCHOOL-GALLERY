@@ -21,10 +21,19 @@ async function call(method, path, body, isJson = true) {
     }
   };
   if (body) opts.body = isJson ? JSON.stringify(body) : body;
-  const res = await fetch(BASE + path, opts);
+  let res;
+  try {
+    res = await fetch(BASE + path, opts);
+  } catch (networkErr) {
+    const err = new Error((networkErr && networkErr.message) || "Failed to reach admin Worker");
+    err.status = 0;
+    throw err;
+  }
   if (!res.ok) {
-    let msg = res.statusText;
+    let msg = res.statusText || ("HTTP " + res.status);
     try { const j = await res.json(); msg = j.error || j.message || msg; } catch (e) {}
+    if (res.status === 401) msg = msg || "Unauthorized";
+    if (res.status === 403) msg = msg || "Forbidden";
     const err = new Error(msg);
     err.status = res.status;
     throw err;
