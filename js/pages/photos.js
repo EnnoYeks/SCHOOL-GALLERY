@@ -25,7 +25,7 @@
     if (document.querySelector('link[data-hshs-css="' + href + '"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = '/' + href + '?v=261129media2';
+    l.href = '/' + href + '?v=261206cards1';
     l.setAttribute('data-hshs-css', href);
     document.head.appendChild(l);
   }
@@ -51,8 +51,8 @@
     loadCss('css/photos-campus.css');
     loadCss('css/hshs-media-cards.css');
     if (!mountTemplate()) return;
-    await loadOnce('/js/hshs-media-cards.js?v=261129media2', 'hshs-media-cards');
-    await loadOnce('/js/photos.js?v=261129media2', 'hshs-leg-photos');
+    await loadOnce('/js/hshs-media-cards.js?v=261206cards1', 'hshs-media-cards');
+    await loadOnce('/js/photos.js?v=261206cards1', 'hshs-leg-photos');
     try {
       if (typeof global.startPhotos === 'function') global.startPhotos();
     } catch (e) {
@@ -61,18 +61,13 @@
   }
   function boot() {
     function go() { if (isPage()) mount(); }
-    if (global.HshsApp && global.HshsApp.whenReady) global.HshsApp.whenReady(go);
-    else document.addEventListener('hshs:foundation-ready', go, { once: true });
-    go();
-    setTimeout(go, 500);
-    setTimeout(function () {
-      if (document.querySelector('.loading-skeleton')) go();
-    }, 1400);
+    if (global.HshsApp && global.HshsApp.ready) {
+      global.HshsApp.ready.then(go);
+    } else {
+      go();
+    }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
-  document.addEventListener('hshs:page', function () {
-    if (!isPage()) return;
-    setTimeout(mount, 0);
-  });
+  document.addEventListener('hshs:page', function () { if (isPage()) mount(); });
 })(typeof window !== 'undefined' ? window : this);
