@@ -9,7 +9,14 @@
     return new Promise(function (res) {
       if (id && document.getElementById(id)) return res();
       var s = document.createElement('script'); if (id) s.id = id; s.src = src; s.async = false;
-      s.onload = function () { res(); }; s.onerror = function () { res(); }; document.head.appendChild(s);
+      s.onload = function () { res(); };
+      s.onerror = function () {
+        var msg = 'Failed to load script ' + src;
+        if (id === 'hshs-leg-admin') window.__hshsAdminApiLoadError = (window.__hshsAdminApiLoadError || '') + ' ' + msg;
+        console.error('[HSHS admin]', msg);
+        res();
+      };
+      document.head.appendChild(s);
     });
   }
   function loadModule(src, id) {
@@ -46,15 +53,15 @@
     loadCss('css/admin-intelligence.css', '261129intel2');
     loadCss('css/admin-home-hero.css', '261130hero1');
     try {
-      await loadModule(base() + 'js/admin-api.js?v=261206admin2', 'hshs-admin-api');
+      await loadModule(base() + 'js/admin-api.js?v=261206admin3', 'hshs-admin-api');
     } catch (err) {
       window.__hshsAdminApiLoadError = (err && err.message) || 'admin-api.js failed to load';
     }
-    await loadOnce(base() + 'js/admin.js?v=261206admin2', 'hshs-leg-admin');
+    await loadOnce(base() + 'js/admin.js?v=261206admin3', 'hshs-leg-admin');
     await loadOnce(base() + 'js/spotlight-admin.js?v=261130hof1', 'hshs-spotlight-admin');
-    await loadOnce(base() + 'js/admin-media-manager.js?v=261206admin2', 'hshs-admin-media-manager');
+    await loadOnce(base() + 'js/admin-media-manager.js?v=261206admin3', 'hshs-admin-media-manager');
     await loadOnce(base() + 'js/admin-modernize.js?v=261129drop1', 'hshs-admin-modernize');
-    await loadModule(base() + 'js/admin-intelligence.js?v=261206admin2', 'hshs-admin-intelligence');
+    await loadModule(base() + 'js/admin-intelligence.js?v=261206admin3', 'hshs-admin-intelligence');
     global['__hshs' + PAGE + 'Mounted'] = true;
     if (global.HshsRoute) global.HshsRoute.reveal();
   }
