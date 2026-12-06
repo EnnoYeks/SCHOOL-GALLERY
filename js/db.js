@@ -367,12 +367,18 @@ class Database {
                 }
                 return { count: countResult.count || 0, likes: totalLikes };
             }));
+            // Public campus glance: count registered students without requiring the viewer to be signed in.
+            // Try social client first, then the main client, so RLS on either path can still succeed.
             let totalStudents = null;
             try {
-                const uid = await this.getAuthenticatedUid();
-                if (uid) {
-                    const usersResult = await supabaseSocial.from("users").select("firebase_uid", { count: "exact", head: true });
-                    if (!usersResult.error) totalStudents = Number(usersResult.count || 0);
+                const clients = [supabaseSocial, supabase].filter(Boolean);
+                for (const client of clients) {
+                    const usersResult = await client.from("users").select("firebase_uid", { count: "exact", head: true });
+                    if (!usersResult.error) {
+                        totalStudents = Number(usersResult.count || 0);
+                        break;
+                    }
+                    console.warn("[HSHS] Student count query blocked:", usersResult.error && usersResult.error.message || usersResult.error);
                 }
             } catch (studentError) {
                 console.warn("[HSHS] Student count unavailable:", studentError && studentError.message || studentError);
@@ -399,111 +405,35 @@ class Database {
     async createContentReport(itemTable, itemId, reason, note = "") {
         const uid = await this.getAuthenticatedUid();
         if (!uid) throw new Error("Sign in to report content.");
-        if (!["posts", "photos", "videos"].includes(itemTable) || !itemId) throw new Error("Invalid content item.");
-        if (!["inappropriate", "bullying", "private_info", "spam", "other"].includes(reason)) throw new Error("Choose a report reason.");
-        const payload = { item_table: itemTable, item_id: itemId, reporter_id: uid, reason, note: String(note || "").trim().slice(0, 300) || null };
-        const { error } = await supabaseSocial.from("content_reports").insert(payload);
-        if (error && error.code === "23505") return { ok: true, duplicate: true };
-        if (error) throw error;
-        return { ok: true, duplicate: false };
-    }
-
-    async getVideoSocial(videoIds = []) {
-        const ids = Array.from(new Set((videoIds || []).filter(Boolean).map(String)));
-        const result = {
-            currentUserId: await this.getAuthenticatedUid(),
-            likeCounts: {},
-            commentCounts: {},
-            likedIds: [],
-            followedCreatorIds: []
+        const payload = {
+            reporter_id: uid,
+            item_table: String(itemTable || "").slice(0, 40),
+            item_id: String(itemId || "").slice(0, 80),
+            reason: String(reason || "other").slice(0, 80),
+            note: String(note || "").slice(0, 500)
         };
-        if (!ids.length) return result;
-
-        const [likesResult, commentCounts, followsResult] = await Promise.all([
-            supabaseSocial.from("likes").select("item_id,user_id").eq("type", "video").in("item_id", ids),
-            this.getCommentCounts("videos", ids).catch(async error => {
-                // Keep the feed readable before the secure comments migration is installed.
-                const fallback = await supabaseSocial.from("comments").select("post_id")
-                    .eq("collection", "videos").in("post_id", ids);
-                if (fallback.error) throw error;
-                const counts = {};
-                (fallback.data || []).forEach(row => {
-                    const id = String(row.post_id);
-                    counts[id] = (counts[id] || 0) + 1;
-                });
-                return counts;
-            }),
-            result.currentUserId
-                ? supabaseSocial.from("video_follows").select("creator_id").eq("follower_id", result.currentUserId)
-                : Promise.resolve({ data: [], error: null })
-        ]);
-
-        if (likesResult.error) throw likesResult.error;
-        if (followsResult.error) console.warn("[HSHS] Video follows are not ready:", followsResult.error.message);
-
-        (likesResult.data || []).forEach(row => {
-            const id = String(row.item_id);
-            result.likeCounts[id] = (result.likeCounts[id] || 0) + 1;
-            if (result.currentUserId && row.user_id === result.currentUserId) result.likedIds.push(id);
-        });
-        Object.assign(result.commentCounts, commentCounts || {});
-        (followsResult.data || []).forEach(row => {
-            if (row.creator_id) result.followedCreatorIds.push(String(row.creator_id));
-        });
-        return result;
+        const { data, error } = await supabaseSocial.from("content_reports").insert(payload).select().single();
+        if (error) throw error;
+        return data;
     }
 
-    async toggleVideoLike(videoId) {
+    async toggleFollow(creatorId) {
         const uid = await this.getAuthenticatedUid();
-        if (!uid) return { ok: false, requiresAuth: true, error: "Sign in to like videos." };
-        const id = String(videoId || "");
-        if (!id) return { ok: false, error: "Missing video ID." };
-
-        const existing = await supabaseSocial.from("likes")
-            .select("id")
-            .eq("item_id", id)
-            .eq("user_id", uid)
-            .eq("type", "video")
-            .maybeSingle();
-        if (existing.error) return { ok: false, error: existing.error.message };
-
-        if (existing.data) {
-            const removed = await supabaseSocial.from("likes").delete().eq("id", existing.data.id);
-            if (removed.error) return { ok: false, error: removed.error.message };
-            return { ok: true, liked: false };
-        }
-
-        const added = await supabaseSocial.from("likes")
-            .insert({ item_id: id, user_id: uid, type: "video" })
-            .select("id")
-            .single();
-        if (added.error) return { ok: false, error: added.error.message };
-        return { ok: true, liked: true };
-    }
-
-    async toggleVideoFollow(creatorId) {
-        const uid = await this.getAuthenticatedUid();
-        if (!uid) return { ok: false, requiresAuth: true, error: "Sign in to follow creators." };
+        if (!uid) throw new Error("Sign in to follow creators.");
         const creator = String(creatorId || "");
-        if (!creator || creator === uid) return { ok: false, error: "Invalid creator." };
-
-        const existing = await supabaseSocial.from("video_follows")
-            .select("creator_id")
+        if (!creator || creator === uid) return { ok: false, error: "Invalid creator" };
+        const existing = await supabaseSocial.from("follows")
+            .select("id")
             .eq("follower_id", uid)
             .eq("creator_id", creator)
             .maybeSingle();
         if (existing.error) return { ok: false, error: existing.error.message };
-
         if (existing.data) {
-            const removed = await supabaseSocial.from("video_follows")
-                .delete()
-                .eq("follower_id", uid)
-                .eq("creator_id", creator);
+            const removed = await supabaseSocial.from("follows").delete().eq("id", existing.data.id);
             if (removed.error) return { ok: false, error: removed.error.message };
             return { ok: true, following: false };
         }
-
-        const added = await supabaseSocial.from("video_follows")
+        const added = await supabaseSocial.from("follows")
             .insert({ follower_id: uid, creator_id: creator });
         if (added.error) return { ok: false, error: added.error.message };
         return { ok: true, following: true };
@@ -529,132 +459,11 @@ class Database {
                 };
             });
         } catch (error) {
-            console.warn("[HSHS] Comment profile details unavailable:", error && error.message);
+            console.warn("hydrateComments", error);
             return comments.map(row => ({ ...row, author_avatar: null, author_username: null }));
         }
     }
-
-    async getCommentCounts(collection, itemIds = []) {
-        const allowed = ["posts", "photos", "videos"];
-        const table = String(collection || "").trim().toLowerCase();
-        const ids = Array.from(new Set((itemIds || []).filter(Boolean).map(String)));
-        if (!allowed.includes(table)) throw new Error("Invalid comment collection.");
-        const counts = {};
-        if (!ids.length) return counts;
-        const { data, error } = await supabaseSocial.rpc("hshs_comment_counts", {
-            p_collection: table,
-            p_post_ids: ids
-        });
-        if (error) throw error;
-        (data || []).forEach(row => { counts[String(row.post_id)] = Number(row.comment_count || 0); });
-        ids.forEach(id => { if (counts[id] == null) counts[id] = 0; });
-        return counts;
-    }
-
-    async getComments(collection, itemId) {
-        const table = String(collection || "").trim().toLowerCase();
-        const id = String(itemId || "").trim();
-        if (!["posts", "photos", "videos"].includes(table)) throw new Error("Invalid comment collection.");
-        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
-            throw new Error("This item does not have a valid published media ID.");
-        }
-        const { data, error } = await supabaseSocial.from("comments")
-            .select("id,post_id,collection,text,author,author_id,created_at")
-            .eq("post_id", id)
-            .eq("collection", table)
-            .order("created_at", { ascending: true })
-            .limit(100);
-        if (error) throw error;
-        return this.hydrateComments(data || []);
-    }
-
-    async addComment(collection, itemId, commentText) {
-        const uid = await this.getAuthenticatedUid();
-        if (!uid) return { ok: false, requiresAuth: true, error: "Sign in to comment." };
-        const table = String(collection || "").trim().toLowerCase();
-        const id = String(itemId || "").trim();
-        const text = String(commentText == null ? "" : commentText).trim();
-        if (!["posts", "photos", "videos"].includes(table)) return { ok: false, error: "Invalid comment destination." };
-        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
-            return { ok: false, error: "This item is not available for comments yet." };
-        }
-        if (!text) return { ok: false, error: "Write a comment first." };
-        if (text.length > 240) return { ok: false, error: "Comments must be 240 characters or fewer." };
-
-        // Fail closed until the secure database migration exists. This prevents preview builds
-        // from writing into the live project's older unrestricted comments policy.
-        const readiness = await supabaseSocial.rpc("hshs_comment_counts", {
-            p_collection: table,
-            p_post_ids: [id]
-        });
-        if (readiness.error) {
-            return { ok: false, requiresMigration: true, error: "Secure comments setup is not installed yet. No comment was posted." };
-        }
-
-        // The database trigger derives author_id and author from the verified Firebase token/profile.
-        const { data, error } = await supabaseSocial.from("comments").insert({
-            post_id: id,
-            collection: table,
-            text
-        }).select("id,post_id,collection,text,author,author_id,created_at").single();
-        if (error) return { ok: false, error: error.message || "Comment could not be saved." };
-        const [comment] = await this.hydrateComments([data]);
-        return { ok: true, comment };
-    }
-
-    async deleteComment(collection, commentId) {
-        const uid = await this.getAuthenticatedUid();
-        if (!uid) return { ok: false, requiresAuth: true, error: "Sign in to delete comments." };
-        const table = String(collection || "").trim().toLowerCase();
-        const id = String(commentId || "").trim();
-        if (!["posts", "photos", "videos"].includes(table) || !id) return { ok: false, error: "Invalid comment." };
-        const { data, error } = await supabaseSocial.from("comments")
-            .delete()
-            .eq("id", id)
-            .eq("collection", table)
-            .select("id")
-            .maybeSingle();
-        if (error) return { ok: false, error: error.message || "Comment could not be deleted." };
-        return { ok: true, deleted: !!data };
-    }
-
-    async getVideoComments(videoId) {
-        return this.getComments("videos", videoId);
-    }
-
-    async addVideoComment(videoId, commentText) {
-        return this.addComment("videos", videoId, commentText);
-    }
-
-    async getById() { return null; }
-    async deletePost() { return false; }
-    async deleteVideo() { return false; }
-    async createComment(collection, itemId, text) { return this.addComment(collection, itemId, text); }
-    async addLike() { return false; }
-    async listChats() { return []; }
-    watchChats(uid, callback) {
-        if (typeof callback === "function") {
-            Promise.resolve().then(() => callback([], new Error("Chat backend is not configured.")));
-        }
-        return function () {};
-    }
-    async upsertChat() { return false; }
-    async listMessages() { return []; }
-    async sendMessage() { return null; }
-    async updateMessage() { return false; }
-    watchMessages(chatId, callback) {
-        if (typeof callback === "function") {
-            Promise.resolve().then(() => callback([], new Error("Chat backend is not configured.")));
-        }
-        return function () {};
-    }
-    realUid() { return ""; }
-    followDocId(a, b) { return String(a) + "_" + String(b); }
-    shapeUser(id, raw) { return { id, uid: id, ...(raw || {}) }; }
 }
 
 const db = new Database();
-window.db = db;
-document.dispatchEvent(new CustomEvent('hshs:db-ready'));
-export { db };
 export default db;
