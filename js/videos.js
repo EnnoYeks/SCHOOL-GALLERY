@@ -1,4 +1,4 @@
-/* videos.js — updated for premium cards. Full file retained with targeted changes. */
+/* videos.js — social cards: duration chips, creator row, is-noposter */
 class VideosPage {
     constructor() {
         this.videos = [];
@@ -33,7 +33,7 @@ class VideosPage {
         this.loading = true;
         if (!append) container.innerHTML = this.skeletons();
         try {
-            const mediaSlots = await import("/js/media-slots.js?v=261129media2");
+            const mediaSlots = await import("/js/media-slots.js?v=261206cards1");
             await mediaSlots.loadSlots(["videos_page"], { videos_page: container }, {
                 renderers: {
                     videos_page: (slot, items) => {
@@ -49,12 +49,14 @@ class VideosPage {
                                 video_url: item.videoUrl || item.src,
                                 thumbnailUrl: item.poster || "",
                                 thumbnail_url: item.poster || "",
+                                duration: Number(item.duration) > 0 ? Number(item.duration) : 0,
                                 likes: Number(item.likes) > 0 ? Number(item.likes) : null,
                                 views: Number(item.views) > 0 ? Number(item.views) : null,
                                 comments: Number(item.comments) > 0 ? Number(item.comments) : null,
                                 createdAt: item.createdAt,
                                 author: item.author || "",
                                 authorId: item.authorId || "",
+                                authorAvatar: item.authorAvatar || "",
                                 table: item.table || "videos",
                                 altText: item.altText || "",
                                 category: item.category || "",
@@ -151,60 +153,78 @@ class VideosPage {
     }
     statsRow(v){ const i=[]; if(Number(v.likes)>0) i.push('<span><svg aria-hidden="true"><use href="#i-heart"/></svg>'+this.num(v.likes)+'</span>'); if(Number(v.views)>0) i.push('<span><svg aria-hidden="true"><use href="#i-eye"/></svg>'+this.num(v.views)+'</span>'); if(Number(v.comments)>0) i.push('<span><svg aria-hidden="true"><use href="#i-message"/></svg>'+this.num(v.comments)+'</span>'); return i.length?'<div class="media-stats">'+i.join('')+'</div>':''; }
     featCard(v, index, first) {
+        const mc = window.HshsMediaCards || {};
         const title = String(v.title || '').trim();
         const thumb = this.attr(this.safeMedia(v.thumbnailUrl || v.thumbnail_url || v.thumbnail || v.posterUrl || ''));
         const author = v.author || v.creator || v.username || '';
         const date = v.createdAt ? this.ago(v.createdAt) : '';
-        const details = [author, date].filter(Boolean).join(' · ');
-        const report = this.reportButton(v);
+        const dur = mc.formatDuration ? mc.formatDuration(v.duration) : '';
+        const by = author
+          ? `<div class="card-by">${mc.avatarHtml ? mc.avatarHtml(author, v.authorAvatar || '') : ''}<span class="name">${this.escape(author)}</span>${date ? `<small>· ${this.escape(date)}</small>` : ''}</div>`
+          : '';
         const stats = this.statsRow(v);
         return `<article class="vibe-feat is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
-            ${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}${report}
+            ${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}
             <span class="play"><i><svg aria-hidden="true"><use href="#i-play"/></svg></i></span>
-            
-            <div class="meta">${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${stats}</div>
+            ${dur ? `<span class="card-duration">${this.escape(dur)}</span>` : ''}
+            <div class="meta">${title ? `<b>${this.escape(title)}</b>` : ''}${by}${stats}</div>
         </article>`;
     }
     rowCard(v, index) {
+        const mc = window.HshsMediaCards || {};
         const title = String(v.title || '').trim();
         const thumb = this.attr(this.safeMedia(v.thumbnailUrl || v.thumbnail_url || v.thumbnail || v.posterUrl || ''));
         const author = v.author || v.creator || v.username || '';
         const date = v.createdAt ? this.ago(v.createdAt) : '';
-        const details = [author, date].filter(Boolean).join(' · ');
-        const report = this.reportButton(v);
+        const dur = mc.formatDuration ? mc.formatDuration(v.duration) : '';
+        const by = author
+          ? `<div class="card-by">${mc.avatarHtml ? mc.avatarHtml(author, v.authorAvatar || '') : ''}<span class="name">${this.escape(author)}</span>${date ? `<small>· ${this.escape(date)}</small>` : ''}</div>`
+          : '';
         const stats = this.statsRow(v);
         return `<article class="vibe-row is-loading" role="button" tabindex="0" aria-label="Play ${this.escape(title || 'video')}" data-video-index="${index}" data-video-url="${this.attr(this.safeMedia(v.videoUrl || v.video_url || ''))}">
-            <div class="shot">${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}<span class="play"><i><svg aria-hidden="true"><use href="#i-play"/></svg></i></span></div>
-            <div class="copy">${report}${title ? `<b>${this.escape(title)}</b>` : ''}${details ? `<small>${this.escape(details)}</small>` : ''}${stats}</div>
+            <div class="shot">${thumb ? `<img src="${thumb}" alt="${this.escape(v.altText || title)}" loading="lazy" decoding="async">` : ''}<span class="play"><i><svg aria-hidden="true"><use href="#i-play"/></svg></i></span>${dur ? `<span class="card-duration">${this.escape(dur)}</span>` : ''}</div>
+            <div class="copy">${title ? `<b>${this.escape(title)}</b>` : ''}${by}${stats}</div>
         </article>`;
     }
-    reportButton(v) {
-        return '';
-    }
+    reportButton(v) { return ''; }
     enhanceCards() {
         if (!window.HshsMediaCards) return;
         document.querySelectorAll('[data-video-url]').forEach(el => {
             if (el.dataset.mediaChecked === '1') return;
             el.dataset.mediaChecked = '1';
             const img = el.querySelector('img');
-            const finish = ok => {
-                if (!ok) { el.remove(); return; }
+            const finish = (ok, info) => {
                 el.classList.remove('is-loading');
+                if (!ok) {
+                    el.classList.add('is-noposter');
+                    el.classList.add('is-loaded');
+                    return;
+                }
                 el.classList.add('is-loaded');
+                if (info && info.duration && !el.querySelector('.card-duration') && window.HshsMediaCards.formatDuration) {
+                    const chip = document.createElement('span');
+                    chip.className = 'card-duration';
+                    chip.textContent = window.HshsMediaCards.formatDuration(info.duration);
+                    const host = el.querySelector('.shot') || el;
+                    host.appendChild(chip);
+                }
             };
             const captureFallback = () => {
                 const url = el.getAttribute('data-video-url');
                 if (!url) { finish(false); return; }
-                window.HshsMediaCards.capturePoster(url, poster => {
-                    if (!poster) { finish(false); return; }
+                window.HshsMediaCards.capturePoster(url, (poster, info) => {
+                    if (!poster) { finish(false, info); return; }
                     const replacement = document.createElement('img');
                     replacement.alt = '';
                     replacement.src = poster;
-                    replacement.addEventListener('load', () => finish(true), { once: true });
-                    replacement.addEventListener('error', () => finish(false), { once: true });
+                    replacement.addEventListener('load', () => finish(true, info), { once: true });
+                    replacement.addEventListener('error', () => finish(false, info), { once: true });
                     if (img) img.replaceWith(replacement);
-                    else el.insertBefore(replacement, el.firstChild);
-                });
+                    else {
+                        const shot = el.querySelector('.shot');
+                        (shot || el).insertBefore(replacement, (shot || el).firstChild);
+                    }
+                }, el.getAttribute('data-video-id'));
             };
             if (img) {
                 if (img.complete) {
@@ -216,17 +236,7 @@ class VideosPage {
                 }
                 return;
             }
-            const url = el.getAttribute('data-video-url');
-            if (!url) { finish(false); return; }
-            window.HshsMediaCards.capturePoster(url, poster => {
-                if (!poster) { finish(false); return; }
-                const replacement = document.createElement('img');
-                replacement.alt = '';
-                replacement.src = poster;
-                replacement.addEventListener('load', () => finish(true), { once: true });
-                replacement.addEventListener('error', () => finish(false), { once: true });
-                el.insertBefore(replacement, el.firstChild);
-            });
+            captureFallback();
         });
     }
     skeletons(){return "<article class=\"vibe-skel-row\"><div class=\"frame vibe-shine\"></div><div class=\"lines\"><div class=\"line vibe-shine\"></div><div class=\"line short vibe-shine\"></div></div></article>".repeat(5);}
@@ -311,42 +321,22 @@ class VideosPage {
             reportButton.setAttribute("data-report-id", String(video.id || ""));
             reportButton.setAttribute("data-report-author", String(video.authorId || ""));
         }
+        this.setPlayIcon(false);
         player.play().catch(()=>{});
-        this.updateViews(video);
+        if (window.HshsMediaCards && video.id) window.HshsMediaCards.incrementViews(video.id);
     }
-    async updateViews(video){
-        if (!video?.id || !window.HshsMediaCards) return;
-        const saved = await window.HshsMediaCards.incrementViews(video.id);
-        if (saved) video.views = (+video.views || 0) + 1;
-    }
-    score(v){ return ((+v.likes||0)+(+v.comments||0))*4 + (+v.views||0); }
-    date(v){ if (!v) return 0; if (typeof v.toMillis === "function") return v.toMillis(); if (v.seconds) return v.seconds * 1000; const n = new Date(v).getTime(); return Number.isFinite(n) ? n : 0; }
-    ago(v){
-        if (window.HshsMediaCards && window.HshsMediaCards.timeAgo) return window.HshsMediaCards.timeAgo(v);
-        const n = this.date(v); if (!n) return "recently";
-        const sec = Math.max(0, (Date.now() - n) / 1000);
-        if (sec < 60) return "just now";
-        if (sec < 3600) return Math.floor(sec / 60) + "m";
-        if (sec < 86400) return Math.floor(sec / 3600) + "h";
-        if (sec < 604800) return Math.floor(sec / 86400) + "d";
-        return new Date(n).toLocaleDateString();
-    }
-    time(v){ if (!Number.isFinite(v)) return "0:00"; const s = Math.max(0, Math.floor(v)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
-    num(v){ return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(+v || 0); }
-    label(v){ return String(v || "").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()); }
-    escape(v){ return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c])); }
-    attr(v){ return this.escape(v); }
-    destroy(){
-        try { if (this._keyHandler) { document.removeEventListener("keydown", this._keyHandler); this._keyHandler = null; } } catch (_) {}
-        try { this.closePlayer(); } catch (_) {}
-    }
+    date(v){ return v ? new Date(v).getTime() : 0; }
+    score(v){ return (Number(v.likes)||0)*3 + (Number(v.views)||0) + (Number(v.comments)||0)*2; }
+    num(n){ return window.HshsMediaCards && window.HshsMediaCards.formatNumber ? window.HshsMediaCards.formatNumber(n) : String(n||0); }
+    time(s){ s=Math.floor(s||0); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+    ago(v){ return window.HshsMediaCards && window.HshsMediaCards.timeAgo ? window.HshsMediaCards.timeAgo(v) : ""; }
+    label(f){ return ({sports:"Sports",events:"Events",academics:"Academics",latest:"Latest",trending:"Trending"})[f] || f; }
+    escape(s){ return String(s||"").replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c])); }
+    attr(s){ return this.escape(s).replace(/`/g,''); }
+    destroy(){ if (this._keyHandler) document.removeEventListener("keydown", this._keyHandler); }
 }
-function startVideos() {
-  if (!document.getElementById("videosContainer")) return;
-  try { if (window.__hshsVideosPage && typeof window.__hshsVideosPage.destroy === "function") window.__hshsVideosPage.destroy(); } catch (e) {}
-  window.__hshsVideosPage = new VideosPage();
-}
+window.VideosPage = VideosPage;
+function startVideos(){ if (!document.getElementById("videosContainer")) return; try { if (window.__hshsVideosPage && window.__hshsVideosPage.destroy) window.__hshsVideosPage.destroy(); } catch(e){} window.__hshsVideosPage = new VideosPage(); }
+window.startVideos = startVideos;
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startVideos); else startVideos();
 document.addEventListener("hshs:page", startVideos);
-window.startVideos = startVideos;
-export { VideosPage };
