@@ -1,9 +1,9 @@
-import { adminApi } from "./admin-api.js?v=261130hero1";
+import { adminApi } from "./admin-api.js?v=261206admin2";
 
 (() => {
   "use strict";
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    "&":"&","<":"<",">":">",'"':""","'":"&#39;"
   })[c]);
   let busy = false;
 
@@ -76,7 +76,7 @@ import { adminApi } from "./admin-api.js?v=261130hero1";
   }
 
   function metric(label, value, note) {
-    const shown = value === null || value === undefined ? "—" : (/^-?\d+(\.\d+)?$/.test(String(value)) ? Number(value).toLocaleString() : String(value));
+    const shown = value === null || value === undefined ? "\u2014" : (/^-?\d+(\.\d+)?$/.test(String(value)) ? Number(value).toLocaleString() : String(value));
     return `<article class="hshs-intel-stat"><span>${esc(label)}</span><strong>${esc(shown)}</strong><small>${esc(note || "Live source")}</small></article>`;
   }
 
@@ -84,7 +84,7 @@ import { adminApi } from "./admin-api.js?v=261130hero1";
     const stats = document.getElementById("intelStats");
     const history = document.getElementById("intelHistory");
     if (!stats) return;
-    stats.innerHTML = '<div class="hshs-intel-skeleton">Refreshing live data…</div>';
+    stats.innerHTML = '<div class="hshs-intel-skeleton">Refreshing live data\u2026</div>';
     try {
       const result = await adminApi.intelligenceOverview();
       const m = result.metrics || {};
@@ -100,22 +100,29 @@ import { adminApi } from "./admin-api.js?v=261130hero1";
       const safety=document.getElementById("intelSafety");
       if(safety){
         const labels=[["private_info","Private information","Priority review"],["bullying","Bullying","Priority review"],["inappropriate","Inappropriate content","Review"],["spam","Spam","Routine review"],["other","Other","Review"]];
-        safety.innerHTML=labels.map(([key,label,priority])=>`<div class="hshs-intel-safety-item"><span>${esc(label)}</span><strong>${reasons[key] == null ? "—" : Number(reasons[key]).toLocaleString()}</strong><small>${esc(priority)}</small></div>`).join("");
+        safety.innerHTML=labels.map(([key,label,priority])=>`<div class="hshs-intel-safety-item"><span>${esc(label)}</span><strong>${reasons[key] == null ? "\u2014" : Number(reasons[key]).toLocaleString()}</strong><small>${esc(priority)}</small></div>`).join("");
       }
       const health=document.getElementById("intelHealth");
-      if(health) health.textContent=(result.status==="partial" ? "Some sources are unavailable or incomplete. " : "All configured sources responded. ")+(m.warnings||[]).join(" · ");
+      if(health) health.textContent=(result.status==="partial" ? "Some sources are unavailable or incomplete. " : "All configured sources responded. ")+(m.warnings||[]).join(" \u00b7 ");
       const reports = result.reports || [];
       const runs = result.runs || [];
       const rows = [
-        ...reports.map(r => ({kind:"Report · " + r.report_type, date:r.created_at, status:r.status, detail:r.period_start + " → " + r.period_end})),
-        ...runs.map(r => ({kind:"Automation · " + r.job_name, date:r.started_at, status:r.status, detail:r.trigger_type}))
+        ...reports.map(r => ({kind:"Report \u00b7 " + r.report_type, date:r.created_at, status:r.status, detail:r.period_start + " \u2192 " + r.period_end})),
+        ...runs.map(r => ({kind:"Automation \u00b7 " + r.job_name, date:r.started_at, status:r.status, detail:r.trigger_type}))
       ].sort((a,b) => String(b.date).localeCompare(String(a.date))).slice(0,12);
       history.innerHTML = rows.length ? rows.map(r =>
-        `<article class="hshs-intel-history-row"><div><strong>${esc(r.kind)}</strong><small>${esc(r.detail || "")} · ${esc(r.date || "")}</small></div><span class="state-${esc(r.status)}">${esc(r.status)}</span></article>`
+        `<article class="hshs-intel-history-row"><div><strong>${esc(r.kind)}</strong><small>${esc(r.detail || "")} \u00b7 ${esc(r.date || "")}</small></div><span class="state-${esc(r.status)}">${esc(r.status)}</span></article>`
       ).join("") : '<p class="hshs-intel-muted">No reports or automation runs yet.</p>';
     } catch (error) {
-      stats.innerHTML = '<p class="hshs-intel-error">Could not load live intelligence data. Check the Worker and migration setup.</p>';
-      if (history) history.innerHTML = `<p class="hshs-intel-error">${esc(error.message)}</p>`;
+      const detail = (error && error.message) || "Worker /admin/intelligence/overview failed";
+      const status = error && error.status;
+      const hint = status === 403 ? "Admin auth was rejected (403)." : status === 401 ? "Sign-in token rejected (401)." : status === 0 ? "Worker unreachable." : "Check Worker secrets (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) and that intelligence tables exist.";
+      stats.innerHTML = `<p class="hshs-intel-error">Intelligence unavailable. ${esc(detail)}</p><p class="hshs-intel-muted">${esc(hint)}</p>`;
+      const safety = document.getElementById("intelSafety");
+      if (safety) safety.innerHTML = `<p class="hshs-intel-error">Safety metrics unavailable.</p>`;
+      const health = document.getElementById("intelHealth");
+      if (health) health.textContent = "Intelligence offline: " + detail;
+      if (history) history.innerHTML = `<p class="hshs-intel-error">${esc(detail)}</p>`;
     }
   }
 
@@ -123,7 +130,7 @@ import { adminApi } from "./admin-api.js?v=261130hero1";
     if (busy) return;
     busy = true;
     const feedback = document.getElementById("intelReportFeedback");
-    if (feedback) feedback.textContent = "Generating " + type + " report…";
+    if (feedback) feedback.textContent = "Generating " + type + " report\u2026";
     try {
       const result = await adminApi.runIntelligence(type);
       if (feedback) feedback.textContent = result.message || "Report generated.";
@@ -138,7 +145,7 @@ import { adminApi } from "./admin-api.js?v=261130hero1";
     const output=document.getElementById("intelDraftOutput");
     const brief=String(input?.value||"").trim();
     if(!brief||!output)return;
-    output.textContent="Preparing draft…";
+    output.textContent="Preparing draft\u2026";
     try {
       const result=await adminApi.draftIntelligence(brief);
       output.textContent=result.draft||"No draft returned.";
@@ -165,7 +172,7 @@ import { adminApi } from "./admin-api.js?v=261130hero1";
     const answer = document.getElementById("intelAnswer");
     const question = String(input?.value || "").trim();
     if (!question || !answer) return;
-    answer.textContent = "Thinking…";
+    answer.textContent = "Thinking\u2026";
     try {
       const result = await adminApi.askIntelligence(question);
       answer.textContent = result.answer || "No answer returned.";
