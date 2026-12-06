@@ -84,6 +84,8 @@ function normalize(row, table, slot, item) {
     height: Number(row.height || 0) || null,
     poster,
     videoUrl: isVideo ? publicUrl(row.video_url || row.videoUrl || row.media_key || "") : "",
+    duration: isVideo ? (Number(row.duration || row.duration_seconds || 0) || null) : null,
+    authorAvatar: publicUrl(row.author_avatar || row.authorAvatar || row.avatar_url || row.photoURL || ""),
     createdAt: row.created_at || row.createdAt || null,
     likes: Number(row.likes ?? row.likes_count ?? 0),
     views: Number(row.views ?? row.views_count ?? 0),
