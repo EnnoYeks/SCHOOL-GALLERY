@@ -13,9 +13,17 @@
     });
   }
   function loadModule(src, id) {
-    return new Promise(function (res) {
+    return new Promise(function (res, rej) {
       if (id && document.getElementById(id)) return res();
-      var s = document.createElement('script'); if (id) s.id = id; s.type = 'module'; s.src = src; s.onload = function () { res(); }; s.onerror = function () { res(); }; document.head.appendChild(s);
+      var s = document.createElement('script'); if (id) s.id = id; s.type = 'module'; s.src = src;
+      s.onload = function () { res(); };
+      s.onerror = function () {
+        var msg = 'Failed to load module ' + src;
+        if (id === 'hshs-admin-api') window.__hshsAdminApiLoadError = msg;
+        console.error('[HSHS admin]', msg);
+        rej(new Error(msg));
+      };
+      document.head.appendChild(s);
     });
   }
   function loadCss(href, version) {
@@ -37,12 +45,16 @@
     loadCss('css/admin-modern.css', '261129drop1');
     loadCss('css/admin-intelligence.css', '261129intel2');
     loadCss('css/admin-home-hero.css', '261130hero1');
-    await loadModule(base() + 'js/admin-api.js?v=261206admin1', 'hshs-admin-api');
-    await loadOnce(base() + 'js/admin.js?v=261130hero1', 'hshs-leg-admin');
+    try {
+      await loadModule(base() + 'js/admin-api.js?v=261206admin2', 'hshs-admin-api');
+    } catch (err) {
+      window.__hshsAdminApiLoadError = (err && err.message) || 'admin-api.js failed to load';
+    }
+    await loadOnce(base() + 'js/admin.js?v=261206admin2', 'hshs-leg-admin');
     await loadOnce(base() + 'js/spotlight-admin.js?v=261130hof1', 'hshs-spotlight-admin');
-    await loadOnce(base() + 'js/admin-media-manager.js?v=261128medsecure1', 'hshs-admin-media-manager');
+    await loadOnce(base() + 'js/admin-media-manager.js?v=261206admin2', 'hshs-admin-media-manager');
     await loadOnce(base() + 'js/admin-modernize.js?v=261129drop1', 'hshs-admin-modernize');
-    await loadModule(base() + 'js/admin-intelligence.js?v=261130hero1', 'hshs-admin-intelligence');
+    await loadModule(base() + 'js/admin-intelligence.js?v=261206admin2', 'hshs-admin-intelligence');
     global['__hshs' + PAGE + 'Mounted'] = true;
     if (global.HshsRoute) global.HshsRoute.reveal();
   }
