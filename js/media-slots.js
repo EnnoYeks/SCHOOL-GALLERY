@@ -1,11 +1,7 @@
 /**
- * Media slots — load core from last known-good commit, then ensure
- * gallery/photos skeletons show while data is fetching.
+ * Media slots — local core + gallery/photos skeletons while fetching.
  */
-const CORE_URL =
-  "https://cdn.jsdelivr.net/gh/EnnoYeks/SCHOOL-GALLERY@300f6cc6/js/media-slots.js";
-
-const core = await import(CORE_URL);
+const core = await import("/js/media-slots-core.js?v=261206cards1");
 
 function showGalleryFeedSkeleton(container, count) {
   if (!container) return;
@@ -53,7 +49,6 @@ function preloadSkeletons(containers, options) {
       showPhotosSkeleton(container, options.skeletonCount || 6);
       return;
     }
-    // Keep template skeletons; if empty, use core showSkeleton
     if (!container.children.length && typeof core.showSkeleton === "function") {
       core.showSkeleton(container, container.dataset.mediaSlotLayout || "grid", options.skeletonCount || 3);
     }
