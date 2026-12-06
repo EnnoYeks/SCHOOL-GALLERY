@@ -102,6 +102,35 @@ html body .mobile-tabbar .tab-upload-btn,
   border-color: transparent !important;
 }
 
+/* Full standalone pill — used on all error / empty Retry buttons */
+.hshs-retry-pill {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  min-height: 40px;
+  padding: 0 18px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font: inherit;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  cursor: pointer;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--btn) 38%, transparent);
+  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+.hshs-retry-pill:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--btn) 48%, transparent);
+}
+.hshs-retry-pill:active {
+  transform: scale(0.97);
+}
+
 .mobile-tabbar .tab-ico,
 .mobile-tabbar .tab-cloud {
   width: 22px;
@@ -142,7 +171,8 @@ html body .mobile-tabbar .tab-upload-btn,
   color: transparent !important;
 }
 .home-feature-empty,
-.home-trend-empty {
+.home-trend-empty,
+.home-load-error {
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -152,14 +182,9 @@ html body .mobile-tabbar .tab-upload-btn,
   background: var(--p-surface) !important;
   border-radius: 18px !important;
 }
-.home-feature-empty .hshs-retry-pill {
+.home-feature-empty .hshs-retry-pill,
+.home-load-error .hshs-retry-pill {
   margin-top: 6px;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  font-weight: 800;
-  cursor: pointer;
 }
 :root {
   --sk-base: color-mix(in srgb, var(--p-bg-2) 70%, var(--p-surface));
