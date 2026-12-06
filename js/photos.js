@@ -22,6 +22,7 @@
       this.setupFilters();
       this.setupSearch();
       this.setupModal();
+      this.bindGrid();
       await this.loadPhotos();
     }
     setupFilters() {
@@ -41,7 +42,7 @@
       var grid = document.getElementById('masonryGrid');
       if (!grid) return;
       try {
-        var mediaSlots = await import('/js/media-slots.js?v=261129media2');
+        var mediaSlots = await import('/js/media-slots.js?v=261206cards1');
         await mediaSlots.loadSlots(['photos_page'], { photos_page: grid }, {
           renderers: {
             photos_page: (slot, items) => {
@@ -70,6 +71,7 @@
                   createdAt: item.createdAt,
                   author: item.author || '',
                   authorId: item.authorId || '',
+                  authorAvatar: item.authorAvatar || '',
                   table: item.table || 'photos',
                   altText: item.altText || '',
                   category: item.category || ''
@@ -140,13 +142,41 @@
         if (cats.indexOf(f) !== -1) btn.hidden = !have[f];
       });
     }
+    bindGrid() {
+      var grid = document.getElementById('masonryGrid');
+      if (!grid || grid.dataset.socialWired === '1') return;
+      grid.dataset.socialWired = '1';
+      var self = this;
+      grid.addEventListener('click', function (event) {
+        var like = event.target.closest('.like-btn');
+        if (like) {
+          event.preventDefault();
+          event.stopPropagation();
+          var card = like.closest('.photo-card');
+          var id = card && card.getAttribute('data-photo-id');
+          var photo = self.photos.find(function (p) { return String(p.id) === String(id); });
+          if (photo) self.toggleLike(photo, card);
+          return;
+        }
+        var open = event.target.closest('.photo-open');
+        if (open) {
+          var card = open.closest('.photo-card');
+          var id = card && card.getAttribute('data-photo-id');
+          var photo = self.photos.find(function (p) { return String(p.id) === String(id); });
+          if (photo) self.openModal(photo);
+        }
+      });
+    }
     createPhotoCard(photo) {
+      var mc = window.HshsMediaCards || {};
       var card = document.createElement('article');
-      card.className = 'photo-card';
+      card.className = 'photo-card is-loading';
       card.setAttribute('data-photo-id', String(photo.id || photo.mediaKey || photo.media_key || ''));
       if (photo.width && photo.height) card.style.aspectRatio = String(photo.width) + ' / ' + String(photo.height);
-      card.style.setProperty('--photo-dominant', photo.dominantColor || '#10245a');
-      card.classList.add('is-loading');
+      var open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'photo-open';
+      open.setAttribute('aria-label', 'Open photo');
       var img = document.createElement('img');
       img.className = 'photo-image';
       img.alt = photo.altText || photo.title || '';
@@ -155,92 +185,99 @@
       if (photo.width) img.width = Number(photo.width);
       if (photo.height) img.height = Number(photo.height);
       if (photo.focalX != null && photo.focalY != null) img.style.objectPosition = (Number(photo.focalX) * 100) + '% ' + (Number(photo.focalY) * 100) + '%';
-      var processedBase = photo.processedKey || photo.processed_key || '';
-      var availableWidths = [320, 640, 960, 1440].filter(function (width) { return Number(photo.width) >= width; });
-      var processedUrl = processedBase && Number(photo.width) >= 320 && window.HshsStorage && window.HshsStorage.publicUrl
-        ? window.HshsStorage.publicUrl(processedBase) : '';
       if (photo.srcSet) {
         img.srcset = photo.srcSet;
         img.sizes = '(max-width: 639px) 50vw, (max-width: 1023px) 33vw, (max-width: 1439px) 25vw, 20vw';
-        img.src = photo.image || '';
-      } else if (processedUrl && availableWidths.length) {
-        img.srcset = availableWidths.map(function (width) {
-          return window.HshsStorage.publicUrl(processedBase + '-' + width + '.webp') + ' ' + width + 'w';
-        }).join(', ');
-        img.sizes = '(max-width: 639px) 50vw, (max-width: 1023px) 33vw, (max-width: 1439px) 25vw, 20vw';
-        var selectedWidth = availableWidths.indexOf(640) !== -1 ? 640 : availableWidths[availableWidths.length - 1];
-        img.src = window.HshsStorage.publicUrl(processedBase + '-' + selectedWidth + '.webp');
-      } else {
-        img.src = photo.image || '';
       }
-      function markImageLoaded() { card.classList.add('is-loaded'); card.classList.remove('is-loading'); }
+      img.src = photo.image || '';
+      function markImageLoaded() { card.classList.add('is-loaded'); card.classList.remove('is-loading', 'is-error'); }
       img.addEventListener('load', markImageLoaded, { once: true });
-      var imageFailed = img.complete && img.naturalWidth === 0;
-      if (img.complete && !imageFailed) markImageLoaded();
+      if (img.complete && img.naturalWidth > 0) markImageLoaded();
       img.addEventListener('error', function () {
-        card.remove();
-        var grid = document.getElementById('masonryGrid');
-        if (grid && !grid.querySelector('.photo-card')) grid.hidden = true;
+        card.classList.add('is-error');
+        card.classList.remove('is-loading');
       }, { once: true });
+      open.appendChild(img);
+      var like = document.createElement('button');
+      like.type = 'button';
+      like.className = 'like-btn';
+      like.setAttribute('aria-label', 'Like photo');
+      like.setAttribute('aria-pressed', likedSet().has(String(photo.id || '')) ? 'true' : 'false');
+      var isLiked = likedSet().has(String(photo.id || ''));
+      like.innerHTML = '<svg><use href="' + (isLiked ? '#i-heart-fill' : '#i-heart') + '"/></svg>';
+      if (isLiked) like.classList.add('liked');
       var cap = document.createElement('div');
       cap.className = 'photo-caption';
       var title = String(photo.title || '').trim();
-      var author = photo.author || photo.username || photo.userName || '';
-      var dateValue = photo.createdAt || photo.created_at;
-      var dateLabel = dateValue ? (window.HshsMediaCards && window.HshsMediaCards.timeAgo
-        ? window.HshsMediaCards.timeAgo(dateValue) : '') : '';
-      var shortCaption = String(photo.description || photo.caption || '').trim();
-      if (shortCaption.length > 90) shortCaption = shortCaption.slice(0, 87).trim() + '…';
+      var by = document.createElement('div');
+      by.className = 'card-by';
+      var author = photo.author || photo.username || '';
+      var avatar = (mc.avatarHtml ? mc.avatarHtml(author, photo.authorAvatar || '') : '');
+      var dateLabel = photo.createdAt && mc.timeAgo ? mc.timeAgo(photo.createdAt) : '';
+      by.innerHTML = avatar + (author ? '<span class="name"></span>' : '') + (dateLabel ? '<small></small>' : '');
+      if (author) by.querySelector('.name').textContent = author;
+      if (dateLabel) by.querySelector('small').textContent = '· ' + dateLabel;
+      if (title) {
+        var strong = document.createElement('strong');
+        strong.textContent = title;
+        cap.appendChild(strong);
+      }
+      if (author || dateLabel) cap.appendChild(by);
       var statsParts = [];
       if (Number(photo.likes) > 0) statsParts.push('<span><svg aria-hidden="true"><use href="#i-heart"/></svg> ' + fmt(photo.likes) + '</span>');
       if (Number(photo.views) > 0) statsParts.push('<span><svg aria-hidden="true"><use href="#i-eye"/></svg> ' + fmt(photo.views) + '</span>');
       if (Number(photo.comments) > 0) statsParts.push('<span><svg aria-hidden="true"><use href="#i-message"/></svg> ' + fmt(photo.comments) + '</span>');
-      var stats = statsParts.length ? '<div class="media-stats">' + statsParts.join('') + '</div>' : '';
-      cap.innerHTML = (title ? '<strong></strong>' : '') + (shortCaption ? '<span class="photo-short-caption"></span>' : '') + stats;
-      if (title) cap.querySelector('strong').textContent = title;
-      if (shortCaption) cap.querySelector('.photo-short-caption').textContent = shortCaption;
-      card.appendChild(img);
-      var like = document.createElement('button');
-      like.type = 'button'; like.className = 'like-btn'; like.setAttribute('aria-label', 'Like photo');
-      var liked = likedSet();
-      var isLiked = liked.has(String(photo.id || ''));
-      like.innerHTML = '<svg><use href="' + (isLiked ? '#i-heart-fill' : '#i-heart') + '"/></svg>';
-      if (isLiked) like.classList.add('liked');
-      like.addEventListener('click', async function (event) {
-        event.stopPropagation();
-        if (!photo.id || like.classList.contains('liked')) return;
-        var sb = window.supabase;
-        if (!sb || typeof sb.rpc !== 'function') return;
-        like.disabled = true;
-        like.classList.add('heart-pop');
-        window.setTimeout(function () { like.classList.remove('heart-pop'); }, 450);
-        try {
-          var result = await sb.rpc('increment_photo_likes', { photo_id: photo.id });
-          if (result && result.error) throw result.error;
-          like.classList.add('liked');
-          like.innerHTML = '<svg><use href="#i-heart-fill"/></svg>';
-          photo.likes = (Number(photo.likes) || 0) + 1;
-          var set = likedSet();
-          set.add(String(photo.id));
-          saveLiked(set);
-          var statsEl = cap.querySelector('.media-stats');
-          if (statsEl) {
-            var parts = [];
-            if (Number(photo.likes) > 0) parts.push('<span><svg aria-hidden="true"><use href="#i-heart"/></svg> ' + fmt(photo.likes) + '</span>');
-            if (Number(photo.views) > 0) parts.push('<span><svg aria-hidden="true"><use href="#i-eye"/></svg> ' + fmt(photo.views) + '</span>');
-            if (Number(photo.comments) > 0) parts.push('<span><svg aria-hidden="true"><use href="#i-message"/></svg> ' + fmt(photo.comments) + '</span>');
-            statsEl.innerHTML = parts.join('');
-            if (!parts.length) statsEl.remove();
-          }
-        } catch (error) {
-          console.warn('[HSHS] Could not save photo like:', error && error.message);
-          like.setAttribute('aria-label', 'Could not save like. Try again.');
-        } finally { like.disabled = false; }
-      });
+      if (statsParts.length) {
+        var stats = document.createElement('div');
+        stats.className = 'media-stats';
+        stats.innerHTML = statsParts.join('');
+        cap.appendChild(stats);
+      }
+      card.appendChild(open);
       card.appendChild(like);
       card.appendChild(cap);
-      card.addEventListener('click', this.openModal.bind(this, photo));
-      return imageFailed ? null : card;
+      return card;
+    }
+    async toggleLike(photo, card) {
+      if (!photo || !photo.id) return;
+      var like = card && card.querySelector('.like-btn');
+      if (!like || like.classList.contains('liked') || like.disabled) return;
+      var sb = window.supabase;
+      if (!sb || typeof sb.rpc !== 'function') return;
+      var prevLikes = Number(photo.likes) || 0;
+      like.disabled = true;
+      like.classList.add('liked', 'heart-pop');
+      like.setAttribute('aria-pressed', 'true');
+      like.innerHTML = '<svg><use href="#i-heart-fill"/></svg>';
+      photo.likes = prevLikes + 1;
+      var set = likedSet();
+      set.add(String(photo.id));
+      saveLiked(set);
+      var statsEl = card.querySelector('.media-stats');
+      if (statsEl) {
+        var parts = [];
+        if (Number(photo.likes) > 0) parts.push('<span><svg aria-hidden="true"><use href="#i-heart"/></svg> ' + fmt(photo.likes) + '</span>');
+        if (Number(photo.views) > 0) parts.push('<span><svg aria-hidden="true"><use href="#i-eye"/></svg> ' + fmt(photo.views) + '</span>');
+        if (Number(photo.comments) > 0) parts.push('<span><svg aria-hidden="true"><use href="#i-message"/></svg> ' + fmt(photo.comments) + '</span>');
+        statsEl.innerHTML = parts.join('');
+      }
+      window.setTimeout(function () { like.classList.remove('heart-pop'); }, 450);
+      try {
+        var result = await sb.rpc('increment_photo_likes', { photo_id: photo.id });
+        if (result && result.error) throw result.error;
+      } catch (error) {
+        console.warn('[HSHS] Could not save photo like:', error && error.message);
+        photo.likes = prevLikes;
+        like.classList.remove('liked');
+        like.setAttribute('aria-pressed', 'false');
+        like.innerHTML = '<svg><use href="#i-heart"/></svg>';
+        var set2 = likedSet();
+        set2.delete(String(photo.id));
+        saveLiked(set2);
+        like.setAttribute('aria-label', 'Could not save like. Try again.');
+      } finally {
+        like.disabled = false;
+      }
     }
     setupSearch() {
       var self = this;
