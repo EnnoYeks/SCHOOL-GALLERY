@@ -72,7 +72,7 @@
     }
     if (state === 'success') return;
     var html = state === 'error'
-      ? (opts.error || '<div class="hshs-section-state hshs-error"><strong>Could not load this section</strong><button type="button" data-hshs-retry>Retry</button></div>')
+      ? (opts.error || '<div class="hshs-section-state hshs-error"><strong>Could not load this section</strong><button type="button" class="hshs-retry-pill" data-hshs-retry>Retry</button></div>')
       : (opts.empty || '<div class="hshs-section-state hshs-empty"><strong>Nothing here yet</strong></div>');
     host.insertAdjacentHTML('beforeend', html);
     var retry = host.querySelector('[data-hshs-retry]');
@@ -113,7 +113,7 @@
       return '<div class="hshs-section-state hshs-empty"><strong>' + (title || 'Nothing here yet') + '</strong>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>';
     },
     error: function (title) {
-      return '<div class="hshs-section-state hshs-error"><strong>' + (title || 'Could not load this section') + '</strong><button type="button" data-hshs-retry>Retry</button></div>';
+      return '<div class="hshs-section-state hshs-error"><strong>' + (title || 'Could not load this section') + '</strong><button type="button" class="hshs-retry-pill" data-hshs-retry>Retry</button></div>';
     }
   };
 
