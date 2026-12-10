@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const worker = fs.readFileSync("worker/hshs-r2-sign.js", "utf8");
 const db = fs.readFileSync("js/db.js", "utf8");
 const migration = fs.readFileSync("supabase/migrations/20261210000000_security_hardening_rls_and_public_profiles.sql", "utf8");
+const commentsMigration = fs.readFileSync("supabase/migrations/20261130130000_unified_comments.sql", "utf8");
 
 test("student publishing is authenticated and server-owned", () => {
   assert.match(worker, /url\.pathname === "\/content" && request\.method === "POST"/);
@@ -46,10 +47,22 @@ test("RLS migration protects profiles and removes browser writes", () => {
   assert.match(migration, /security_invoker = true/);
   assert.match(migration, /drop policy if exists "App manage users"/);
   assert.match(migration, /drop policy if exists "Public read users"/);
+  assert.match(migration, /drop policy if exists "App insert comments"/);
+  assert.match(migration, /drop policy if exists "App insert likes"/);
+  assert.match(migration, /revoke all privileges on public\.likes from public, anon, authenticated/);
   assert.match(migration, /auth\.jwt\(\) ->> 'iss'/);
   assert.match(migration, /auth\.jwt\(\) ->> 'aud'/);
   assert.match(migration, /grant update \(username, full_name, photo_url, bio, class_year, house\) on public\.users to anon, authenticated/);
   assert.match(migration, /revoke all privileges on public\.posts, public\.photos, public\.videos, public\.events from public, anon, authenticated/);
   assert.match(migration, /current_setting\('request\.jwt\.claim\.sub', true\)/);
   assert.doesNotMatch(migration, /security definer/i);
+});
+
+test("comments use the Firebase issuer, audience and subject rather than trusting browser identity", () => {
+  assert.match(commentsMigration, /auth\.jwt\(\) ->> 'iss'/);
+  assert.match(commentsMigration, /auth\.jwt\(\) ->> 'aud'/);
+  assert.match(commentsMigration, /auth\.jwt\(\) ->> 'sub'/);
+  assert.match(commentsMigration, /Firebase users insert own comments anon/);
+  assert.match(commentsMigration, /new\.author_id := verified_uid/);
+  assert.doesNotMatch(commentsMigration, /auth\.jwt\(\) ->> 'role'/);
 });
