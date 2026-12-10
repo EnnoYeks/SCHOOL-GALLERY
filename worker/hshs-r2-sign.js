@@ -60,11 +60,14 @@ export default {
       let published = false;
       try {
         for (const table of ["posts", "photos", "videos"]) {
-          const params = { select: "id", media_key: "eq." + key, limit: "1" };
-          if (table === "posts") params.status = "eq.published";
-          else params.or = "(status.is.null,status.eq.published)";
-          const rows = await intelligenceRequest(env, table, params);
-          if (Array.isArray(rows) && rows.length) { published = true; break; }
+          for (const field of ["media_key", "poster_key"]) {
+            const params = { select: "id", [field]: "eq." + key, limit: "1" };
+            if (table === "posts") params.or = "(status.eq.published,is_official.eq.true)";
+            else params.or = "(status.is.null,status.eq.published)";
+            const rows = await intelligenceRequest(env, table, params);
+            if (Array.isArray(rows) && rows.length) { published = true; break; }
+          }
+          if (published) break;
         }
       } catch (e) {
         return reply({ error: "Media publication status could not be verified" }, 503, false);
@@ -890,6 +893,13 @@ function studentContentPayload(body, target, uid) {
   const posterKey = String(body.poster_key || body.posterKey || "").trim().slice(0, 500);
   const processedKey = String(body.processed_key || body.processedKey || "").trim().slice(0, 500);
   if (![imageUrl, videoUrl, thumbnailUrl].every(isAllowedMediaRef)) return { ok: false, error: "Media must use HSHS R2 or a local /assets/ path." };
+  const submittedKeys = new Set([mediaKey, posterKey, processedKey].filter(Boolean));
+  for (const ref of [imageUrl, videoUrl, thumbnailUrl]) {
+    if (ref.startsWith(PUBLIC_MEDIA_BASE + "/")) {
+      const refKey = ref.slice((PUBLIC_MEDIA_BASE + "/").length);
+      if (!submittedKeys.has(refKey)) return { ok: false, error: "R2 media URL must match an uploaded media key." };
+    }
+  }
   for (const key of [mediaKey, posterKey, processedKey]) {
     if (key && (!isUserMediaKey(key) || key.startsWith("admin/"))) return { ok: false, error: "Invalid media object key." };
   }
