@@ -144,7 +144,7 @@ class Database {
         const mediaKinds = kind === "all" ? ["posts", "photos", "videos"] :
             (["posts", "photos", "videos"].includes(kind) ? [kind] : []);
         const tasks = mediaKinds.map(async table => {
-            const columns = ["title", "description", "caption"];
+            const columns = ["title", "description"];
             const requests = columns.map(async column => {
                 let q = supabase.from(table).select("*").ilike(column, pattern)
                     .order("created_at", { ascending: false }).limit(20);
