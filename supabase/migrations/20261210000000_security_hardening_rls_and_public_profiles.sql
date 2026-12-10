@@ -80,7 +80,7 @@ create policy "HSHS users self update"
   using (firebase_uid = (current_setting('request.jwt.claim.sub', true)))
   with check (firebase_uid = (current_setting('request.jwt.claim.sub', true)));
 
-revoke insert, delete, update, select on public.users from anon, authenticated;
+revoke all privileges on public.users from public, anon, authenticated;
 -- Public profile fields only: the view runs with invoker privileges, so grant only these columns.
 grant select (id, firebase_uid, username, full_name, photo_url) on public.users to anon, authenticated;
 drop policy if exists "HSHS users public profile read" on public.users;
@@ -94,10 +94,8 @@ grant update (username, full_name, photo_url, bio, class_year, house) on public.
 drop policy if exists "hshs_public_insert_posts" on public.posts;
 drop policy if exists "hshs_public_insert_photos" on public.photos;
 drop policy if exists "hshs_public_insert_videos" on public.videos;
-revoke insert, update, delete on public.posts from anon, authenticated;
-revoke insert, update, delete on public.photos from anon, authenticated;
-revoke insert, update, delete on public.videos from anon, authenticated;
-revoke insert, update, delete on public.events from anon, authenticated;
+revoke all privileges on public.posts, public.photos, public.videos, public.events from public, anon, authenticated;
+grant select on public.posts, public.photos, public.videos, public.events to anon, authenticated;
 
 -- Temporary narrow bridge (commented; enable only if current publish flow still needs browser insert).
 -- If enabled, also keep the BEFORE trigger below that forces safe column values.
