@@ -202,6 +202,7 @@ export default {
     if (url.pathname === "/content" && request.method === "POST") {
       const verified = await verifyFirebaseToken(request);
       if (!verified.ok) return reply({ error: verified.error }, verified.status, false);
+      if (verified.emailVerified !== true) return reply({ error: "Verify your email before publishing." }, 403, false);
       let body = {};
       try { body = await request.json(); } catch (e) { return reply({ error: "Invalid JSON" }, 400, false); }
       const target = String(body.target || "posts");
@@ -942,6 +943,7 @@ function studentContentPayload(body, target, uid) {
     author_id: uid,
     featured: false,
     likes: 0,
+    views: 0,
     comments: 0,
     status: "published",
     width,
@@ -951,7 +953,6 @@ function studentContentPayload(body, target, uid) {
   if (target === "posts") {
     row.author_role = "user";
     row.is_official = false;
-    row.views = 0;
     row.shares = 0;
     const type = String(body.type || "photo").toLowerCase();
     row.type = ["photo", "video", "text"].includes(type) ? type : "photo";
@@ -963,7 +964,6 @@ function studentContentPayload(body, target, uid) {
     row.video_url = videoUrl || "";
     row.poster_key = posterKey || null;
     row.duration = body.duration == null ? null : String(body.duration).slice(0, 40);
-    row.views = 0;
     row.shares = 0;
   }
   if (processedKey) row.processed_key = processedKey;
