@@ -55,7 +55,7 @@ create policy "HSHS public events read"
 
 -- 3. users is NOT world-readable. Public profile view only.
 create or replace view public.public_profiles
-with (security_barrier = true) as
+with (security_invoker = true, security_barrier = true) as
 select
   id,
   firebase_uid,
@@ -78,8 +78,12 @@ create policy "HSHS users self update"
   using (firebase_uid = (current_setting('request.jwt.claim.sub', true)))
   with check (firebase_uid = (current_setting('request.jwt.claim.sub', true)));
 
-revoke insert, delete, update on public.users from anon, authenticated;
-grant select on public.users to authenticated;
+revoke insert, delete, update, select on public.users from anon, authenticated;
+-- Public profile fields only: the view runs with invoker privileges, so grant only these columns.
+grant select (id, firebase_uid, username, full_name, photo_url) on public.users to anon, authenticated;
+create policy "HSHS users public profile read"
+  on public.users for select to anon, authenticated
+  using (true);
 -- Only non-privileged public profile fields may be changed from an authenticated session.
 grant update (username, full_name, photo_url) on public.users to authenticated;
 
