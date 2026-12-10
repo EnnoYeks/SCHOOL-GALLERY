@@ -208,7 +208,14 @@ export default {
       const target = String(body.target || "posts");
       if (!ALLOWED.has(target)) return reply({ error: "Invalid target" }, 400, false);
       if (!bucket) return reply({ error: "Media storage is unavailable" }, 503, false);
-      const validation = studentContentPayload(body, target, verified.uid);
+      let displayName = "";
+      try {
+        const profiles = await intelligenceRequest(env, "users", {
+          select: "full_name", firebase_uid: "eq." + verified.uid, limit: "1"
+        });
+        if (Array.isArray(profiles) && profiles[0] && profiles[0].full_name) displayName = String(profiles[0].full_name);
+      } catch (e) {}
+      const validation = studentContentPayload(body, target, verified.uid, displayName);
       if (!validation.ok) return reply({ error: validation.error }, 400, false);
 
       // Every R2 object referenced by a student submission must belong to that Firebase UID.
@@ -898,7 +905,7 @@ function supabaseClient(env) {
   };
 }
 
-function studentContentPayload(body, target, uid) {
+function studentContentPayload(body, target, uid, verifiedName) {
   const title = String(body.title || "").trim().slice(0, 200);
   const description = String(body.description || body.caption || "").trim().slice(0, 2000);
   const category = String(body.category || "events").trim().slice(0, 40);
@@ -939,7 +946,7 @@ function studentContentPayload(body, target, uid) {
     thumbnail_url: thumbnailUrl || "",
     media_key: mediaKey,
     media_provider: mediaKey ? "cloudflare-r2" : null,
-    author: String(body.author || "HSHS Student").trim().slice(0, 80) || "HSHS Student",
+    author: String(verifiedName || "HSHS Student").trim().slice(0, 80) || "HSHS Student",
     author_id: uid,
     featured: false,
     likes: 0,
