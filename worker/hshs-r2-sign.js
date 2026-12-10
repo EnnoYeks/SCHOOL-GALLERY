@@ -59,10 +59,11 @@ export default {
 
       let published = false;
       try {
-        const lookupFields = { posts: ["media_key"], photos: ["media_key"], videos: ["media_key", "poster_key", "preview_key"] };
+        const lookupFields = { posts: ["media_key", "processed_key"], photos: ["media_key", "processed_key"], videos: ["media_key", "poster_key", "preview_key", "processed_key"] };
         for (const table of Object.keys(lookupFields)) {
           for (const field of lookupFields[table]) {
-            const params = { select: "id", [field]: "eq." + key, limit: "1" };
+            const lookupValue = field === "processed_key" ? key.replace(/\/(?:thumb|medium|large)\.webp$/i, "") : key;
+            const params = { select: "id", [field]: "eq." + lookupValue, limit: "1" };
             if (table === "posts") params.or = "(status.eq.published,and(is_official.eq.true,status.is.null))";
             else params.or = "(status.is.null,status.eq.published)";
             const rows = await intelligenceRequest(env, table, params);
@@ -217,6 +218,19 @@ export default {
         try { object = await bucket.head(key); } catch (e) { return reply({ error: "Could not verify uploaded media ownership" }, 503, false); }
         if (!object || !object.customMetadata || object.customMetadata.uid !== verified.uid) {
           return reply({ error: "Media is missing or does not belong to this account" }, 403, false);
+        }
+      }
+      // Image variants are stored below the processed_key prefix. Verify every expected object
+      // before persisting the prefix because the admin cleanup route later uses it for deletion.
+      if (validation.data.processed_key) {
+        const prefix = validation.data.processed_key.replace(/\/+$/, "");
+        if (!/^media\/[a-zA-Z0-9_-]+$/.test(prefix)) return reply({ error: "Invalid processed media prefix" }, 400, false);
+        for (const name of ["thumb", "medium", "large"]) {
+          let variant;
+          try { variant = await bucket.head(prefix + "/" + name + ".webp"); } catch (e) { return reply({ error: "Could not verify processed media ownership" }, 503, false); }
+          if (!variant || !variant.customMetadata || variant.customMetadata.uid !== verified.uid) {
+            return reply({ error: "Processed media is missing or does not belong to this account" }, 403, false);
+          }
         }
       }
       const sb = supabaseClient(env);
