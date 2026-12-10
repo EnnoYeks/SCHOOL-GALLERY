@@ -47,6 +47,63 @@ export default {
       return reply({ ok: true, service: "hshs-r2-sign" }, 200, isAdminRoute);
     }
 
+    if (url.pathname === "/media" && request.method === "GET") {
+      if (!bucket) return reply({ error: "No R2 binding" }, 500, false);
+      const key = String(url.searchParams.get("key") || "");
+      if (!key || key.startsWith("/") || key.includes("..") || !isUserMediaKey(key)) {
+        return reply({ error: "Invalid media key" }, 400, false);
+      }
+      let head;
+      try { head = await bucket.head(key); } catch (e) { return reply({ error: "Media lookup unavailable" }, 503, false); }
+      if (!head) return reply({ error: "Media not found" }, 404, false);
+
+      let published = false;
+      try {
+        for (const table of ["posts", "photos", "videos"]) {
+          const params = { select: "id", media_key: "eq." + key, limit: "1" };
+          if (table === "posts") params.status = "eq.published";
+          else params.or = "(status.is.null,status.eq.published)";
+          const rows = await intelligenceRequest(env, table, params);
+          if (Array.isArray(rows) && rows.length) { published = true; break; }
+        }
+      } catch (e) {
+        return reply({ error: "Media publication status could not be verified" }, 503, false);
+      }
+
+      let owner = false;
+      const verified = await verifyFirebaseToken(request);
+      if (verified.ok && head.customMetadata && head.customMetadata.uid === verified.uid) owner = true;
+      if (!published && !owner) return reply({ error: "Media is not publicly available" }, verified.ok ? 403 : 401, false);
+
+      const rangeHeader = request.headers.get("Range") || "";
+      let range = null;
+      if (rangeHeader) {
+        const match = rangeHeader.match(/^bytes=(\\d+)-(\\d*)$/);
+        if (!match) return new Response(null, { status: 416, headers: { "Content-Range": "bytes */" + head.size } });
+        const start = Number(match[1]);
+        const end = match[2] ? Math.min(Number(match[2]), head.size - 1) : head.size - 1;
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || start >= head.size) {
+          return new Response(null, { status: 416, headers: { "Content-Range": "bytes */" + head.size } });
+        }
+        range = { offset: start, length: end - start + 1 };
+      }
+      let object;
+      try { object = await bucket.get(key, range ? { range } : undefined); } catch (e) { return reply({ error: "Media read failed" }, 502, false); }
+      if (!object) return reply({ error: "Media not found" }, 404, false);
+      const headers = new Headers();
+      headers.set("Content-Type", object.httpMetadata && object.httpMetadata.contentType || head.httpMetadata && head.httpMetadata.contentType || "application/octet-stream");
+      headers.set("Accept-Ranges", "bytes");
+      headers.set("Cache-Control", published ? "public, max-age=60" : "private, no-store");
+      if (object.httpEtag || head.httpEtag) headers.set("ETag", object.httpEtag || head.httpEtag);
+      if (range) {
+        headers.set("Content-Range", "bytes " + range.offset + "-" + (range.offset + range.length - 1) + "/" + head.size);
+        headers.set("Content-Length", String(range.length));
+      } else if (Number.isFinite(head.size)) {
+        headers.set("Content-Length", String(head.size));
+      }
+      return new Response(object.body, { status: range ? 206 : 200, headers });
+    }
+
     // Existing public routes
     if (url.pathname === "/list" && request.method === "GET") {
       const verified = await verifyFirebaseToken(request);
@@ -133,6 +190,35 @@ export default {
       } catch (e) {
         return reply({ slides: [], error: "Hero settings unavailable" }, 503, false);
       }
+    }
+
+    // Authenticated student publishing. All writes use the Worker service-role client;
+    // author identity and privileged flags are derived here, never from the browser.
+    if (url.pathname === "/content" && request.method === "POST") {
+      const verified = await verifyFirebaseToken(request);
+      if (!verified.ok) return reply({ error: verified.error }, verified.status, false);
+      let body = {};
+      try { body = await request.json(); } catch (e) { return reply({ error: "Invalid JSON" }, 400, false); }
+      const target = String(body.target || "posts");
+      if (!ALLOWED.has(target)) return reply({ error: "Invalid target" }, 400, false);
+      if (!bucket) return reply({ error: "Media storage is unavailable" }, 503, false);
+      const validation = studentContentPayload(body, target, verified.uid);
+      if (!validation.ok) return reply({ error: validation.error }, 400, false);
+
+      // Every R2 object referenced by a student submission must belong to that Firebase UID.
+      const mediaKeys = [validation.data.media_key, validation.data.poster_key].filter(Boolean);
+      for (const key of new Set(mediaKeys)) {
+        if (!isUserMediaKey(key)) return reply({ error: "Invalid media object key" }, 400, false);
+        let object;
+        try { object = await bucket.head(key); } catch (e) { return reply({ error: "Could not verify uploaded media ownership" }, 503, false); }
+        if (!object || !object.customMetadata || object.customMetadata.uid !== verified.uid) {
+          return reply({ error: "Media is missing or does not belong to this account" }, 403, false);
+        }
+      }
+      const sb = supabaseClient(env);
+      const { data, error } = await sb.from(target).insert(validation.data).select("*").single();
+      if (error) return reply({ error: error.message || "Publishing failed" }, 500, false);
+      return reply(data, 201, false);
     }
 
     // Admin routes
@@ -791,6 +877,72 @@ function supabaseClient(env) {
       };
     }
   };
+}
+
+function studentContentPayload(body, target, uid) {
+  const title = String(body.title || "").trim().slice(0, 200);
+  const description = String(body.description || body.caption || "").trim().slice(0, 2000);
+  const category = String(body.category || "events").trim().slice(0, 40);
+  const imageUrl = String(body.image_url || body.imageUrl || body.image || "").trim().slice(0, 1000);
+  const videoUrl = String(body.video_url || body.videoUrl || "").trim().slice(0, 1000);
+  const thumbnailUrl = String(body.thumbnail_url || body.thumbnailUrl || imageUrl).trim().slice(0, 1000);
+  const mediaKey = String(body.media_key || body.mediaKey || "").trim().slice(0, 500);
+  const posterKey = String(body.poster_key || body.posterKey || "").trim().slice(0, 500);
+  const processedKey = String(body.processed_key || body.processedKey || "").trim().slice(0, 500);
+  if (![imageUrl, videoUrl, thumbnailUrl].every(isAllowedMediaRef)) return { ok: false, error: "Media must use HSHS R2 or a local /assets/ path." };
+  for (const key of [mediaKey, posterKey, processedKey]) {
+    if (key && (!isUserMediaKey(key) || key.startsWith("admin/"))) return { ok: false, error: "Invalid media object key." };
+  }
+  if (target === "photos" && !mediaKey) return { ok: false, error: "Photo requires an uploaded R2 object." };
+  if (target === "videos" && !mediaKey) return { ok: false, error: "Video requires an uploaded R2 object." };
+  if (target === "posts" && !description && !mediaKey && !imageUrl) return { ok: false, error: "Post requires text or uploaded media." };
+  const width = body.width == null ? null : Number(body.width);
+  const height = body.height == null ? null : Number(body.height);
+  if (width !== null && (!Number.isSafeInteger(width) || width <= 0 || width > 20000)) return { ok: false, error: "Invalid media width." };
+  if (height !== null && (!Number.isSafeInteger(height) || height <= 0 || height > 20000)) return { ok: false, error: "Invalid media height." };
+  const eventId = body.event_id || body.eventId || null;
+  if (eventId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(eventId))) return { ok: false, error: "Invalid event id." };
+
+  const row = {
+    title: title || (target === "photos" ? "Photo" : target === "videos" ? "Video" : "Untitled moment"),
+    description,
+    category,
+    class_tag: null,
+    image: imageUrl || thumbnailUrl || "",
+    image_url: imageUrl || "",
+    thumbnail_url: thumbnailUrl || "",
+    media_key: mediaKey,
+    media_provider: mediaKey ? "cloudflare-r2" : null,
+    author: String(body.author || "HSHS Student").trim().slice(0, 80) || "HSHS Student",
+    author_id: uid,
+    author_role: "user",
+    is_official: false,
+    featured: false,
+    likes: 0,
+    views: 0,
+    comments: 0,
+    shares: 0,
+    status: "published",
+    width,
+    height,
+    event_id: eventId ? String(eventId) : null
+  };
+  if (target === "posts") {
+    const type = String(body.type || "photo").toLowerCase();
+    row.type = ["photo", "video", "text"].includes(type) ? type : "photo";
+    row.destinations = Array.isArray(body.destinations) ? body.destinations.filter(v => ["gallery", "photos", "vibe", "buzz", "spotlight", "memories", "trending"].includes(v)).slice(0, 8) : ["gallery"];
+    row.sound_id = body.sound_id || body.soundId || null;
+    row.filter = body.filter ? String(body.filter).slice(0, 40) : null;
+  }
+  if (target === "videos") {
+    row.video_url = videoUrl || "";
+    row.poster_key = posterKey || null;
+    row.duration = body.duration == null ? null : String(body.duration).slice(0, 40);
+  }
+  if (processedKey) row.processed_key = processedKey;
+  const altText = body.alt_text || body.altText;
+  if (altText) row.alt_text = String(altText).slice(0, 150);
+  return { ok: true, data: row };
 }
 
 function contentPayload(body, target, uid, partial = false) {
