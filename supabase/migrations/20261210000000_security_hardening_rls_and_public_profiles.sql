@@ -19,12 +19,12 @@ alter table if exists public.content_reports enable row level security;
 drop policy if exists "HSHS public posts read" on public.posts;
 create policy "HSHS public posts read"
   on public.posts for select to anon, authenticated
-  using (status = 'published' or is_official is true);
+  using (status = 'published' or (is_official is true and status is null));
 
 drop policy if exists "HSHS published posts cap" on public.posts;
 create policy "HSHS published posts cap"
   on public.posts as restrictive for select to anon, authenticated
-  using (status = 'published' or is_official is true);
+  using (status = 'published' or (is_official is true and status is null));
 
 -- photos / videos: status null or published
 drop policy if exists "HSHS public photos read" on public.photos;
@@ -81,6 +81,7 @@ create policy "HSHS users self update"
 revoke insert, delete, update, select on public.users from anon, authenticated;
 -- Public profile fields only: the view runs with invoker privileges, so grant only these columns.
 grant select (id, firebase_uid, username, full_name, photo_url) on public.users to anon, authenticated;
+drop policy if exists "HSHS users public profile read" on public.users;
 create policy "HSHS users public profile read"
   on public.users for select to anon, authenticated
   using (true);
