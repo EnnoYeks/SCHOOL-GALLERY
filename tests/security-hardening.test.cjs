@@ -13,7 +13,9 @@ test("student publishing is authenticated and server-owned", () => {
   assert.match(worker, /row\.author_role = "user"/);
   assert.match(worker, /row\.is_official = false/);
   assert.match(worker, /featured: false/);
-  assert.match(worker, /head\.customMetadata\.uid !== verified\.uid/);
+  assert.match(worker, /object\.customMetadata\.uid !== verified\.uid/);
+  assert.match(worker, /validation\.data\.processed_key/);
+  assert.match(worker, /variant\.customMetadata\.uid !== verified\.uid/);
 });
 
 test("private media is served only to its owner or when published", () => {
@@ -22,7 +24,8 @@ test("private media is served only to its owner or when published", () => {
   assert.match(worker, /head\.customMetadata\.uid === verified\.uid/);
   assert.match(worker, /if \(!published && !owner\)/);
   assert.match(worker, /Cache-Control/);
-  assert.match(worker, /Content-Range/);\n  assert.match(worker, /field === "processed_key"/);
+  assert.match(worker, /Content-Range/);
+  assert.match(worker, /field === "processed_key"/);
 });
 
 test("browser publishing no longer inserts directly into Supabase", () => {
@@ -43,9 +46,7 @@ test("RLS migration protects profiles and removes browser writes", () => {
   assert.match(migration, /drop policy if exists "App manage users"/);
   assert.match(migration, /drop policy if exists "Public read users"/);
   assert.match(migration, /grant update \(username, full_name, photo_url, bio, class_year, house\)/);
-  assert.match(migration, /revoke insert, update, delete on public\.posts from anon, authenticated/);
-  assert.match(migration, /revoke insert, update, delete on public\.photos from anon, authenticated/);
-  assert.match(migration, /revoke insert, update, delete on public\.videos from anon, authenticated/);
+  assert.match(migration, /revoke all privileges on public\.posts, public\.photos, public\.videos, public\.events from public, anon, authenticated/);
   assert.match(migration, /current_setting\('request\.jwt\.claim\.sub', true\)/);
   assert.doesNotMatch(migration, /security definer/i);
 });
