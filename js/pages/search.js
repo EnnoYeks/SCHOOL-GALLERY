@@ -7,6 +7,7 @@
   var TIMER = 0;
   var KEY = 'hshsWorldSearchRecent';
   var lastQ = '';
+  var requestSequence = 0;
 
   function isPage() {
     try {
@@ -25,7 +26,7 @@
     if (document.querySelector('link[data-hshs-search-css]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = base() + 'css/hshs-account.css?v=261002follow1';
+    l.href = base() + 'css/hshs-account.css?v=261210s1';
     l.setAttribute('data-hshs-search-css', '1');
     document.head.appendChild(l);
     var s = document.createElement('link');
@@ -84,7 +85,9 @@
       (on ? 'Following' : 'Follow') + '</button></article>';
   }
   function mediaCell(p) {
-    var href = window.HshsPaths ? HshsPaths.href(isVideo(p) ? 'videos' : 'photos') : (isVideo(p) ? '/videos/' : '/photos/');
+    var route = isVideo(p) ? 'videos' : 'photos';
+    var baseHref = window.HshsPaths ? HshsPaths.href(route) : (isVideo(p) ? '/videos/' : '/photos/');
+    var href = baseHref + (p.id != null && p.id !== '' ? '?id=' + encodeURIComponent(p.id) : '?q=' + encodeURIComponent(p.title || ''));
     return '<a class="hs-cell" href="' + href + '" title="' + esc(p.title || 'Moment') + '">' +
       (mediaOf(p) ? '<img src="' + esc(mediaOf(p)) + '" alt="" loading="lazy">' : '') +
       (isVideo(p) ? '<i class="fas fa-play mark"></i>' : '') +
@@ -144,18 +147,23 @@
     var posts = [];
     var photos = [];
     var videos = [];
-    try {
-      if (g.HshsPeople && g.HshsPeople.search) people = await g.HshsPeople.search(q);
-      else if (g.db && g.db.searchUsers) people = await g.db.searchUsers(q, 24);
-      if ((!people || !people.length) && g.HshsLocalSocial) people = g.HshsLocalSocial.search(q);
-    } catch (e) { people = []; }
-    try { if (g.db && g.db.getPosts) posts = await g.db.getPosts(40, 0); } catch (e) {}
-    try { if (g.db && g.db.getPhotos) photos = await g.db.getPhotos(40, 0); } catch (e) {}
-    try { if (g.db && g.db.getVideos) videos = await g.db.getVideos(24, 0); } catch (e) {}
-    if (q) {
-      posts = (posts || []).filter(function (p) { return matchText(p, q); });
-      photos = (photos || []).filter(function (p) { return matchText(p, q); });
-      videos = (videos || []).filter(function (p) { return matchText(p, q); });
+    var requests = [];
+    if (q.length >= 2) {
+      try {
+        if (g.HshsPeople && g.HshsPeople.search) people = await g.HshsPeople.search(q);
+        else if (g.db && g.db.searchUsers) people = await g.db.searchUsers(q, 24);
+        if ((!people || !people.length) && g.HshsLocalSocial) people = g.HshsLocalSocial.search(q);
+      } catch (e) { people = []; }
+    }
+    if (q.length >= 2 && g.db && typeof g.db.search === 'function') {
+      requests = await Promise.allSettled([
+        g.db.search(q, 'posts'),
+        g.db.search(q, 'photos'),
+        g.db.search(q, 'videos')
+      ]);
+      posts = requests[0].status === 'fulfilled' ? requests[0].value : [];
+      photos = requests[1].status === 'fulfilled' ? requests[1].value : [];
+      videos = requests[2].status === 'fulfilled' ? requests[2].value : [];
     }
     return { people: realPeople(people), posts: posts || [], photos: photos || [], videos: videos || [] };
   }
@@ -188,9 +196,10 @@
   async function run(q) {
     q = String(q || '').trim();
     lastQ = q;
+    var currentRequest = ++requestSequence;
     var clear = $('hsSearchClear');
     if (clear) clear.hidden = q.length === 0;
-    if (q.length < 1) {
+    if (q.length < 2) {
       showHome(true);
       return;
     }
@@ -203,7 +212,7 @@
       media.innerHTML = (g.HshsPaint && g.HshsPaint.markup) ? g.HshsPaint.markup.feed(4) : '<article class="hshs-sk-card"></article><article class="hshs-sk-card"></article>';
     }
     var data = await gather(q);
-    if (lastQ !== q) return;
+    if (currentRequest !== requestSequence || lastQ !== q) return;
     paintResults(data, q);
     saveRecent(q);
     paintRecents();
