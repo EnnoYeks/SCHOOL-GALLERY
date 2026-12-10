@@ -110,7 +110,7 @@ revoke insert, update, delete on public.events from anon, authenticated;
 --     and author_role = 'user'
 --     and is_official = false
 --     and featured = false
---     and status in ('published', 'pending')
+--     and status = 'published'
 --   );
 -- (Similar policies can be added for photos/videos if required. Prefer moving all inserts to the Worker.)
 
@@ -135,7 +135,7 @@ begin
       new.is_official := false;
     end if;
     new.featured := false;
-    if new.status is null or new.status not in ('published', 'pending') then
+    if new.status is null or new.status <> 'published' then
       new.status := 'published';
     end if;
   elsif tg_op = 'UPDATE' then
