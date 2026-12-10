@@ -1,7 +1,7 @@
 // ============================================
 // HSHS WORLD — DATABASE LAYER
 // Supabase (posts, photos, videos, events)
-// Firebase Auth + Cloudflare R2 stay as-is
+// Firebase Auth + Cloudflare R2; publishing writes are Worker-only
 // ============================================
 
 import { supabase, supabaseSocial, auth } from "./config.js";
@@ -144,14 +144,20 @@ class Database {
         const mediaKinds = kind === "all" ? ["posts", "photos", "videos"] :
             (["posts", "photos", "videos"].includes(kind) ? [kind] : []);
         const tasks = mediaKinds.map(async table => {
-            let q = supabase.from(table).select("*")
-                .or(`title.ilike.${pattern},description.ilike.${pattern},caption.ilike.${pattern}`)
-                .order("created_at", { ascending: false }).limit(20);
-            if (table === "posts") q = q.eq("status", "published");
-            else q = q.or("status.is.null,status.eq.published");
-            const { data, error } = await q;
-            if (error) throw error;
-            return (data || []).map(row => ({
+            const columns = ["title", "description", "caption"];
+            const requests = columns.map(async column => {
+                let q = supabase.from(table).select("*").ilike(column, pattern)
+                    .order("created_at", { ascending: false }).limit(20);
+                if (table === "posts") q = q.eq("status", "published");
+                else q = q.or("status.is.null,status.eq.published");
+                const { data, error } = await q;
+                if (error) throw error;
+                return data || [];
+            });
+            const groups = await Promise.all(requests);
+            const unique = new Map();
+            groups.flat().forEach(row => { if (row && row.id != null && !unique.has(String(row.id))) unique.set(String(row.id), row); });
+            return Array.from(unique.values()).sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)).slice(0, 30).map(row => ({
                 kind: table === "videos" ? "video" : table === "photos" ? "photo" : (String(row.type || "").toLowerCase().includes("video") ? "video" : "post"),
                 title: row.title || row.caption || row.description || "Untitled",
                 username: row.author_username || row.username || row.author || "",
@@ -164,11 +170,15 @@ class Database {
         if (kind === "all" || kind === "users" || kind === "user") {
             tasks.push((async () => {
                 try {
-                    const { data, error } = await supabase.from("public_profiles").select("id,firebase_uid,full_name,username,photo_url")
-                        .or(`full_name.ilike.${pattern},username.ilike.${pattern}`)
-                        .limit(20);
-                    if (error) throw error;
-                    return (data || []).map(row => ({
+                    const [nameResult, usernameResult] = await Promise.all([
+                        supabase.from("public_profiles").select("id,firebase_uid,full_name,username,photo_url").ilike("full_name", pattern).limit(20),
+                        supabase.from("public_profiles").select("id,firebase_uid,full_name,username,photo_url").ilike("username", pattern).limit(20)
+                    ]);
+                    if (nameResult.error) throw nameResult.error;
+                    if (usernameResult.error) throw usernameResult.error;
+                    const profiles = new Map();
+                    [...(nameResult.data || []), ...(usernameResult.data || [])].forEach(row => { if (row && row.id != null) profiles.set(String(row.id), row); });
+                    return Array.from(profiles.values()).map(row => ({
                         kind: "user", title: row.full_name || row.username || "Student",
                         username: row.username || "", uid: row.firebase_uid || row.id || "",
                         category: "account", image: row.photo_url || "", id: row.id
@@ -259,6 +269,23 @@ class Database {
         }
     }
 
+    async insertContent(target, payload) {
+        const user = auth?.currentUser;
+        if (!user || user.isAnonymous) throw new Error("Sign in with your HSHS account before publishing.");
+        const configured = window.__R2 || (window.CONFIG && window.CONFIG.r2) || {};
+        const base = String(configured.signUrl || "").replace(/\\/sign\\/?$/i, "").replace(/\\/$/, "");
+        if (!base) throw new Error("HSHS publishing service is not configured.");
+        const token = await user.getIdToken();
+        const response = await fetch(base + "/content", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({ ...payload, target })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Publishing failed (" + response.status + ").");
+        return this.normalizeItem(result);
+    }
+
     async createPost(data) {
         validateMediaInput(data);
         try {
@@ -293,9 +320,7 @@ class Database {
             };
             if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
             if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
-            const { data: row, error } = await supabaseSocial.from("posts").insert(payload).select().single();
-            if (error) throw error;
-            return this.normalizeItem(row);
+            return await this.insertContent("posts", payload);
         } catch (error) {
             console.error("createPost failed:", error);
             throw error;
@@ -328,9 +353,7 @@ class Database {
             };
             if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
             if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
-            const { data: row, error } = await supabaseSocial.from("photos").insert(payload).select().single();
-            if (error) throw error;
-            return this.normalizeItem(row);
+            return await this.insertContent("photos", payload);
         } catch (error) {
             console.error("createPhoto failed:", error);
             throw error;
@@ -367,9 +390,7 @@ class Database {
             if (videoData.posterKey || videoData.poster_key) payload.poster_key = videoData.posterKey || videoData.poster_key;
             if (videoData.altText || videoData.alt_text) payload.alt_text = String(videoData.altText || videoData.alt_text).slice(0, 150);
             if (videoData.eventId || videoData.event_id) payload.event_id = videoData.eventId || videoData.event_id;
-            const { data: row, error } = await supabaseSocial.from("videos").insert(payload).select().single();
-            if (error) throw error;
-            return this.normalizeItem(row);
+            return await this.insertContent("videos", payload);
         } catch (error) {
             console.error("createVideo failed:", error);
             throw error;
