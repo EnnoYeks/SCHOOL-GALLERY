@@ -273,7 +273,7 @@ class Database {
         const user = auth?.currentUser;
         if (!user || user.isAnonymous) throw new Error("Sign in with your HSHS account before publishing.");
         const configured = window.__R2 || (window.CONFIG && window.CONFIG.r2) || {};
-        const base = String(configured.signUrl || "").replace(/\\/sign\\/?$/i, "").replace(/\\/$/, "");
+        const base = String(configured.signUrl || "").replace(/\/sign\/?$/i, "").replace(/\/$/, "");
         if (!base) throw new Error("HSHS publishing service is not configured.");
         const token = await user.getIdToken();
         const response = await fetch(base + "/content", {
