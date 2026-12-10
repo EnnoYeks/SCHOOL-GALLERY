@@ -134,6 +134,48 @@ class Database {
         return this.queryTable("videos", limitCount, offset);
     }
 
+    async search(query, kind = "all") {
+        const raw = String(query == null ? "" : query).trim();
+        if (raw.length < 2) return [];
+        const safe = raw.replace(/[%,_]/g, char => "\\" + char).replace(/,/g, "\\,");
+        const pattern = "%" + safe + "%";
+        const mediaKinds = kind === "all" ? ["posts", "photos", "videos"] :
+            (["posts", "photos", "videos"].includes(kind) ? [kind] : []);
+        const tasks = mediaKinds.map(async table => {
+            let q = supabase.from(table).select("*")
+                .or("title.ilike." + pattern + ",description.ilike." + pattern + ",caption.ilike." + pattern)
+                .order("created_at", { ascending: false }).limit(20);
+            if (table === "posts") q = q.eq("status", "published");
+            else q = q.or("status.is.null,status.eq.published").or("title.ilike." + pattern + ",description.ilike." + pattern + ",caption.ilike." + pattern);
+            const { data, error } = await q;
+            if (error) throw error;
+            return (data || []).map(row => ({
+                kind: table === "videos" ? "video" : table === "photos" ? "photo" : (String(row.type || "").toLowerCase().includes("video") ? "video" : "post"),
+                title: row.title || row.caption || row.description || "Untitled",
+                username: row.author_username || row.username || row.author || "",
+                uid: row.author_id || row.authorId || "",
+                category: row.category || table.replace(/s$/, ""),
+                image: row.image_url || row.image || row.thumbnail_url || row.thumbnailUrl || "",
+                id: row.id
+            }));
+        });
+        if (kind === "all" || kind === "users" || kind === "user") {
+            tasks.push((async () => {
+                const { data, error } = await supabaseSocial.from("users").select("id,firebase_uid,full_name,username,photo_url")
+                    .or("full_name.ilike." + pattern + ",username.ilike." + pattern)
+                    .limit(20);
+                if (error) throw error;
+                return (data || []).map(row => ({
+                    kind: "user", title: row.full_name || row.username || "Student",
+                    username: row.username || "", uid: row.firebase_uid || row.id || "",
+                    category: "account", image: row.photo_url || "", id: row.id
+                }));
+            })());
+        }
+        const settled = await Promise.allSettled(tasks);
+        return settled.filter(item => item.status === "fulfilled").flatMap(item => item.value);
+    }
+
     async getFeatured(limitCount = 4) {
         try {
             const tables = ["posts", "photos", "videos"];
@@ -401,69 +443,7 @@ class Database {
         const user = auth?.currentUser;
         return user && !user.isAnonymous ? user.uid : null;
     }
-
-    async createContentReport(itemTable, itemId, reason, note = "") {
-        const uid = await this.getAuthenticatedUid();
-        if (!uid) throw new Error("Sign in to report content.");
-        const payload = {
-            reporter_id: uid,
-            item_table: String(itemTable || "").slice(0, 40),
-            item_id: String(itemId || "").slice(0, 80),
-            reason: String(reason || "other").slice(0, 80),
-            note: String(note || "").slice(0, 500)
-        };
-        const { data, error } = await supabaseSocial.from("content_reports").insert(payload).select().single();
-        if (error) throw error;
-        return data;
-    }
-
-    async toggleFollow(creatorId) {
-        const uid = await this.getAuthenticatedUid();
-        if (!uid) throw new Error("Sign in to follow creators.");
-        const creator = String(creatorId || "");
-        if (!creator || creator === uid) return { ok: false, error: "Invalid creator" };
-        const existing = await supabaseSocial.from("follows")
-            .select("id")
-            .eq("follower_id", uid)
-            .eq("creator_id", creator)
-            .maybeSingle();
-        if (existing.error) return { ok: false, error: existing.error.message };
-        if (existing.data) {
-            const removed = await supabaseSocial.from("follows").delete().eq("id", existing.data.id);
-            if (removed.error) return { ok: false, error: removed.error.message };
-            return { ok: true, following: false };
-        }
-        const added = await supabaseSocial.from("follows")
-            .insert({ follower_id: uid, creator_id: creator });
-        if (added.error) return { ok: false, error: added.error.message };
-        return { ok: true, following: true };
-    }
-
-    async hydrateComments(rows = []) {
-        const comments = Array.isArray(rows) ? rows : [];
-        const uids = Array.from(new Set(comments.map(row => String(row.author_id || "")).filter(Boolean)));
-        if (!uids.length) return comments.map(row => ({ ...row, author_avatar: null, author_username: null }));
-        try {
-            const { data: profiles, error } = await supabaseSocial.from("users")
-                .select("firebase_uid,full_name,username,photo_url")
-                .in("firebase_uid", uids);
-            if (error) throw error;
-            const byUid = new Map((profiles || []).map(profile => [String(profile.firebase_uid), profile]));
-            return comments.map(row => {
-                const profile = byUid.get(String(row.author_id || ""));
-                return {
-                    ...row,
-                    author: (profile && (profile.full_name || profile.username)) || row.author || "HSHS Student",
-                    author_username: profile && profile.username ? profile.username : null,
-                    author_avatar: profile && profile.photo_url ? profile.photo_url : null
-                };
-            });
-        } catch (error) {
-            console.warn("hydrateComments", error);
-            return comments.map(row => ({ ...row, author_avatar: null, author_username: null }));
-        }
-    }
 }
 
-const db = new Database();
+export const db = new Database();
 export default db;
