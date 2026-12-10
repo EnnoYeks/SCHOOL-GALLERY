@@ -14,7 +14,7 @@ def section(source, start, end):
 
 
 def test_comments_migration_replaces_public_insert_with_firebase_owner_policy():
-    sql = read("supabase/migrations/20261130130000_unified_comments.sql")
+    sql = read("supabase/migrations/20261210010000_unified_comments_security.sql")
     assert 'drop policy if exists "App insert comments"' in sql
     assert 'create policy "Firebase users insert own comments"' in sql
     assert "on public.comments for insert to authenticated" in sql
@@ -25,7 +25,7 @@ def test_comments_migration_replaces_public_insert_with_firebase_owner_policy():
 
 
 def test_comment_trigger_overwrites_client_identity_and_validates_published_parent():
-    sql = read("supabase/migrations/20261130130000_unified_comments.sql")
+    sql = read("supabase/migrations/20261210010000_unified_comments_security.sql")
     assert "new.author_id := verified_uid;" in sql
     assert "new.author := coalesce(" in sql
     assert "new.created_at := now();" in sql
@@ -37,7 +37,7 @@ def test_comment_trigger_overwrites_client_identity_and_validates_published_pare
 
 
 def test_comment_deletion_is_owner_only_and_public_reads_are_preserved():
-    sql = read("supabase/migrations/20261130130000_unified_comments.sql")
+    sql = read("supabase/migrations/20261210010000_unified_comments_security.sql")
     assert 'create policy "Firebase users delete own comments"' in sql
     delete_policy = section(sql, 'create policy "Firebase users delete own comments"', "grant")
     assert "author_id = public.hshs_firebase_uid()" in delete_policy
@@ -49,7 +49,7 @@ def test_comment_deletion_is_owner_only_and_public_reads_are_preserved():
 
 
 def test_comment_counts_are_database_aggregated_and_collection_scoped():
-    sql = read("supabase/migrations/20261130130000_unified_comments.sql")
+    sql = read("supabase/migrations/20261210010000_unified_comments_security.sql")
     assert "create or replace function public.hshs_comment_counts(" in sql
     assert "security invoker" in sql
     assert "where c.collection = p_collection" in sql
