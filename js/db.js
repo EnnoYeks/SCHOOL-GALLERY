@@ -397,6 +397,72 @@ class Database {
         }
     }
 
+    async getCommentCounts(collection, itemIds) {
+        const ids = Array.isArray(itemIds) ? itemIds.filter(Boolean) : [];
+        if (!ids.length) return {};
+        const { data, error } = await supabase.rpc("hshs_comment_counts", {
+            p_collection: String(collection || "posts"),
+            p_post_ids: ids
+        });
+        if (error) throw error;
+        const counts = {};
+        (data || []).forEach(row => { counts[String(row.post_id)] = Number(row.comment_count) || 0; });
+        return counts;
+    }
+
+    async getComments(collection, itemId) {
+        const { data, error } = await supabase.from("comments")
+            .select("id,post_id,collection,author_id,author,text,created_at")
+            .eq("collection", String(collection || "posts"))
+            .eq("post_id", itemId)
+            .order("created_at", { ascending: true })
+            .limit(100);
+        if (error) throw error;
+        return data || [];
+    }
+
+    async addComment(collection, itemId, commentText) {
+        const uid = await this.getAuthenticatedUid();
+        if (!uid) return { ok: false, error: "Sign in with your HSHS account before commenting." };
+        const text = String(commentText == null ? "" : commentText).trim();
+        if (!text) return { ok: false, error: "Write a comment first." };
+        if (text.length > 240) return { ok: false, error: "Comments can be up to 240 characters." };
+        const readiness = await supabaseSocial.rpc("hshs_comment_counts", {
+            p_collection: String(collection || "posts"),
+            p_post_ids: [itemId]
+        });
+        if (readiness.error) {
+            return { ok: false, error: "Secure comments setup is not installed yet. Please try again later." };
+        }
+        const { data, error } = await supabaseSocial.from("comments").insert({
+            collection: String(collection || "posts"),
+            post_id: itemId,
+            text: text
+        }).select("id,post_id,collection,author_id,author,text,created_at").single();
+        if (error) return { ok: false, error: error.message || "Could not post comment." };
+        return { ok: true, comment: data };
+    }
+
+    async deleteComment(collection, commentId) {
+        const uid = await this.getAuthenticatedUid();
+        if (!uid) return { ok: false, deleted: false, error: "Sign in with your HSHS account before deleting comments." };
+        const { data, error } = await supabaseSocial.from("comments").delete()
+            .eq("collection", String(collection || "posts"))
+            .eq("id", commentId)
+            .select("id")
+            .maybeSingle();
+        if (error) return { ok: false, deleted: false, error: error.message || "Could not delete comment." };
+        return { ok: true, deleted: !!data };
+    }
+
+    getVideoComments(videoId) {
+        return this.getComments("videos", videoId);
+    }
+
+    addVideoComment(videoId, commentText) {
+        return this.addComment("videos", videoId, commentText);
+    }
+
     async getAnalytics() {
         try {
             const tables = ["posts", "photos", "videos"];
