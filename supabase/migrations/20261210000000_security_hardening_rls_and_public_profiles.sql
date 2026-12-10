@@ -11,16 +11,20 @@ alter table if exists public.videos enable row level security;
 alter table if exists public.events enable row level security;
 alter table if exists public.users enable row level security;
 alter table if exists public.content_reports enable row level security;
-alter table if exists public.comments enable row level security;
-alter table if exists public.likes enable row level security;
-alter table if exists public.follows enable row level security;
+-- Comments, likes and follows are intentionally not changed in this migration:
+-- their existing policies and app flows must be audited together before tightening them.
 
 -- 2. Public SELECT policies (anon + authenticated).
 -- posts: only published
 drop policy if exists "HSHS public posts read" on public.posts;
 create policy "HSHS public posts read"
   on public.posts for select to anon, authenticated
-  using (status = 'published');
+  using (status = 'published' or is_official is true);
+
+drop policy if exists "HSHS published posts cap" on public.posts;
+create policy "HSHS published posts cap"
+  on public.posts as restrictive for select to anon, authenticated
+  using (status = 'published' or is_official is true);
 
 -- photos / videos: status null or published
 drop policy if exists "HSHS public photos read" on public.photos;
@@ -28,9 +32,19 @@ create policy "HSHS public photos read"
   on public.photos for select to anon, authenticated
   using (status is null or status = 'published');
 
+drop policy if exists "HSHS published photos cap" on public.photos;
+create policy "HSHS published photos cap"
+  on public.photos as restrictive for select to anon, authenticated
+  using (status is null or status = 'published');
+
 drop policy if exists "HSHS public videos read" on public.videos;
 create policy "HSHS public videos read"
   on public.videos for select to anon, authenticated
+  using (status is null or status = 'published');
+
+drop policy if exists "HSHS published videos cap" on public.videos;
+create policy "HSHS published videos cap"
+  on public.videos as restrictive for select to anon, authenticated
   using (status is null or status = 'published');
 
 -- events: public read (current product behavior)
@@ -40,7 +54,8 @@ create policy "HSHS public events read"
   using (true);
 
 -- 3. users is NOT world-readable. Public profile view only.
-create or replace view public.public_profiles as
+create or replace view public.public_profiles
+with (security_barrier = true) as
 select
   id,
   firebase_uid,
@@ -63,7 +78,10 @@ create policy "HSHS users self update"
   using (firebase_uid = (current_setting('request.jwt.claim.sub', true)))
   with check (firebase_uid = (current_setting('request.jwt.claim.sub', true)));
 
-revoke insert, delete on public.users from anon, authenticated;
+revoke insert, delete, update on public.users from anon, authenticated;
+grant select on public.users to authenticated;
+-- Only non-privileged public profile fields may be changed from an authenticated session.
+grant update (username, full_name, photo_url) on public.users to authenticated;
 
 -- 4. Revoke all writes from browser roles. Preferred: Worker service-role only.
 revoke insert, update, delete on public.posts from anon, authenticated;
@@ -91,7 +109,6 @@ revoke insert, update, delete on public.events from anon, authenticated;
 create or replace function public.hshs_force_safe_author_fields()
 returns trigger
 language plpgsql
-security definer
 set search_path = pg_catalog, public
 as $$
 declare
