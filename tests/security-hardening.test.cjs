@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const worker = fs.readFileSync("worker/hshs-r2-sign.js", "utf8");
 const db = fs.readFileSync("js/db.js", "utf8");
 const migration = fs.readFileSync("supabase/migrations/20261210000000_security_hardening_rls_and_public_profiles.sql", "utf8");
-const commentsMigration = fs.readFileSync("supabase/migrations/20261130130000_unified_comments.sql", "utf8");
+const commentsMigration = fs.readFileSync("supabase/migrations/20261210010000_unified_comments_security.sql", "utf8");
 
 test("student publishing is authenticated and server-owned", () => {
   assert.match(worker, /url\.pathname === "\/content" && request\.method === "POST"/);
