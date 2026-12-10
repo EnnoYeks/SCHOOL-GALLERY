@@ -55,7 +55,8 @@ begin
 
   if new.collection = 'posts' then
     perform 1 from public.posts
-      where id = new.post_id and coalesce(status, 'published') = 'published';
+      where id = new.post_id
+        and (status = 'published' or (is_official is true and status is null));
   elsif new.collection = 'photos' then
     perform 1 from public.photos
       where id = new.post_id and coalesce(status, 'published') = 'published';
