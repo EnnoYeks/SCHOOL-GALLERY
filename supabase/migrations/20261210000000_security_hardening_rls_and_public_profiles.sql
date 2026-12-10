@@ -76,9 +76,17 @@ create policy "HSHS users self select"
 
 drop policy if exists "HSHS users self update" on public.users;
 create policy "HSHS users self update"
-  on public.users for update to authenticated
-  using (firebase_uid = (current_setting('request.jwt.claim.sub', true)))
-  with check (firebase_uid = (current_setting('request.jwt.claim.sub', true)));
+  on public.users for update to anon, authenticated
+  using (
+    firebase_uid = (current_setting('request.jwt.claim.sub', true))
+    and (auth.jwt() ->> 'iss') = 'https://securetoken.google.com/school-gallery-62032'
+    and (auth.jwt() ->> 'aud') = 'school-gallery-62032'
+  )
+  with check (
+    firebase_uid = (current_setting('request.jwt.claim.sub', true))
+    and (auth.jwt() ->> 'iss') = 'https://securetoken.google.com/school-gallery-62032'
+    and (auth.jwt() ->> 'aud') = 'school-gallery-62032'
+  );
 
 revoke all privileges on public.users from public, anon, authenticated;
 -- Public profile fields only: the view runs with invoker privileges, so grant only these columns.
@@ -88,7 +96,9 @@ create policy "HSHS users public profile read"
   on public.users for select to anon, authenticated
   using (true);
 -- Only non-privileged public profile fields may be changed from an authenticated session.
-grant update (username, full_name, photo_url, bio, class_year, house) on public.users to authenticated;
+-- Firebase ID tokens without a custom role claim may be mapped to anon by Supabase.
+-- The issuer, audience and sub checks keep this narrow profile update bound to this Firebase project.
+grant update (username, full_name, photo_url, bio, class_year, house) on public.users to anon, authenticated;
 
 -- 4. Revoke all writes from browser roles. Preferred: Worker service-role only.
 drop policy if exists "hshs_public_insert_posts" on public.posts;
