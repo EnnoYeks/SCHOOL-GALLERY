@@ -59,10 +59,11 @@ export default {
 
       let published = false;
       try {
-        for (const table of ["posts", "photos", "videos"]) {
-          for (const field of ["media_key", "poster_key"]) {
+        const lookupFields = { posts: ["media_key"], photos: ["media_key"], videos: ["media_key", "poster_key", "preview_key"] };
+        for (const table of Object.keys(lookupFields)) {
+          for (const field of lookupFields[table]) {
             const params = { select: "id", [field]: "eq." + key, limit: "1" };
-            if (table === "posts") params.or = "(status.eq.published,is_official.eq.true)";
+            if (table === "posts") params.or = "(status.eq.published,and(is_official.eq.true,status.is.null))";
             else params.or = "(status.is.null,status.eq.published)";
             const rows = await intelligenceRequest(env, table, params);
             if (Array.isArray(rows) && rows.length) { published = true; break; }
