@@ -54,6 +54,8 @@ create policy "HSHS public events read"
   using (true);
 
 -- 3. users is NOT world-readable. Public profile view only.
+drop policy if exists "App manage users" on public.users;
+drop policy if exists "Public read users" on public.users;
 create or replace view public.public_profiles
 with (security_invoker = true, security_barrier = true) as
 select
@@ -86,9 +88,12 @@ create policy "HSHS users public profile read"
   on public.users for select to anon, authenticated
   using (true);
 -- Only non-privileged public profile fields may be changed from an authenticated session.
-grant update (username, full_name, photo_url) on public.users to authenticated;
+grant update (username, full_name, photo_url, bio, class_year, house) on public.users to authenticated;
 
 -- 4. Revoke all writes from browser roles. Preferred: Worker service-role only.
+drop policy if exists "hshs_public_insert_posts" on public.posts;
+drop policy if exists "hshs_public_insert_photos" on public.photos;
+drop policy if exists "hshs_public_insert_videos" on public.videos;
 revoke insert, update, delete on public.posts from anon, authenticated;
 revoke insert, update, delete on public.photos from anon, authenticated;
 revoke insert, update, delete on public.videos from anon, authenticated;
