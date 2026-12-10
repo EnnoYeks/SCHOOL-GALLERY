@@ -22,7 +22,7 @@ test("private media is served only to its owner or when published", () => {
   assert.match(worker, /head\.customMetadata\.uid === verified\.uid/);
   assert.match(worker, /if \(!published && !owner\)/);
   assert.match(worker, /Cache-Control/);
-  assert.match(worker, /Content-Range/);
+  assert.match(worker, /Content-Range/);\n  assert.match(worker, /field === "processed_key"/);
 });
 
 test("browser publishing no longer inserts directly into Supabase", () => {
