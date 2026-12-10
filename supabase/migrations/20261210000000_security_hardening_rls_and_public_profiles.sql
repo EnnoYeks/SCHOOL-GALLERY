@@ -100,6 +100,12 @@ create policy "HSHS users public profile read"
 -- The issuer, audience and sub checks keep this narrow profile update bound to this Firebase project.
 grant update (username, full_name, photo_url, bio, class_year, house) on public.users to anon, authenticated;
 
+-- 3a. Remove unrestricted legacy social write policies.
+drop policy if exists "App insert comments" on public.comments;
+drop policy if exists "App insert likes" on public.likes;
+drop policy if exists "Public read likes" on public.likes;
+revoke all privileges on public.likes from public, anon, authenticated;
+
 -- 4. Revoke all writes from browser roles. Preferred: Worker service-role only.
 drop policy if exists "hshs_public_insert_posts" on public.posts;
 drop policy if exists "hshs_public_insert_photos" on public.photos;
