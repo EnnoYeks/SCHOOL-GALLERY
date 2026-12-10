@@ -82,7 +82,7 @@ export default {
       const rangeHeader = request.headers.get("Range") || "";
       let range = null;
       if (rangeHeader) {
-        const match = rangeHeader.match(/^bytes=(\\d+)-(\\d*)$/);
+        const match = rangeHeader.match(/^bytes=(\d+)-(\d*)$/);
         if (!match) return new Response(null, { status: 416, headers: { "Content-Range": "bytes */" + head.size } });
         const start = Number(match[1]);
         const end = match[2] ? Math.min(Number(match[2]), head.size - 1) : head.size - 1;
