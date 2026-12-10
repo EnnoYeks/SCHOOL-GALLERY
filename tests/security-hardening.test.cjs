@@ -1,0 +1,51 @@
+const fs = require("node:fs");
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const worker = fs.readFileSync("worker/hshs-r2-sign.js", "utf8");
+const db = fs.readFileSync("js/db.js", "utf8");
+const migration = fs.readFileSync("supabase/migrations/20261210000000_security_hardening_rls_and_public_profiles.sql", "utf8");
+
+test("student publishing is authenticated and server-owned", () => {
+  assert.match(worker, /url\.pathname === "\/content" && request\.method === "POST"/);
+  assert.match(worker, /const verified = await verifyFirebaseToken\(request\)/);
+  assert.match(worker, /author_id: uid/);
+  assert.match(worker, /row\.author_role = "user"/);
+  assert.match(worker, /row\.is_official = false/);
+  assert.match(worker, /featured: false/);
+  assert.match(worker, /head\.customMetadata\.uid !== verified\.uid/);
+});
+
+test("private media is served only to its owner or when published", () => {
+  assert.match(worker, /url\.pathname === "\/media" && request\.method === "GET"/);
+  assert.match(worker, /key\.includes\("\.\."\)/);
+  assert.match(worker, /head\.customMetadata\.uid === verified\.uid/);
+  assert.match(worker, /if \(!published && !owner\)/);
+  assert.match(worker, /Cache-Control/);
+  assert.match(worker, /Content-Range/);
+});
+
+test("browser publishing no longer inserts directly into Supabase", () => {
+  assert.match(db, /async insertContent\(target, payload\)/);
+  assert.match(db, /fetch\(base \+ "\/content"/);
+  assert.doesNotMatch(db, /supabaseSocial\.from\("(posts|photos|videos)"\)\.insert/);
+});
+
+test("search binds user text through ilike instead of interpolating into or filters", () => {
+  assert.match(db, /\.ilike\(column, pattern\)/);
+  assert.match(db, /\.ilike\("full_name", pattern\)/);
+  assert.match(db, /\.ilike\("username", pattern\)/);
+  assert.doesNotMatch(db, /\.or\(\x60title\.ilike\.\$\{pattern\}/);
+});
+
+test("RLS migration protects profiles and removes browser writes", () => {
+  assert.match(migration, /security_invoker = true/);
+  assert.match(migration, /drop policy if exists "App manage users"/);
+  assert.match(migration, /drop policy if exists "Public read users"/);
+  assert.match(migration, /grant update \(username, full_name, photo_url, bio, class_year, house\)/);
+  assert.match(migration, /revoke insert, update, delete on public\.posts from anon, authenticated/);
+  assert.match(migration, /revoke insert, update, delete on public\.photos from anon, authenticated/);
+  assert.match(migration, /revoke insert, update, delete on public\.videos from anon, authenticated/);
+  assert.match(migration, /current_setting\('request\.jwt\.claim\.sub', true\)/);
+  assert.doesNotMatch(migration, /security definer/i);
+});
