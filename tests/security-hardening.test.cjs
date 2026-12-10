@@ -9,6 +9,7 @@ const migration = fs.readFileSync("supabase/migrations/20261210000000_security_h
 test("student publishing is authenticated and server-owned", () => {
   assert.match(worker, /url\.pathname === "\/content" && request\.method === "POST"/);
   assert.match(worker, /const verified = await verifyFirebaseToken\(request\)/);
+  assert.match(worker, /verified\.emailVerified !== true/);
   assert.match(worker, /author_id: uid/);
   assert.match(worker, /row\.author_role = "user"/);
   assert.match(worker, /row\.is_official = false/);
@@ -45,7 +46,9 @@ test("RLS migration protects profiles and removes browser writes", () => {
   assert.match(migration, /security_invoker = true/);
   assert.match(migration, /drop policy if exists "App manage users"/);
   assert.match(migration, /drop policy if exists "Public read users"/);
-  assert.match(migration, /grant update \(username, full_name, photo_url, bio, class_year, house\)/);
+  assert.match(migration, /auth\.jwt\(\) ->> 'iss'/);
+  assert.match(migration, /auth\.jwt\(\) ->> 'aud'/);
+  assert.match(migration, /grant update \(username, full_name, photo_url, bio, class_year, house\) on public\.users to anon, authenticated/);
   assert.match(migration, /revoke all privileges on public\.posts, public\.photos, public\.videos, public\.events from public, anon, authenticated/);
   assert.match(migration, /current_setting\('request\.jwt\.claim\.sub', true\)/);
   assert.doesNotMatch(migration, /security definer/i);
