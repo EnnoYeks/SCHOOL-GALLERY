@@ -130,16 +130,20 @@ begin
 
   if tg_op = 'INSERT' then
     new.author_id := caller_uid;
-    new.author_role := 'user';
-    new.is_official := false;
+    if tg_table_name = 'posts' then
+      new.author_role := 'user';
+      new.is_official := false;
+    end if;
     new.featured := false;
     if new.status is null or new.status not in ('published', 'pending') then
       new.status := 'published';
     end if;
   elsif tg_op = 'UPDATE' then
     new.author_id := old.author_id;
-    new.author_role := old.author_role;
-    new.is_official := old.is_official;
+    if tg_table_name = 'posts' then
+      new.author_role := old.author_role;
+      new.is_official := old.is_official;
+    end if;
     new.featured := old.featured;
   end if;
   return new;
