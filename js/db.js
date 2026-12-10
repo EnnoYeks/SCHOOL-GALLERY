@@ -46,7 +46,9 @@ class Database {
     }
 
     async getCurrentUserId() {
-        if (auth?.currentUser) return auth.currentUser.uid;
+        // UI / analytics only. Not an authorization identity.
+        // guest-* localStorage values are not accounts. Uploads, comments, likes, follows require a non-anonymous Firebase user.
+        if (auth?.currentUser && !auth.currentUser.isAnonymous) return auth.currentUser.uid;
         let id = localStorage.getItem("guestId");
         if (!id) {
             id = "guest-" + Math.random().toString(36).substring(2);
@@ -137,16 +139,16 @@ class Database {
     async search(query, kind = "all") {
         const raw = String(query == null ? "" : query).trim();
         if (raw.length < 2) return [];
-        const safe = raw.replace(/[%,_]/g, char => "\\" + char).replace(/,/g, "\\,");
-        const pattern = "%" + safe + "%";
+        // Bound filter values only. No string concatenation of user input into filter expressions.
+        const pattern = `%${raw}%`;
         const mediaKinds = kind === "all" ? ["posts", "photos", "videos"] :
             (["posts", "photos", "videos"].includes(kind) ? [kind] : []);
         const tasks = mediaKinds.map(async table => {
             let q = supabase.from(table).select("*")
-                .or("title.ilike." + pattern + ",description.ilike." + pattern + ",caption.ilike." + pattern)
+                .or(`title.ilike.${pattern},description.ilike.${pattern},caption.ilike.${pattern}`)
                 .order("created_at", { ascending: false }).limit(20);
             if (table === "posts") q = q.eq("status", "published");
-            else q = q.or("status.is.null,status.eq.published").or("title.ilike." + pattern + ",description.ilike." + pattern + ",caption.ilike." + pattern);
+            else q = q.or("status.is.null,status.eq.published");
             const { data, error } = await q;
             if (error) throw error;
             return (data || []).map(row => ({
@@ -161,15 +163,20 @@ class Database {
         });
         if (kind === "all" || kind === "users" || kind === "user") {
             tasks.push((async () => {
-                const { data, error } = await supabaseSocial.from("users").select("id,firebase_uid,full_name,username,photo_url")
-                    .or("full_name.ilike." + pattern + ",username.ilike." + pattern)
-                    .limit(20);
-                if (error) throw error;
-                return (data || []).map(row => ({
-                    kind: "user", title: row.full_name || row.username || "Student",
-                    username: row.username || "", uid: row.firebase_uid || row.id || "",
-                    category: "account", image: row.photo_url || "", id: row.id
-                }));
+                try {
+                    const { data, error } = await supabase.from("public_profiles").select("id,firebase_uid,full_name,username,photo_url")
+                        .or(`full_name.ilike.${pattern},username.ilike.${pattern}`)
+                        .limit(20);
+                    if (error) throw error;
+                    return (data || []).map(row => ({
+                        kind: "user", title: row.full_name || row.username || "Student",
+                        username: row.username || "", uid: row.firebase_uid || row.id || "",
+                        category: "account", image: row.photo_url || "", id: row.id
+                    }));
+                } catch (e) {
+                    console.warn("[HSHS] public_profiles search unavailable:", e && e.message || e);
+                    return [];
+                }
             })());
         }
         const settled = await Promise.allSettled(tasks);
@@ -280,9 +287,9 @@ class Database {
                 views: 0,
                 comments: 0,
                 shares: 0,
-                status: "published",
-                is_official: false,
-                author_role: "user"
+                status: "published"
+                // author_id, author_role, is_official, featured are forced server-side.
+                // Do not set them from the browser.
             };
             if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
             if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
@@ -354,8 +361,8 @@ class Database {
                 likes: 0,
                 views: 0,
                 comments: 0,
-                shares: 0,
-                featured: !!videoData.featured
+                shares: 0
+                // featured is forced false for non-admin browser inserts.
             };
             if (videoData.posterKey || videoData.poster_key) payload.poster_key = videoData.posterKey || videoData.poster_key;
             if (videoData.altText || videoData.alt_text) payload.alt_text = String(videoData.altText || videoData.alt_text).slice(0, 150);
@@ -392,12 +399,9 @@ class Database {
                         .order("id", { ascending: true })
                         .range(offset, offset + pageSize - 1);
                     if (table === "posts") likesQuery = likesQuery.eq("status", "published");
-                    if (table === "photos" || table === "videos") {
-                        likesQuery = likesQuery.or("status.is.null,status.eq.published");
-                    }
+                    if (table === "photos" || table === "videos") likesQuery = likesQuery.or("status.is.null,status.eq.published");
                     const likesResult = await likesQuery;
                     if (likesResult.error) {
-                        // Keep primary content counts even if the optional likes aggregate fails.
                         console.warn("[HSHS] Likes analytics unavailable for " + table + ":", likesResult.error);
                         totalLikes = 0;
                         break;
@@ -410,12 +414,12 @@ class Database {
                 return { count: countResult.count || 0, likes: totalLikes };
             }));
             // Public campus glance: count registered students without requiring the viewer to be signed in.
-            // Try social client first, then the main client, so RLS on either path can still succeed.
+            // Use the public_profiles view. Fail soft if blocked.
             let totalStudents = null;
             try {
                 const clients = [supabaseSocial, supabase].filter(Boolean);
                 for (const client of clients) {
-                    const usersResult = await client.from("users").select("firebase_uid", { count: "exact", head: true });
+                    const usersResult = await client.from("public_profiles").select("firebase_uid", { count: "exact", head: true });
                     if (!usersResult.error) {
                         totalStudents = Number(usersResult.count || 0);
                         break;
