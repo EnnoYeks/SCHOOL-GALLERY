@@ -925,19 +925,19 @@ function studentContentPayload(body, target, uid) {
     media_provider: mediaKey ? "cloudflare-r2" : null,
     author: String(body.author || "HSHS Student").trim().slice(0, 80) || "HSHS Student",
     author_id: uid,
-    author_role: "user",
-    is_official: false,
     featured: false,
     likes: 0,
-    views: 0,
     comments: 0,
-    shares: 0,
     status: "published",
     width,
     height,
     event_id: eventId ? String(eventId) : null
   };
   if (target === "posts") {
+    row.author_role = "user";
+    row.is_official = false;
+    row.views = 0;
+    row.shares = 0;
     const type = String(body.type || "photo").toLowerCase();
     row.type = ["photo", "video", "text"].includes(type) ? type : "photo";
     row.destinations = Array.isArray(body.destinations) ? body.destinations.filter(v => ["gallery", "photos", "vibe", "buzz", "spotlight", "memories", "trending"].includes(v)).slice(0, 8) : ["gallery"];
@@ -948,6 +948,8 @@ function studentContentPayload(body, target, uid) {
     row.video_url = videoUrl || "";
     row.poster_key = posterKey || null;
     row.duration = body.duration == null ? null : String(body.duration).slice(0, 40);
+    row.views = 0;
+    row.shares = 0;
   }
   if (processedKey) row.processed_key = processedKey;
   const altText = body.alt_text || body.altText;
