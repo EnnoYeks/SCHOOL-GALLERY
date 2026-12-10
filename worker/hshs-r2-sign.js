@@ -208,7 +208,7 @@ export default {
       const target = String(body.target || "posts");
       if (!ALLOWED.has(target)) return reply({ error: "Invalid target" }, 400, false);
       if (!bucket) return reply({ error: "Media storage is unavailable" }, 503, false);
-      let displayName = "";
+      let displayName = String(verified.name || "");
       try {
         const profiles = await intelligenceRequest(env, "users", {
           select: "full_name", firebase_uid: "eq." + verified.uid, limit: "1"
@@ -1127,7 +1127,7 @@ async function verifyFirebaseToken(request) {
     const cryptoKey = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
     const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", cryptoKey, signature, signingInput);
     if (!valid) return { ok: false, status: 401, error: "Bad signature" };
-    return { ok: true, uid: payload.sub, email: payload.email || "", emailVerified: payload.email_verified === true };
+    return { ok: true, uid: payload.sub, email: payload.email || "", name: payload.name || "", emailVerified: payload.email_verified === true };
   } catch (e) { return { ok: false, status: 401, error: "Token verify failed" }; }
 }
 async function getGoogleCerts(force = false) {
