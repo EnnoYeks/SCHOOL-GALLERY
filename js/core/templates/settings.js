@@ -3,6 +3,7 @@
   g.HshsTemplates = g.HshsTemplates || {};
   g.HshsTemplates.settings =
 '<main class="hshs-settings" id="hshsSettingsRoot">' +
+'  <header class="hshs-set-top"><button type="button" class="hshs-set-back" id="setBackBtn" aria-label="Back">‹</button><strong>Settings</strong></header>' +
 '  <section class="hshs-set-hero">' +
 '    <div class="hshs-set-photo">' +
 '      <img id="setHeroPic" alt="">' +

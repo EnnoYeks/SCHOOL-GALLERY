@@ -32,9 +32,9 @@ html.hshs-nav-scrolled .brand-school { color: var(--p-glow) !important; }
 .home-title span em:nth-child(2) { animation-delay: 120ms; }
 .home-title span em:nth-child(3) { animation-delay: 240ms; }
 @keyframes hshsWordIn { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
-.home-btn-primary { background: linear-gradient(135deg, var(--btn), var(--btn-2)) !important; color: var(--btn-ink) !important; border-color: transparent !important; }
-.home-btn-primary:hover { box-shadow: 0 8px 22px color-mix(in srgb,var(--p-glow) 35%,transparent); }
-.home-btn-secondary { border: 1px solid color-mix(in srgb,var(--p-glow) 55%,transparent) !important; color: var(--p-glow) !important; background: transparent !important; }
+.home-btn-primary { background: var(--primary) !important; color: var(--on-primary) !important; border-color: transparent !important; box-shadow: none !important; }
+.home-btn-primary:hover { box-shadow: none; }
+.home-btn-secondary { border: 1px solid var(--border-subtle) !important; color: var(--text-primary) !important; background: var(--surface-container-high) !important; }
 .home-media-card { overflow: hidden; position: relative; transform: translateY(var(--hero-shift, 0px)) !important; }
 .home-slides { position: absolute; inset: 0; }
 .home-slide { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; animation: hshsKen 18s ease-in-out infinite; }

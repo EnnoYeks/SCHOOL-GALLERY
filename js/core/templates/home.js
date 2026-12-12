@@ -10,7 +10,8 @@
     + '<h1>HSHS WORLD</h1>'
     + '<p class="vibe-sub">Your school. One world.<br>Photos, Vibe, Studio and memories.</p>'
     + '<p class="vibe-desc">The HSHS home for school moments, achievements and community.</p>'
-    + '<div class="vibe-cta"><a class="vibe-btn-primary" href="/gallery/"><i class="fas fa-play"></i> Explore Feed</a>'
+    + '<div class="vibe-cta"><a class="vibe-btn-primary js-open-studio" href="#upload" data-open-studio><i class="fas fa-plus"></i> Share a moment</a>'
+    + '<a class="vibe-btn-primary" href="/gallery/"><i class="fas fa-play"></i> Explore Feed</a>'
     + '<a class="vibe-btn-ghost" href="/about/"><i class="fas fa-circle-info"></i> Learn More</a></div></div></div>'
     + '</div></section>'
     + '<section class="home-section" data-media-slot-section="home_featured"><div class="home-section-head"><h2 class="home-section-title"><i class="fas fa-crown"></i> Featured Today</h2><a class="home-link" href="/gallery/">View all <i class="fas fa-chevron-right"></i></a></div>'
@@ -32,7 +33,6 @@
     + '<article class="home-split-card" id="homeEventA"><div class="hshs-sk-split" aria-hidden="true"><i></i><span class="hshs-sk-line sm"></span><span class="hshs-sk-line"></span></div></article>'
     + '<article class="home-split-card" id="homeEventB"><div class="hshs-sk-split" aria-hidden="true"><i></i><span class="hshs-sk-line sm"></span><span class="hshs-sk-line"></span></div></article>'
     + '</div></section>'
-    + '<section class="home-cta home-wrap"><h2>Ready to share your story?</h2><p>Turn a school moment into part of the HSHS memory.</p><a class="vibe-btn-primary js-open-studio" href="#upload" data-open-studio><i class="fas fa-cloud-arrow-up"></i> Start Uploading</a></section>'
     + '<footer class="home-footer"><div class="home-wrap home-footer-grid"><div><h3>HSHS WORLD</h3><p>The digital home for school moments, creativity, achievements and community.</p></div><div><h3>Explore</h3><div class="home-footer-links"><a href="/gallery/">Gallery</a><a href="/buzz/">Vibe</a><a href="/trending/">Trending</a><a href="/memories/">Memories</a></div></div><div><h3>Community</h3><div class="home-footer-links"><a href="/about/">About HSHS World</a><a href="/contact/">Contact</a><a href="/profile/">Profile</a></div></div></div><div class="home-wrap home-footer-bottom">HSHS World · School community media platform</div></footer>'
     + '</main>';
 })(typeof window !== 'undefined' ? window : this);

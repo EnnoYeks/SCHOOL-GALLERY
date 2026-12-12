@@ -302,11 +302,11 @@
     bar.className = 'mobile-tabbar';
     bar.setAttribute('aria-label', 'Primary');
     bar.innerHTML =
-      '<a href="' + r.PRIMARY[0].href + '" class="' + (isActive(r.PRIMARY[0]) ? 'active' : '') + '" data-tab="home" aria-label="Home"><span class="hshs-sr-only">Home</span>' + TAB_ICO.home + '</a>' +
-      '<a href="' + r.PRIMARY[1].href + '" class="' + (isActive(r.PRIMARY[1]) ? 'active' : '') + '" data-tab="buzz" aria-label="Vibe"><span class="hshs-sr-only">Vibe</span>' + TAB_ICO.vibe + '</a>' +
-      '<button type="button" class="tab-upload" data-tab="upload" id="openUploadStudio" aria-label="Upload"><span class="tab-upload-btn">' + TAB_ICO.cloud + '</span></button>' +
-      '<a href="' + r.PRIMARY[2].href + '" class="' + (isActive(r.PRIMARY[2]) ? 'active' : '') + '" data-tab="gallery" aria-label="Gallery"><span class="hshs-sr-only">Gallery</span>' + TAB_ICO.gallery + '</a>' +
-      '<a href="#more" class="' + (moreActive ? 'active' : '') + '" data-tab="more" id="openMoreSheet" aria-label="Account" title="Account"><i class="fas fa-grip"></i></a>' +
+      '<a href="' + r.PRIMARY[0].href + '" class="' + (isActive(r.PRIMARY[0]) ? 'active' : '') + '" data-tab="home" aria-label="Home">' + TAB_ICO.home + '<span class="tab-label">Home</span></a>' +
+      '<a href="' + r.PRIMARY[1].href + '" class="' + (isActive(r.PRIMARY[1]) ? 'active' : '') + '" data-tab="buzz" aria-label="Vibe">' + TAB_ICO.vibe + '<span class="tab-label">Vibe</span></a>' +
+      '<button type="button" class="tab-upload" data-tab="upload" id="openUploadStudio" aria-label="Post"><span class="tab-upload-btn">' + TAB_ICO.cloud + '</span><span class="tab-label">Post</span></button>' +
+      '<a href="' + r.PRIMARY[2].href + '" class="' + (isActive(r.PRIMARY[2]) ? 'active' : '') + '" data-tab="gallery" aria-label="Gallery">' + TAB_ICO.gallery + '<span class="tab-label">Gallery</span></a>' +
+      '<a href="#more" class="' + (moreActive ? 'active' : '') + '" data-tab="more" id="openMoreSheet" aria-label="Profile" title="Profile"><i class="fas fa-user"></i><span class="tab-label">Profile</span></a>' +
       '<div class="nav-indicator" aria-hidden="true"></div>';
     var backdrop = document.createElement('div');
     backdrop.className = 'more-backdrop';

@@ -511,13 +511,13 @@
                     : '<div class="hshs-chip-wrap">' + boardChips + '</div>') + '</div>' +
                 '<div class="hshs-field"><span>Category</span><div class="hshs-chip-wrap hshs-category-chips">' + categories + '</div></div>' +
                 '<div class="hshs-form-grid"><label class="hshs-field"><span>Class</span><select id="hshsClassTag">' + CLASS_TAGS.map(function (v) { return '<option value="' + esc(v) + '"' + (draft.classTag === v ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select></label>' +
-                '<label class="hshs-field"><span>Event</span><select id="hshsEvent">' + events + '</select></label></div>' +
+                '<label class="hshs-field"><span>Event album (optional)</span><select id="hshsEvent">' + events + '</select></label></div>' +
                 '<label class="hshs-field"><span>Description for accessibility</span><input id="hshsAltText" type="text" maxlength="150" value="' + esc(draft.altText || '') + '" placeholder="Describe the image briefly"></label>' +
                 '<div class="hshs-form-grid"><label class="hshs-field"><span>Sound</span><select id="hshsSound">' + soundOptions + '</select></label>' +
                 '<label class="hshs-field"><span>Filter</span><select id="hshsFilter">' + filterOptions + '</select></label></div>' +
                 (draft.uploadError ? '<div class="hshs-inline-error" role="alert">' + esc(draft.uploadError) + '<button type="button" data-act="retry">Retry</button></div>' : '') +
                 '<p class="hshs-safety-line">Only post people who are happy to be shown. No private info.</p></div>' +
-                '<div class="hshs-create-bar"><button type="button" class="hshs-create-draft" data-act="save-draft" aria-label="Save draft"><i class="fas fa-folder"></i></button><button type="button" class="hshs-create-go" data-act="create"' + (!draft.src || !selected.length ? ' disabled' : '') + '>Share to campus</button></div></section>' +
+                '<div class="hshs-create-bar"><button type="button" class="hshs-create-draft" data-act="save-draft" aria-label="Save draft"><i class="fas fa-folder"></i></button><button type="button" class="hshs-create-go" data-act="create"' + (!draft.src || !selected.length ? ' disabled' : '') + '>Post Moment</button></div></section>' +
             (draft.confirmClose ? '<div class="hshs-close-confirm"><div><strong>Save your changes?</strong><p>Your caption and settings can be kept as a draft.</p><button type="button" data-act="keep-editing">Keep editing</button><button type="button" data-act="save-and-close">Save draft and close</button><button type="button" data-act="close-without-save">Close without saving</button></div></div>' : '') +
         '</div>';
     }

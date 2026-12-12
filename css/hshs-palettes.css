@@ -1,16 +1,28 @@
-/* HSHS World palette tokens. Amethyst is the initial root palette. */
+/* HSHS World palette tokens. Material 3 dark navy / violet is the root. */
 :root {
-  --btn: #7038A5;
-  --btn-2: #A56DE2;
-  --btn-ink: #F3E8FF;
-  /* Amethyst is the root palette; per-login selection is managed by js/hshs-palettes.js. */
-  --p-bg: #24103D;
-  --p-bg-2: #4B1E7A;
-  --p-surface: #321454;
-  --p-line: rgba(112, 56, 165, 0.5);
-  --p-glow: #A56DE2;
-  --p-soft: #D6B6F5;
-  --p-mist: #F3E8FF;
+  --bg-base: #0B0E17;
+  --surface-container-low: #131826;
+  --surface-container: #1A2033;
+  --surface-container-high: #232A42;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --primary: #7C5CFF;
+  --on-primary: #FFFFFF;
+  --secondary-container: #2D244D;
+  --on-secondary-container: #E6DEFF;
+  --text-primary: #F3F4F8;
+  --text-secondary: #A6ADC8;
+  --error-container: #2B1822;
+  --on-error-container: #FFB4AB;
+  --btn: var(--primary);
+  --btn-2: var(--primary);
+  --btn-ink: var(--on-primary);
+  --p-bg: var(--bg-base);
+  --p-bg-2: var(--surface-container);
+  --p-surface: var(--surface-container-low);
+  --p-line: var(--border-subtle);
+  --p-glow: var(--primary);
+  --p-soft: var(--on-secondary-container);
+  --p-mist: var(--text-primary);
 }
 
 /* Alternate palettes remain available for per-login selection. */
@@ -64,7 +76,7 @@ html.hshs-nav-scrolled .navbar {
   background: color-mix(in srgb, var(--p-bg) 92%, transparent) !important;
 }
 .vibe-hero-card {
-  background: linear-gradient(135deg, var(--p-bg) 0%, var(--p-bg-2) 48%, color-mix(in srgb, var(--p-glow) 70%, var(--p-bg-2)) 100%) !important;
+  background: var(--surface-container) !important;
 }
 .home-stat,
 .home-feature-card,
@@ -86,20 +98,24 @@ html .mobile-tabbar {
   border-color: var(--p-line) !important;
 }
 .mobile-tabbar a.active {
-  background: color-mix(in srgb, var(--btn) 32%, transparent) !important;
+  background: var(--secondary-container) !important;
+  color: var(--text-primary) !important;
 }
-.mobile-tabbar a.active .tab-ico {
-  color: var(--btn-ink) !important;
+.mobile-tabbar a.active .tab-ico,
+.mobile-tabbar a.active .tab-label {
+  color: var(--text-primary) !important;
 }
 
 html body #hshs-page :is(.btn-primary, .gallery-btn-primary, .vibe-upload, .vibe-btn-primary, .home-btn-primary, .pf-save, .auth-submit, .admin-primary, .chat-send-btn, .about-cta a),
 html body .mobile-tabbar .tab-upload-btn,
 .vibe-btn-primary,
 .hshs-retry-pill {
-  background: linear-gradient(135deg, var(--btn), var(--btn-2)) !important;
-  color: var(--btn-ink) !important;
-  -webkit-text-fill-color: var(--btn-ink) !important;
-  border-color: transparent !important;
+  background: var(--primary) !important;
+  color: var(--on-primary) !important;
+  -webkit-text-fill-color: var(--on-primary) !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
 }
 
 /* Full standalone pill — used on all error / empty Retry buttons */
@@ -120,12 +136,11 @@ html body .mobile-tabbar .tab-upload-btn,
   cursor: pointer;
   appearance: none !important;
   -webkit-appearance: none !important;
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--btn) 38%, transparent);
-  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+  box-shadow: none;
+  transition: transform 160ms ease, filter 160ms ease;
 }
 .hshs-retry-pill:hover {
   filter: brightness(1.06);
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--btn) 48%, transparent);
 }
 .hshs-retry-pill:active {
   transform: scale(0.97);
@@ -150,16 +165,28 @@ html body .mobile-tabbar .tab-upload-btn,
 }
 .mobile-tabbar a,
 .mobile-tabbar button.tab-upload {
-  font-size: 0 !important;
+  font-size: 11px !important;
+  min-height: 44px;
+}
+.mobile-tabbar .tab-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  margin-top: 2px;
+  color: var(--text-secondary);
+}
+.mobile-tabbar a.active .tab-label {
+  color: var(--text-primary);
 }
 @media (max-width: 1024px) {
   html body .mobile-tabbar .tab-upload-btn {
-    width: 46px !important;
-    height: 46px !important;
-    margin-top: -10px !important;
+    width: 48px !important;
+    height: 48px !important;
+    margin-top: -8px !important;
     border-radius: 50% !important;
-    background: linear-gradient(160deg, var(--btn-2), var(--btn)) !important;
-    box-shadow: 0 8px 18px color-mix(in srgb, var(--btn) 45%, transparent) !important;
+    background: var(--primary) !important;
+    box-shadow: none !important;
   }
 }
 
@@ -178,9 +205,14 @@ html body .mobile-tabbar .tab-upload-btn,
   gap: 8px;
   text-align: center;
   padding: 28px 16px !important;
-  color: var(--p-mist) !important;
-  background: var(--p-surface) !important;
+  color: var(--text-primary) !important;
+  background: var(--surface-container) !important;
+  border: 1px solid var(--border-subtle) !important;
   border-radius: 18px !important;
+}
+.home-load-error {
+  background: var(--error-container) !important;
+  color: var(--on-error-container) !important;
 }
 .home-feature-empty .hshs-retry-pill,
 .home-load-error .hshs-retry-pill {

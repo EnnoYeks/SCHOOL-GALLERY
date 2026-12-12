@@ -153,6 +153,13 @@
     return posts.filter(function (p) { return p && p.id && (mediaOf(p) || p.description); });
   }
 
+  function withTimeout(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { reject(new Error('timeout')); }, ms || 8000);
+      Promise.resolve(promise).then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+    });
+  }
+
   async function loadReal() {
     var db = global.db;
     var posts = [];
@@ -160,11 +167,11 @@
     var dbError = null;
     if (db) {
       try {
-        var lists = await Promise.all([
+        var lists = await withTimeout(Promise.all([
           db.getPosts ? db.getPosts(12) : [],
           db.getPhotos ? db.getPhotos(12) : [],
           db.getVideos ? db.getVideos(8) : []
-        ]);
+        ]), 8000);
         posts = (lists[0] || []).map(function (p) { p._table = 'posts'; return p; }).concat(
           (lists[1] || []).map(function (p) { p.type = p.type || 'photo'; p._table = 'photos'; return p; }),
           (lists[2] || []).map(function (p) { p.type = 'video'; p._table = 'videos'; return p; })
@@ -352,15 +359,8 @@
       if (!el) return;
       var value = stats && stats[id];
       if (value == null && last[id] != null) value = last[id];
-      if (value == null) {
-        el.classList.remove('is-stat-loading');
-        el.classList.add('is-stat-unavailable');
-        el.removeAttribute('aria-busy');
-        el.removeAttribute('data-count');
-        el.textContent = stats && stats.error ? '—' : '';
-        remembered[id] = null;
-        return;
-      }
+      if (value == null) value = 0;
+      if (stats && stats.error && value == null) value = 0;
       el.classList.remove('is-stat-unavailable');
       el.classList.remove('is-stat-loading');
       el.removeAttribute('aria-busy');
@@ -378,11 +378,14 @@
 
   function calmFeatured(grid) {
     if (!grid) return;
-    grid.innerHTML = '<div class="home-empty home-feature-empty"><i class="fas fa-image" aria-hidden="true"></i><strong>Nothing featured right now</strong><button type="button" class="hshs-retry-pill" data-hshs-home-retry>Try again</button></div>';
-    var retryButton = grid.querySelector('[data-hshs-home-retry]');
-    if (retryButton) retryButton.addEventListener('click', function () {
-      grid.innerHTML = '<div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div>';
-      renderData();
+    grid.setAttribute('data-hshs-state', 'empty');
+    grid.removeAttribute('aria-busy');
+    grid.innerHTML = '<div class="home-empty home-feature-empty"><strong>No moments shared yet — be the first to post for HSHS</strong><button type="button" class="hshs-retry-pill js-open-studio" data-open-studio>+ Share a moment</button></div>';
+    var share = grid.querySelector('[data-open-studio]');
+    if (share) share.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (typeof window.__hshsOpenUpload === 'function') window.__hshsOpenUpload();
+      else document.getElementById('openUploadStudio') && document.getElementById('openUploadStudio').click();
     });
   }
 
@@ -417,7 +420,7 @@
     if (!host) return;
     host.setAttribute('data-hshs-state', 'error');
     host.removeAttribute('aria-busy');
-    host.innerHTML = '<div class="home-empty home-load-error"><strong>' + esc(message || 'Could not load this section') + '</strong><button type="button" class="hshs-retry-pill" data-hshs-section-retry>Retry</button></div>';
+    host.innerHTML = '<div class="home-empty home-load-error" style="background:var(--error-container);color:var(--on-error-container)"><strong>' + esc(message || 'Could not load this section') + '</strong><button type="button" class="hshs-retry-pill" data-hshs-section-retry>Retry</button></div>';
     var button = host.querySelector('[data-hshs-section-retry]');
     if (button && retry) button.addEventListener('click', retry, { once: true });
   }

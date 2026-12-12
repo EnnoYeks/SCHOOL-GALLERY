@@ -277,3 +277,41 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+
+/* Compose form must stay fully visible — no clipped height, no hidden siblings */
+.hshs-studio .hshs-create,
+.hshs-studio .hshs-create-content,
+.hshs-studio .hshs-create-form {
+  min-height: 0;
+  height: auto;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+}
+.hshs-studio .hshs-create-form > * {
+  flex: 0 0 auto;
+}
+.hshs-studio .hshs-create-preview {
+  aspect-ratio: 4/3;
+  width: 100%;
+  background: var(--surface-container, #1A2033);
+}
+.hshs-studio .hshs-create-preview img,
+.hshs-studio .hshs-create-preview video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hshs-studio .hshs-create-go {
+  width: 100%;
+  min-height: 48px;
+  background: var(--primary, #7C5CFF);
+  color: var(--on-primary, #fff);
+  border: 0;
+  border-radius: 12px;
+  font-weight: 800;
+}
+.hshs-studio .hshs-field span {
+  display: block;
+}
