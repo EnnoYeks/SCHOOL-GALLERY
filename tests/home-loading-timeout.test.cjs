@@ -24,6 +24,7 @@ assert.doesNotMatch(home, /setTimeout\s*\(\s*showBootFallback|setTimeout\s*\(fin
 assert.match(home, /loadHomeStats\(\)\.then/, 'analytics should settle independently');
 assert.match(home, /loadUpcomingEvents\(\)\.then/, 'events should settle independently');
 assert.match(home, /renderFeaturedFallback/, 'featured content should have its own data fallback');
+assert.match(home, /No moments shared yet — be the first to post for HSHS/, 'empty featured should show the single empty card');
 assert.match(home, /Upcoming events could not load/, 'failed events should show a retryable error state');
 assert.match(home, /\['homeTrendA', 'homeTrendB'\][\s\S]*?Trending media could not load/, 'failed media-slot requests should settle both trending placeholders with retry');
 assert.match(home, /hero\.querySelectorAll\('\.is-slot-loading'\)[\s\S]*?aria-busy', 'false'/, 'failed decorative hero slots should clear their loading state');

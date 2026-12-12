@@ -357,8 +357,8 @@
         el.classList.add('is-stat-unavailable');
         el.removeAttribute('aria-busy');
         el.removeAttribute('data-count');
-        el.textContent = stats && stats.error ? '—' : '';
-        remembered[id] = null;
+        el.textContent = '0';
+        remembered[id] = 0;
         return;
       }
       el.classList.remove('is-stat-unavailable');
@@ -378,11 +378,10 @@
 
   function calmFeatured(grid) {
     if (!grid) return;
-    grid.innerHTML = '<div class="home-empty home-feature-empty"><i class="fas fa-image" aria-hidden="true"></i><strong>Nothing featured right now</strong><button type="button" class="hshs-retry-pill" data-hshs-home-retry>Try again</button></div>';
-    var retryButton = grid.querySelector('[data-hshs-home-retry]');
-    if (retryButton) retryButton.addEventListener('click', function () {
-      grid.innerHTML = '<div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div>';
-      renderData();
+    grid.innerHTML = '<div class="home-empty home-feature-empty"><i class="fas fa-image" aria-hidden="true"></i><strong>No moments shared yet — be the first to post for HSHS</strong><button type="button" class="hshs-retry-pill" data-open-studio>+ Share a moment</button></div>';
+    var shareBtn = grid.querySelector('[data-open-studio]');
+    if (shareBtn) shareBtn.addEventListener('click', function () {
+      if (typeof global.__hshsOpenUpload === 'function') global.__hshsOpenUpload();
     });
   }
 

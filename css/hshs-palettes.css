@@ -1,16 +1,29 @@
-/* HSHS World palette tokens. Amethyst is the initial root palette. */
+/* HSHS World palette tokens. Material 3 navy/violet default. */
 :root {
-  --btn: #7038A5;
-  --btn-2: #A56DE2;
-  --btn-ink: #F3E8FF;
-  /* Amethyst is the root palette; per-login selection is managed by js/hshs-palettes.js. */
-  --p-bg: #24103D;
-  --p-bg-2: #4B1E7A;
-  --p-surface: #321454;
-  --p-line: rgba(112, 56, 165, 0.5);
-  --p-glow: #A56DE2;
-  --p-soft: #D6B6F5;
-  --p-mist: #F3E8FF;
+  --bg-base: #0B0E17;
+  --surface-container-low: #131826;
+  --surface-container: #1A2033;
+  --surface-container-high: #232A42;
+  --border-subtle: rgba(255,255,255,.08);
+  --primary: #7C5CFF;
+  --on-primary: #FFFFFF;
+  --secondary-container: #2D244D;
+  --on-secondary-container: #E6DEFF;
+  --text-primary: #F3F4F8;
+  --text-secondary: #A6ADC8;
+  --error-container: #2B1822;
+  --on-error-container: #FFB4AB;
+
+  --btn: var(--primary);
+  --btn-2: var(--primary);
+  --btn-ink: var(--on-primary);
+  --p-bg: var(--bg-base);
+  --p-bg-2: var(--surface-container-low);
+  --p-surface: var(--surface-container);
+  --p-line: var(--border-subtle);
+  --p-glow: var(--primary);
+  --p-soft: var(--on-secondary-container);
+  --p-mist: var(--text-primary);
 }
 
 /* Alternate palettes remain available for per-login selection. */
@@ -56,15 +69,16 @@ html[data-palette="burnt-copper"] {
 }
 
 html, body, #hshs-page {
-  background: var(--p-bg) !important;
+  background: var(--bg-base) !important;
+  color: var(--text-primary);
 }
 body.has-mobile-shell .navbar,
 .navbar.hshs-flat-top,
 html.hshs-nav-scrolled .navbar {
-  background: color-mix(in srgb, var(--p-bg) 92%, transparent) !important;
+  background: color-mix(in srgb, var(--bg-base) 92%, transparent) !important;
 }
 .vibe-hero-card {
-  background: linear-gradient(135deg, var(--p-bg) 0%, var(--p-bg-2) 48%, color-mix(in srgb, var(--p-glow) 70%, var(--p-bg-2)) 100%) !important;
+  background: var(--surface-container) !important;
 }
 .home-stat,
 .home-feature-card,
@@ -72,34 +86,38 @@ html.hshs-nav-scrolled .navbar {
 .home-event-card,
 .home-panel,
 .home-split-card {
-  background: var(--p-surface) !important;
-  border-color: var(--p-line) !important;
+  background: var(--surface-container) !important;
+  border-color: var(--border-subtle) !important;
 }
-.home-stat:nth-child(1) i { background: var(--p-glow) !important; }
-.home-stat:nth-child(2) i { background: var(--p-soft) !important; color: var(--p-bg) !important; }
-.home-stat:nth-child(3) i { background: var(--btn) !important; }
-.home-stat:nth-child(4) i { background: var(--p-bg-2) !important; }
+.home-stat:nth-child(1) i { background: var(--primary) !important; }
+.home-stat:nth-child(2) i { background: var(--secondary-container) !important; color: var(--on-secondary-container) !important; }
+.home-stat:nth-child(3) i { background: var(--primary) !important; }
+.home-stat:nth-child(4) i { background: var(--surface-container-high) !important; }
 
 html body .mobile-tabbar,
 html .mobile-tabbar {
-  background: color-mix(in srgb, var(--p-bg-2) 86%, #000) !important;
-  border-color: var(--p-line) !important;
+  background: var(--surface-container-low) !important;
+  border-color: var(--border-subtle) !important;
 }
-.mobile-tabbar a.active {
-  background: color-mix(in srgb, var(--btn) 32%, transparent) !important;
+.mobile-tabbar a.active,
+.mobile-tabbar button.tab-upload.active {
+  background: var(--secondary-container) !important;
+  color: var(--on-secondary-container) !important;
 }
-.mobile-tabbar a.active .tab-ico {
-  color: var(--btn-ink) !important;
+.mobile-tabbar a.active .tab-ico,
+.mobile-tabbar a.active .tab-label {
+  color: var(--on-secondary-container) !important;
 }
 
 html body #hshs-page :is(.btn-primary, .gallery-btn-primary, .vibe-upload, .vibe-btn-primary, .home-btn-primary, .pf-save, .auth-submit, .admin-primary, .chat-send-btn, .about-cta a),
 html body .mobile-tabbar .tab-upload-btn,
 .vibe-btn-primary,
 .hshs-retry-pill {
-  background: linear-gradient(135deg, var(--btn), var(--btn-2)) !important;
-  color: var(--btn-ink) !important;
-  -webkit-text-fill-color: var(--btn-ink) !important;
+  background: var(--primary) !important;
+  color: var(--on-primary) !important;
+  -webkit-text-fill-color: var(--on-primary) !important;
   border-color: transparent !important;
+  box-shadow: none !important;
 }
 
 /* Full standalone pill — used on all error / empty Retry buttons */
@@ -108,49 +126,62 @@ html body .mobile-tabbar .tab-upload-btn,
   align-items: center;
   justify-content: center;
   margin-top: 10px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 18px !important;
   border: 0 !important;
   border-radius: 999px !important;
   font: inherit;
   font-size: 14px !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   letter-spacing: 0.01em;
   line-height: 1;
   cursor: pointer;
   appearance: none !important;
   -webkit-appearance: none !important;
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--btn) 38%, transparent);
-  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+  transition: filter 160ms ease;
 }
 .hshs-retry-pill:hover {
-  filter: brightness(1.06);
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--btn) 48%, transparent);
+  filter: brightness(1.08);
 }
 .hshs-retry-pill:active {
-  transform: scale(0.97);
+  filter: brightness(0.95);
 }
 
-.mobile-tabbar .tab-ico,
-.mobile-tabbar .tab-cloud {
-  width: 22px;
-  height: 22px;
-  display: block;
-  color: currentColor;
+/* Visible nav labels */
+.mobile-tabbar a,
+.mobile-tabbar button.tab-upload {
+  font-size: 11px !important;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-decoration: none;
+  color: var(--text-secondary);
 }
+.mobile-tabbar .tab-label {
+  font-size: 11px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+.mobile-tabbar a:focus-visible,
+.mobile-tabbar button.tab-upload:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .mobile-tabbar .tab-upload-btn .tab-cloud {
   width: 26px;
   height: 26px;
-  color: var(--btn-ink);
+  color: var(--on-primary);
 }
 .mobile-tabbar a[data-tab]::after,
 .mobile-tabbar a[data-tab]::before {
   content: none !important;
   display: none !important;
-}
-.mobile-tabbar a,
-.mobile-tabbar button.tab-upload {
-  font-size: 0 !important;
 }
 @media (max-width: 1024px) {
   html body .mobile-tabbar .tab-upload-btn {
@@ -158,8 +189,8 @@ html body .mobile-tabbar .tab-upload-btn,
     height: 46px !important;
     margin-top: -10px !important;
     border-radius: 50% !important;
-    background: linear-gradient(160deg, var(--btn-2), var(--btn)) !important;
-    box-shadow: 0 8px 18px color-mix(in srgb, var(--btn) 45%, transparent) !important;
+    background: var(--primary) !important;
+    box-shadow: none !important;
   }
 }
 
@@ -178,17 +209,21 @@ html body .mobile-tabbar .tab-upload-btn,
   gap: 8px;
   text-align: center;
   padding: 28px 16px !important;
-  color: var(--p-mist) !important;
-  background: var(--p-surface) !important;
+  color: var(--text-primary) !important;
+  background: var(--surface-container) !important;
   border-radius: 18px !important;
+}
+.home-load-error {
+  background: var(--error-container) !important;
+  color: var(--on-error-container) !important;
 }
 .home-feature-empty .hshs-retry-pill,
 .home-load-error .hshs-retry-pill {
   margin-top: 6px;
 }
 :root {
-  --sk-base: color-mix(in srgb, var(--p-bg-2) 70%, var(--p-surface));
-  --sk-hi: color-mix(in srgb, var(--p-glow) 38%, var(--p-surface));
+  --sk-base: var(--surface-container-low);
+  --sk-hi: var(--surface-container-high);
 }
 .home-skeleton, .hshs-slot-skeleton, .loading-skeleton, .hshs-sk-line, .hshs-sk-bar, .hshs-sk-ava, .hshs-sk-media, .hshs-sk-split i, .gallery-skel-media, .home-stat strong.is-stat-loading {
   background-color: var(--sk-base) !important;

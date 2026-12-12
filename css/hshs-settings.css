@@ -2,7 +2,7 @@
 .hshs-set-hero{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;background:linear-gradient(135deg,#102a62,#0b1f4d);border:1px solid rgba(255,255,255,.08);color:#fff;margin-bottom:12px}
 .hshs-set-photo{position:relative;width:74px;height:74px;flex:0 0 74px}
 .hshs-set-photo img{width:74px;height:74px;border-radius:50%;object-fit:cover;border:2px solid #3d8bff;background:#0b1224}
-.hshs-set-cam{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border:0;border-radius:50%;background:#eab308;color:#111;display:grid;place-items:center;cursor:pointer}
+.hshs-set-cam{position:absolute;right:-2px;bottom:-2px;width:44px;height:44px;border:0;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;cursor:pointer}
 .hshs-set-who strong{display:block;font-size:1.12rem}
 .hshs-set-who span{display:block;color:#93c5fd;font-weight:700;margin:3px 0}
 .hshs-set-who em{display:inline-block;font-style:normal;background:#16306a;color:#bfdbfe;font-size:.7rem;font-weight:800;padding:3px 8px;border-radius:999px}

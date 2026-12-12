@@ -37,7 +37,7 @@
         <button class="is-active" type="button" data-memory-filter="all">All</button><button type="button" data-memory-filter="photo">Photos</button><button type="button" data-memory-filter="video">Videos</button><button type="button" data-memory-filter="event">Events</button><button type="button" data-memory-filter="mine">My Posts</button>
       </div>
     </div>
-    <div id="memoryReel" class="memories-reel"><article class="hshs-sk-mem" aria-hidden="true"></article><article class="hshs-sk-mem" aria-hidden="true"></article><article class="hshs-sk-mem" aria-hidden="true"></article><article class="hshs-sk-mem" aria-hidden="true"></article><a class="memories-share-card" href="/upload/"><span>+</span><strong>Share a memory</strong></a></div>
+    <div id="memoryReel" class="memories-reel"><article class="hshs-sk-mem" aria-hidden="true"></article><article class="hshs-sk-mem" aria-hidden="true"></article><article class="hshs-sk-mem" aria-hidden="true"></article><article class="hshs-sk-mem" aria-hidden="true"></article><a class="memories-share-card" href="#" data-open-studio><span>+</span><strong>Share a memory</strong></a></div>
   </section>
 
   <section class="memories-section" id="timeline">

@@ -8,7 +8,7 @@
   --mc-muted: rgba(244,246,255,.64);
   --mc-accent: #4f8cff;
   --mc-accent-soft: rgba(79,140,255,.16);
-  --mc-gold: #fbbf24;
+  --mc-gold: var(--primary);
   --mc-radius: 20px;
   --mc-radius-sm: 14px;
   --mc-shadow: 0 8px 24px rgba(3,8,24,.35);
