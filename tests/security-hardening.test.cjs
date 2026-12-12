@@ -1,0 +1,68 @@
+const fs = require("node:fs");
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const worker = fs.readFileSync("worker/hshs-r2-sign.js", "utf8");
+const db = fs.readFileSync("js/db.js", "utf8");
+const migration = fs.readFileSync("supabase/migrations/20261210000000_security_hardening_rls_and_public_profiles.sql", "utf8");
+const commentsMigration = fs.readFileSync("supabase/migrations/20261210010000_unified_comments_security.sql", "utf8");
+
+test("student publishing is authenticated and server-owned", () => {
+  assert.match(worker, /url\.pathname === "\/content" && request\.method === "POST"/);
+  assert.match(worker, /const verified = await verifyFirebaseToken\(request\)/);
+  assert.match(worker, /verified\.emailVerified !== true/);
+  assert.match(worker, /author_id: uid/);
+  assert.match(worker, /row\.author_role = "user"/);
+  assert.match(worker, /row\.is_official = false/);
+  assert.match(worker, /featured: false/);
+  assert.match(worker, /object\.customMetadata\.uid !== verified\.uid/);
+  assert.match(worker, /validation\.data\.processed_key/);
+  assert.match(worker, /variant\.customMetadata\.uid !== verified\.uid/);
+});
+
+test("private media is served only to its owner or when published", () => {
+  assert.match(worker, /url\.pathname === "\/media" && request\.method === "GET"/);
+  assert.match(worker, /key\.includes\("\.\."\)/);
+  assert.match(worker, /head\.customMetadata\.uid === verified\.uid/);
+  assert.match(worker, /if \(!published && !owner\)/);
+  assert.match(worker, /Cache-Control/);
+  assert.match(worker, /Content-Range/);
+  assert.match(worker, /field === "processed_key"/);
+});
+
+test("browser publishing no longer inserts directly into Supabase", () => {
+  assert.match(db, /async insertContent\(target, payload\)/);
+  assert.match(db, /fetch\(base \+ "\/content"/);
+  assert.doesNotMatch(db, /supabaseSocial\.from\("(posts|photos|videos)"\)\.insert/);
+});
+
+test("search binds user text through ilike instead of interpolating into or filters", () => {
+  assert.match(db, /\.ilike\(column, pattern\)/);
+  assert.match(db, /\.ilike\("full_name", pattern\)/);
+  assert.match(db, /\.ilike\("username", pattern\)/);
+  assert.doesNotMatch(db, /\.or\(\x60title\.ilike\.\$\{pattern\}/);
+});
+
+test("RLS migration protects profiles and removes browser writes", () => {
+  assert.match(migration, /security_invoker = true/);
+  assert.match(migration, /drop policy if exists "App manage users"/);
+  assert.match(migration, /drop policy if exists "Public read users"/);
+  assert.match(migration, /drop policy if exists "App insert comments"/);
+  assert.match(migration, /drop policy if exists "App insert likes"/);
+  assert.match(migration, /revoke all privileges on public\.likes from public, anon, authenticated/);
+  assert.match(migration, /auth\.jwt\(\) ->> 'iss'/);
+  assert.match(migration, /auth\.jwt\(\) ->> 'aud'/);
+  assert.match(migration, /grant update \(username, full_name, photo_url, bio, class_year, house\) on public\.users to anon, authenticated/);
+  assert.match(migration, /revoke all privileges on public\.posts, public\.photos, public\.videos, public\.events from public, anon, authenticated/);
+  assert.match(migration, /current_setting\('request\.jwt\.claim\.sub', true\)/);
+  assert.doesNotMatch(migration, /security definer/i);
+});
+
+test("comments use the Firebase issuer, audience and subject rather than trusting browser identity", () => {
+  assert.match(commentsMigration, /auth\.jwt\(\) ->> 'iss'/);
+  assert.match(commentsMigration, /auth\.jwt\(\) ->> 'aud'/);
+  assert.match(commentsMigration, /auth\.jwt\(\) ->> 'sub'/);
+  assert.match(commentsMigration, /Firebase users insert own comments anon/);
+  assert.match(commentsMigration, /new\.author_id := verified_uid/);
+  assert.doesNotMatch(commentsMigration, /auth\.jwt\(\) ->> 'role'/);
+});

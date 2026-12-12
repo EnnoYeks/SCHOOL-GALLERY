@@ -43,7 +43,7 @@ The live Supabase migration history does not include several migrations currentl
 - `supabase/migrations/202611300001_hshs_home_hero.sql` is in GitHub, but `hshs_home_hero_settings` was absent from the live schema. The Worker home-hero endpoints depend on it.
 - `supabase-migration-content-reports.sql` exists in the repository, but `content_reports` was absent from the live schema. The report submission/admin flow depends on it.
 - `supabase-migration-buzz-social.sql` exists in the repository, but `video_follows` was absent from the live schema. Video follow actions depend on it.
-- `supabase/migrations/20261130130000_unified_comments.sql` exists in GitHub, but is absent from the live migration history. The browser code intentionally fails closed when its `hshs_comment_counts` RPC is unavailable, so comments may remain unavailable until this migration is reviewed and applied.
+- `supabase/migrations/20261210010000_unified_comments_security.sql` exists in GitHub, but is absent from the live migration history. The browser code intentionally fails closed when its `hshs_comment_counts` RPC is unavailable, so comments may remain unavailable until this migration is reviewed and applied.
 - The Hall of Fame/nomination migration is present in the live migration history.
 
 Do not apply all SQL blindly. Review dependencies and RLS together, then apply through a controlled migration process and verify each table, policy and API flow.

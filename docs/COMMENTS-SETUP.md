@@ -8,7 +8,7 @@ Supported collection values are `posts`, `photos`, and `videos`.
 
 ## Security migration
 
-Apply `supabase/migrations/20261130130000_unified_comments.sql` to a **staging database first**. Do not apply it to production as part of this PR.
+Apply `supabase/migrations/20261210000000_security_hardening_rls_and_public_profiles.sql` first, then `supabase/migrations/20261210010000_unified_comments_security.sql`, to a **staging database first**. The PR leaves both migrations unapplied in production.
 
 The migration:
 - Replaces the existing unrestricted public insert policy.
@@ -20,7 +20,7 @@ The migration:
 - Restricts deletion to the comment owner.
 - Adds the `hshs_comment_counts` aggregate RPC.
 
-The existing Firebase Third-Party Auth configuration must be enabled in Supabase for project `school-gallery-62032`. The verified Firebase ID token must include `role: authenticated`; assign that claim only through trusted Firebase Admin SDK code, never in the browser.
+The existing Firebase Third-Party Auth integration must be enabled in Supabase for project `school-gallery-62032`. The comment policy validates the Firebase issuer, audience and subject directly, so it works whether Supabase maps a valid Firebase token to `anon` or `authenticated`. Never add identity claims from browser code.
 
 ## Fail-closed preview behavior
 

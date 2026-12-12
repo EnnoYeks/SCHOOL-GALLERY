@@ -24,6 +24,8 @@ jobs:
           node --check worker/hshs-r2-sign.js
           node --check js/admin-api.js
           node --check js/admin-intelligence.js
+      - name: Run security hardening contract tests
+        run: node --test tests/security-hardening.test.cjs
       - name: Check Python syntax
         run: |
           python - <<'PY'

@@ -1,7 +1,7 @@
 // ============================================
 // HSHS WORLD — DATABASE LAYER
 // Supabase (posts, photos, videos, events)
-// Firebase Auth + Cloudflare R2 stay as-is
+// Firebase Auth + Cloudflare R2; publishing writes are Worker-only
 // ============================================
 
 import { supabase, supabaseSocial, auth } from "./config.js";
@@ -46,7 +46,9 @@ class Database {
     }
 
     async getCurrentUserId() {
-        if (auth?.currentUser) return auth.currentUser.uid;
+        // UI / analytics only. Not an authorization identity.
+        // guest-* localStorage values are not accounts. Uploads, comments, likes, follows require a non-anonymous Firebase user.
+        if (auth?.currentUser && !auth.currentUser.isAnonymous) return auth.currentUser.uid;
         let id = localStorage.getItem("guestId");
         if (!id) {
             id = "guest-" + Math.random().toString(36).substring(2);
@@ -137,19 +139,25 @@ class Database {
     async search(query, kind = "all") {
         const raw = String(query == null ? "" : query).trim();
         if (raw.length < 2) return [];
-        const safe = raw.replace(/[%,_]/g, char => "\\" + char).replace(/,/g, "\\,");
-        const pattern = "%" + safe + "%";
+        // Bound filter values only. No string concatenation of user input into filter expressions.
+        const pattern = `%${raw}%`;
         const mediaKinds = kind === "all" ? ["posts", "photos", "videos"] :
             (["posts", "photos", "videos"].includes(kind) ? [kind] : []);
         const tasks = mediaKinds.map(async table => {
-            let q = supabase.from(table).select("*")
-                .or("title.ilike." + pattern + ",description.ilike." + pattern + ",caption.ilike." + pattern)
-                .order("created_at", { ascending: false }).limit(20);
-            if (table === "posts") q = q.eq("status", "published");
-            else q = q.or("status.is.null,status.eq.published").or("title.ilike." + pattern + ",description.ilike." + pattern + ",caption.ilike." + pattern);
-            const { data, error } = await q;
-            if (error) throw error;
-            return (data || []).map(row => ({
+            const columns = ["title", "description"];
+            const requests = columns.map(async column => {
+                let q = supabase.from(table).select("*").ilike(column, pattern)
+                    .order("created_at", { ascending: false }).limit(20);
+                if (table === "posts") q = q.eq("status", "published");
+                else q = q.or("status.is.null,status.eq.published");
+                const { data, error } = await q;
+                if (error) throw error;
+                return data || [];
+            });
+            const groups = await Promise.all(requests);
+            const unique = new Map();
+            groups.flat().forEach(row => { if (row && row.id != null && !unique.has(String(row.id))) unique.set(String(row.id), row); });
+            return Array.from(unique.values()).sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)).slice(0, 30).map(row => ({
                 kind: table === "videos" ? "video" : table === "photos" ? "photo" : (String(row.type || "").toLowerCase().includes("video") ? "video" : "post"),
                 title: row.title || row.caption || row.description || "Untitled",
                 username: row.author_username || row.username || row.author || "",
@@ -161,15 +169,24 @@ class Database {
         });
         if (kind === "all" || kind === "users" || kind === "user") {
             tasks.push((async () => {
-                const { data, error } = await supabaseSocial.from("users").select("id,firebase_uid,full_name,username,photo_url")
-                    .or("full_name.ilike." + pattern + ",username.ilike." + pattern)
-                    .limit(20);
-                if (error) throw error;
-                return (data || []).map(row => ({
-                    kind: "user", title: row.full_name || row.username || "Student",
-                    username: row.username || "", uid: row.firebase_uid || row.id || "",
-                    category: "account", image: row.photo_url || "", id: row.id
-                }));
+                try {
+                    const [nameResult, usernameResult] = await Promise.all([
+                        supabase.from("public_profiles").select("id,firebase_uid,full_name,username,photo_url").ilike("full_name", pattern).limit(20),
+                        supabase.from("public_profiles").select("id,firebase_uid,full_name,username,photo_url").ilike("username", pattern).limit(20)
+                    ]);
+                    if (nameResult.error) throw nameResult.error;
+                    if (usernameResult.error) throw usernameResult.error;
+                    const profiles = new Map();
+                    [...(nameResult.data || []), ...(usernameResult.data || [])].forEach(row => { if (row && row.id != null) profiles.set(String(row.id), row); });
+                    return Array.from(profiles.values()).map(row => ({
+                        kind: "user", title: row.full_name || row.username || "Student",
+                        username: row.username || "", uid: row.firebase_uid || row.id || "",
+                        category: "account", image: row.photo_url || "", id: row.id
+                    }));
+                } catch (e) {
+                    console.warn("[HSHS] public_profiles search unavailable:", e && e.message || e);
+                    return [];
+                }
             })());
         }
         const settled = await Promise.allSettled(tasks);
@@ -252,6 +269,23 @@ class Database {
         }
     }
 
+    async insertContent(target, payload) {
+        const user = auth?.currentUser;
+        if (!user || user.isAnonymous) throw new Error("Sign in with your HSHS account before publishing.");
+        const configured = window.__R2 || (window.CONFIG && window.CONFIG.r2) || {};
+        const base = String(configured.signUrl || "").replace(/\/sign\/?$/i, "").replace(/\/$/, "");
+        if (!base) throw new Error("HSHS publishing service is not configured.");
+        const token = await user.getIdToken();
+        const response = await fetch(base + "/content", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({ ...payload, target })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Publishing failed (" + response.status + ").");
+        return this.normalizeItem(result);
+    }
+
     async createPost(data) {
         validateMediaInput(data);
         try {
@@ -280,15 +314,13 @@ class Database {
                 views: 0,
                 comments: 0,
                 shares: 0,
-                status: "published",
-                is_official: false,
-                author_role: "user"
+                status: "published"
+                // author_id, author_role, is_official, featured are forced server-side.
+                // Do not set them from the browser.
             };
             if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
             if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
-            const { data: row, error } = await supabaseSocial.from("posts").insert(payload).select().single();
-            if (error) throw error;
-            return this.normalizeItem(row);
+            return await this.insertContent("posts", payload);
         } catch (error) {
             console.error("createPost failed:", error);
             throw error;
@@ -321,9 +353,7 @@ class Database {
             };
             if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
             if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
-            const { data: row, error } = await supabaseSocial.from("photos").insert(payload).select().single();
-            if (error) throw error;
-            return this.normalizeItem(row);
+            return await this.insertContent("photos", payload);
         } catch (error) {
             console.error("createPhoto failed:", error);
             throw error;
@@ -354,19 +384,83 @@ class Database {
                 likes: 0,
                 views: 0,
                 comments: 0,
-                shares: 0,
-                featured: !!videoData.featured
+                shares: 0
+                // featured is forced false for non-admin browser inserts.
             };
             if (videoData.posterKey || videoData.poster_key) payload.poster_key = videoData.posterKey || videoData.poster_key;
             if (videoData.altText || videoData.alt_text) payload.alt_text = String(videoData.altText || videoData.alt_text).slice(0, 150);
             if (videoData.eventId || videoData.event_id) payload.event_id = videoData.eventId || videoData.event_id;
-            const { data: row, error } = await supabaseSocial.from("videos").insert(payload).select().single();
-            if (error) throw error;
-            return this.normalizeItem(row);
+            return await this.insertContent("videos", payload);
         } catch (error) {
             console.error("createVideo failed:", error);
             throw error;
         }
+    }
+
+    async getCommentCounts(collection, itemIds) {
+        const ids = Array.isArray(itemIds) ? itemIds.filter(Boolean) : [];
+        if (!ids.length) return {};
+        const { data, error } = await supabase.rpc("hshs_comment_counts", {
+            p_collection: String(collection || "posts"),
+            p_post_ids: ids
+        });
+        if (error) throw error;
+        const counts = {};
+        (data || []).forEach(row => { counts[String(row.post_id)] = Number(row.comment_count) || 0; });
+        return counts;
+    }
+
+    async getComments(collection, itemId) {
+        const { data, error } = await supabase.from("comments")
+            .select("id,post_id,collection,author_id,author,text,created_at")
+            .eq("collection", String(collection || "posts"))
+            .eq("post_id", itemId)
+            .order("created_at", { ascending: true })
+            .limit(100);
+        if (error) throw error;
+        return data || [];
+    }
+
+    async addComment(collection, itemId, commentText) {
+        const uid = await this.getAuthenticatedUid();
+        if (!uid) return { ok: false, error: "Sign in with your HSHS account before commenting." };
+        const text = String(commentText == null ? "" : commentText).trim();
+        if (!text) return { ok: false, error: "Write a comment first." };
+        if (text.length > 240) return { ok: false, error: "Comments can be up to 240 characters." };
+        const readiness = await supabaseSocial.rpc("hshs_comment_counts", {
+            p_collection: String(collection || "posts"),
+            p_post_ids: [itemId]
+        });
+        if (readiness.error) {
+            return { ok: false, error: "Secure comments setup is not installed yet. Please try again later." };
+        }
+        const { data, error } = await supabaseSocial.from("comments").insert({
+            collection: String(collection || "posts"),
+            post_id: itemId,
+            text: text
+        }).select("id,post_id,collection,author_id,author,text,created_at").single();
+        if (error) return { ok: false, error: error.message || "Could not post comment." };
+        return { ok: true, comment: data };
+    }
+
+    async deleteComment(collection, commentId) {
+        const uid = await this.getAuthenticatedUid();
+        if (!uid) return { ok: false, deleted: false, error: "Sign in with your HSHS account before deleting comments." };
+        const { data, error } = await supabaseSocial.from("comments").delete()
+            .eq("collection", String(collection || "posts"))
+            .eq("id", commentId)
+            .select("id")
+            .maybeSingle();
+        if (error) return { ok: false, deleted: false, error: error.message || "Could not delete comment." };
+        return { ok: true, deleted: !!data };
+    }
+
+    getVideoComments(videoId) {
+        return this.getComments("videos", videoId);
+    }
+
+    addVideoComment(videoId, commentText) {
+        return this.addComment("videos", videoId, commentText);
     }
 
     async getAnalytics() {
@@ -392,12 +486,9 @@ class Database {
                         .order("id", { ascending: true })
                         .range(offset, offset + pageSize - 1);
                     if (table === "posts") likesQuery = likesQuery.eq("status", "published");
-                    if (table === "photos" || table === "videos") {
-                        likesQuery = likesQuery.or("status.is.null,status.eq.published");
-                    }
+                    if (table === "photos" || table === "videos") likesQuery = likesQuery.or("status.is.null,status.eq.published");
                     const likesResult = await likesQuery;
                     if (likesResult.error) {
-                        // Keep primary content counts even if the optional likes aggregate fails.
                         console.warn("[HSHS] Likes analytics unavailable for " + table + ":", likesResult.error);
                         totalLikes = 0;
                         break;
@@ -410,12 +501,12 @@ class Database {
                 return { count: countResult.count || 0, likes: totalLikes };
             }));
             // Public campus glance: count registered students without requiring the viewer to be signed in.
-            // Try social client first, then the main client, so RLS on either path can still succeed.
+            // Use the public_profiles view. Fail soft if blocked.
             let totalStudents = null;
             try {
                 const clients = [supabaseSocial, supabase].filter(Boolean);
                 for (const client of clients) {
-                    const usersResult = await client.from("users").select("firebase_uid", { count: "exact", head: true });
+                    const usersResult = await client.from("public_profiles").select("firebase_uid", { count: "exact", head: true });
                     if (!usersResult.error) {
                         totalStudents = Number(usersResult.count || 0);
                         break;

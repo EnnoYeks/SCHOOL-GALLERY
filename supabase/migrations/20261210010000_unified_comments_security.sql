@@ -11,7 +11,6 @@ as $$
   select case
     when auth.jwt() ->> 'iss' = 'https://securetoken.google.com/school-gallery-62032'
      and auth.jwt() ->> 'aud' = 'school-gallery-62032'
-     and auth.jwt() ->> 'role' = 'authenticated'
      and nullif(auth.jwt() ->> 'sub', '') is not null
     then auth.jwt() ->> 'sub'
     else null
@@ -56,7 +55,8 @@ begin
 
   if new.collection = 'posts' then
     perform 1 from public.posts
-      where id = new.post_id and coalesce(status, 'published') = 'published';
+      where id = new.post_id
+        and (status = 'published' or (is_official is true and status is null));
   elsif new.collection = 'photos' then
     perform 1 from public.photos
       where id = new.post_id and coalesce(status, 'published') = 'published';
@@ -138,8 +138,23 @@ create policy "Firebase users insert own comments"
     and char_length(btrim(text)) between 1 and 240
   );
 
+create policy "Firebase users insert own comments anon"
+  on public.comments for insert to anon
+  with check (
+    author_id = public.hshs_firebase_uid()
+    and collection in ('posts', 'photos', 'videos')
+    and char_length(btrim(text)) between 1 and 240
+  );
+
 create policy "Firebase users delete own comments"
   on public.comments for delete to authenticated
+  using (
+    author_id = public.hshs_firebase_uid()
+    and collection in ('posts', 'photos', 'videos')
+  );
+
+create policy "Firebase users delete own comments anon"
+  on public.comments for delete to anon
   using (
     author_id = public.hshs_firebase_uid()
     and collection in ('posts', 'photos', 'videos')
@@ -149,6 +164,7 @@ create policy "Firebase users delete own comments"
 revoke all on table public.comments from public, anon, authenticated;
 grant select on table public.comments to anon, authenticated;
 grant insert, delete on table public.comments to authenticated;
+grant insert, delete on table public.comments to anon;
 
 create index if not exists comments_collection_post_created_idx
   on public.comments (collection, post_id, created_at);
