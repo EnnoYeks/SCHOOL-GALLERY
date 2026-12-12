@@ -1,0 +1,220 @@
+/* HSHS World — Material Design 3 (Material You) dark theme override
+ * Flat, matte tonal surfaces. No glossy gradients, neon glows, or bright yellow pills.
+ * Loaded last so it wins over earlier palette and polish sheets.
+ */
+
+:root {
+  --bg-base: #0B0E17;
+  --surface-container-low: #131826;
+  --surface-container: #1A2033;
+  --surface-container-high: #232A42;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --primary: #7C5CFF;
+  --on-primary: #FFFFFF;
+  --secondary-container: #2D244D;
+  --on-secondary-container: #E6DEFF;
+  --text-primary: #F3F4F8;
+  --text-secondary: #A6ADC8;
+  --error-container: #2B1822;
+  --on-error-container: #FFB4AB;
+
+  --p-bg: var(--bg-base);
+  --p-bg-2: var(--surface-container);
+  --p-surface: var(--surface-container-low);
+  --p-line: var(--border-subtle);
+  --p-glow: var(--primary);
+  --p-soft: var(--on-secondary-container);
+  --p-mist: var(--text-primary);
+  --btn: var(--primary);
+  --btn-2: var(--primary);
+  --btn-ink: var(--on-primary);
+}
+
+html, body, #hshs-page {
+  background: var(--bg-base) !important;
+  color: var(--text-primary);
+  overflow-x: hidden;
+}
+
+.home-stat,
+.home-feature-card,
+.home-trend-item,
+.home-event-card,
+.home-panel,
+.home-split-card,
+.home-empty,
+.home-feature-empty,
+.home-load-error,
+.gallery-hero-card,
+.vibe-hero-card,
+.more-sheet,
+.mobile-tabbar {
+  background: var(--surface-container-low) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+
+.vibe-btn-primary,
+.gallery-btn-primary,
+.home-btn-primary,
+.hshs-retry-pill,
+.btn-primary,
+.vibe-upload,
+.mobile-tabbar .tab-upload-btn {
+  background: var(--primary) !important;
+  background-image: none !important;
+  color: var(--on-primary) !important;
+  -webkit-text-fill-color: var(--on-primary) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.vibe-btn-ghost,
+.gallery-btn-ghost,
+.home-btn-secondary,
+.hshs-set-btn.ghost {
+  background: var(--surface-container-high) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  min-height: 44px;
+}
+
+.gallery-chip.is-on,
+.category-btn.active,
+.vibe-tab.active,
+.mobile-tabbar a.active,
+.hshs-set-tab.on {
+  background: var(--secondary-container) !important;
+  color: var(--on-secondary-container) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.gallery-chip,
+.category-btn,
+.vibe-tab {
+  background: var(--surface-container) !important;
+  color: var(--text-secondary) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 999px !important;
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.gallery-types,
+.category-filter,
+.gallery-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-right: 16px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.gallery-hero h1,
+.vibe-hero-copy h1 {
+  font-size: clamp(1.5rem, 6vw, 2.25rem);
+  line-height: 1.15;
+  word-break: break-word;
+}
+
+body.has-mobile-shell #hshs-page,
+body.has-mobile-shell main {
+  padding-top: 64px;
+  padding-bottom: 112px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+body.has-mobile-shell .navbar,
+body.has-mobile-shell .navbar.hshs-flat-top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--surface-container) !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  padding: 8px 16px !important;
+  box-shadow: none !important;
+}
+
+.mobile-tabbar {
+  background: var(--surface-container) !important;
+  border-top: 1px solid var(--border-subtle) !important;
+  padding: 6px 4px 10px !important;
+  height: auto !important;
+}
+
+.mobile-tabbar a,
+.mobile-tabbar button.tab-upload {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px !important;
+  color: var(--text-secondary) !important;
+  min-width: 56px;
+  min-height: 48px;
+  border-radius: 16px;
+  text-decoration: none;
+}
+
+.mobile-tabbar a.active {
+  color: var(--on-secondary-container) !important;
+  background: var(--secondary-container) !important;
+}
+
+.mobile-tabbar .tab-upload-btn {
+  width: 48px !important;
+  height: 48px !important;
+  margin-top: 0 !important;
+  border-radius: 50% !important;
+  background: var(--primary) !important;
+  box-shadow: none !important;
+}
+
+.home-load-error,
+.home-feature-empty,
+.home-trend-empty {
+  background: var(--surface-container-low) !important;
+  color: var(--text-secondary) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+.home-load-error {
+  background: var(--error-container) !important;
+  color: var(--on-error-container) !important;
+}
+
+.home-feature-media,
+.home-trend-thumb,
+.gallery-skel-media,
+img[src] {
+  object-fit: cover;
+  background: var(--surface-container);
+}
+
+.home-feature-overlay {
+  background: linear-gradient(to top, rgba(0,0,0,.75), rgba(0,0,0,.3), transparent) !important;
+}
+
+button, a.vibe-btn-primary, a.gallery-btn-primary, .gallery-chip, .category-btn {
+  min-height: 44px;
+}
+
+.animated-bg,
+.gradient-bg,
+.vibe-hero-card,
+.cta-section,
+.daily-quote-box {
+  background: var(--surface-container-low) !important;
+  background-image: none !important;
+  animation: none !important;
+}
