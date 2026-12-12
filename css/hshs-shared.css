@@ -1,0 +1,196 @@
+/* HSHS World · shared design system
+   One source for type, spacing, buttons, chips, cards, forms and nav.
+   Loaded last so page sheets keep layout and this owns the look.
+   No gold, no glossy shadows, no hidden text. */
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+  --font-ui: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --type-title: clamp(1.55rem, 6.2vw, 2.35rem);
+  --type-body: 1rem;
+  --hit: 44px;
+}
+
+html, body, button, input, textarea, select, .navbar, .mobile-tabbar {
+  font-family: var(--font-ui);
+}
+
+h1, h2, h3, h4, .home-title, .home-section-title, .vibe-hero-card h1,
+.gallery-hero-card h1, .hshs-page-head h1, .polls-hero h1, .spotlight-hero h1,
+.trending-header h1, .memories-hero h1, .about-hero h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.vibe-hero-card h1, .gallery-hero-card h1, .about-hero h1 {
+  font-size: var(--type-title);
+}
+
+/* Buttons: flat primary. No glow, no gold, no puffy shadow. */
+html body #hshs-page :is(
+  .btn-primary, .gallery-btn-primary, .vibe-upload, .vibe-btn-primary,
+  .home-btn-primary, .pf-save, .pf-btn-primary, .auth-submit, .admin-primary,
+  .chat-send-btn, .about-cta a, .poll-create, .hshs-retry-pill, .tab-upload-btn
+),
+html body .mobile-tabbar .tab-upload-btn {
+  background: var(--primary) !important;
+  color: var(--on-primary) !important;
+  -webkit-text-fill-color: var(--on-primary) !important;
+  border: 0 !important;
+  border-radius: var(--radius-pill) !important;
+  box-shadow: none !important;
+  min-height: var(--hit);
+  font-weight: 700;
+}
+
+html body #hshs-page :is(.btn-primary, .gallery-btn-primary, .vibe-btn-primary, .home-btn-primary):active,
+html body .mobile-tabbar .tab-upload-btn:active {
+  filter: brightness(0.94);
+  box-shadow: none !important;
+}
+
+/* Chips: quiet by default, secondary-container when on. Never yellow. */
+html body #hshs-page :is(.gallery-chip, .category-btn, .vibe-tab, .hs-chip, .chat-filter, .pf-tabs button) {
+  background: var(--surface-container-high) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-pill) !important;
+  box-shadow: none !important;
+  min-height: var(--hit);
+  white-space: normal;
+}
+
+html body #hshs-page :is(
+  .gallery-chip.is-on, .category-btn.active, .vibe-tab.active,
+  .hs-chip.is-on, .chat-filter.is-on, .pf-tabs button.on, .pf-tabs button.active
+) {
+  background: var(--secondary-container) !important;
+  color: var(--on-secondary-container) !important;
+  -webkit-text-fill-color: var(--on-secondary-container) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Cards and panels: flat surfaces. */
+html body #hshs-page :is(
+  .home-stat, .home-feature-card, .home-trend-item, .home-event-card,
+  .home-panel, .home-split-card, .vibe-hero-card, .gallery-hero-card,
+  .hshs-set-card, .pf-card, .more-card
+) {
+  background: var(--surface-container) !important;
+  border-color: var(--border-subtle) !important;
+  box-shadow: none !important;
+}
+
+/* Forms. */
+html body #hshs-page :is(input, textarea, select, .search-input, .gallery-search) {
+  background: var(--surface-container-low);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  min-height: var(--hit);
+}
+
+html body #hshs-page :is(input, textarea, select, .search-input):focus,
+html body #hshs-page :is(input, textarea, select, .search-input):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-color: var(--primary);
+  box-shadow: none;
+}
+
+html body #hshs-page :is(.field-error, .form-error, .input-error, [aria-invalid="true"]) {
+  border-color: var(--on-error-container) !important;
+}
+
+html body #hshs-page :is(.form-error-text, .field-error-text) {
+  color: var(--on-error-container);
+  font-size: 0.85rem;
+}
+
+/* Focus is always visible. */
+html body :is(a, button, input, textarea, select, [role="button"]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Bottom nav: visible labels, active pill, flat upload. */
+html body .mobile-tabbar {
+  background: var(--surface-container-low) !important;
+  border-color: var(--border-subtle) !important;
+  box-shadow: none !important;
+}
+
+html body .mobile-tabbar a,
+html body .mobile-tabbar button.tab-upload {
+  min-height: var(--hit);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+html body .mobile-tabbar .tab-label {
+  font-size: 11px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+
+html body .mobile-tabbar a.active,
+html body .mobile-tabbar button.tab-upload.active {
+  background: var(--secondary-container) !important;
+  color: var(--on-secondary-container) !important;
+  border-radius: 12px;
+}
+
+html body .mobile-tabbar .tab-upload-btn {
+  background: var(--primary) !important;
+  color: var(--on-primary) !important;
+  box-shadow: none !important;
+}
+
+/* Top bar stays flat. */
+body.has-mobile-shell .navbar,
+.navbar.hshs-flat-top {
+  background: color-mix(in srgb, var(--bg-base) 92%, transparent) !important;
+  box-shadow: none !important;
+}
+
+/* Phone: chips wrap, nothing clips sideways. */
+@media (max-width: 420px) {
+  .category-filter, .gallery-types, .vibe-tabs, .pf-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: var(--space-2);
+  }
+  .gallery-page, .home-page, #hshs-page {
+    max-width: 100%;
+  }
+  .vibe-hero-card h1, .gallery-hero-card h1 {
+    font-size: clamp(1.4rem, 6.5vw, 1.85rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body #hshs-page :is(.btn-primary, .gallery-chip, .category-btn, .mobile-tabbar a) {
+    transition: none;
+  }
+}
