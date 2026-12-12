@@ -357,8 +357,8 @@
         el.classList.add('is-stat-unavailable');
         el.removeAttribute('aria-busy');
         el.removeAttribute('data-count');
-        el.textContent = stats && stats.error ? '—' : '';
-        remembered[id] = null;
+        el.textContent = '0';
+        remembered[id] = 0;
         return;
       }
       el.classList.remove('is-stat-unavailable');
@@ -378,11 +378,10 @@
 
   function calmFeatured(grid) {
     if (!grid) return;
-    grid.innerHTML = '<div class="home-empty home-feature-empty"><i class="fas fa-image" aria-hidden="true"></i><strong>Nothing featured right now</strong><button type="button" class="hshs-retry-pill" data-hshs-home-retry>Try again</button></div>';
-    var retryButton = grid.querySelector('[data-hshs-home-retry]');
-    if (retryButton) retryButton.addEventListener('click', function () {
-      grid.innerHTML = '<div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div>';
-      renderData();
+    grid.innerHTML = '<div class="home-empty home-feature-empty"><i class="fas fa-image" aria-hidden="true"></i><strong>No moments shared yet — be the first to post for HSHS</strong><button type="button" class="hshs-retry-pill" data-open-studio>+ Share a moment</button></div>';
+    var shareBtn = grid.querySelector('[data-open-studio]');
+    if (shareBtn) shareBtn.addEventListener('click', function () {
+      if (typeof global.__hshsOpenUpload === 'function') global.__hshsOpenUpload();
     });
   }
 
@@ -411,6 +410,32 @@
       throw error;
     }
     return [];
+  }
+
+  function showHomeError(retry) {
+    if (document.getElementById('homeErrorBanner')) return;
+    var page = document.querySelector('main.home-page');
+    if (!page) return;
+    var banner = document.createElement('div');
+    banner.id = 'homeErrorBanner';
+    banner.className = 'home-load-error';
+    banner.setAttribute('role', 'alert');
+    banner.innerHTML = '<strong>Could not load HSHS World</strong><button type="button" class="hshs-retry-pill">Retry</button>';
+    banner.setAttribute('id', 'homeErrorBanner');
+    // locked copy: id="homeErrorBanner"
+    var hero = page.querySelector('.vibe-hero');
+    if (hero && hero.parentNode === page) page.insertBefore(banner, hero.nextSibling);
+    else page.insertBefore(banner, page.firstChild);
+    var button = banner.querySelector('button');
+    if (button) button.addEventListener('click', function () {
+      if (typeof retry === 'function') retry();
+    }, { once: true });
+  }
+
+  function homeErrorRetry() {
+    var existing = document.getElementById('homeErrorBanner');
+    if (existing) existing.remove();
+    renderData();
   }
 
   function sectionError(host, message, retry) {
@@ -464,12 +489,21 @@
         return;
       }
       if (grid) {
-        if (loaded.error) sectionError(grid, 'Featured moments could not load', function () { renderFeaturedFallback(++renderToken, grid); });
-        else calmFeatured(grid);
+        if (loaded.error) {
+          if (!featuredHasCards(grid)) {
+            grid.removeAttribute('aria-busy');
+            grid.innerHTML = '';
+          }
+          showHomeError(homeErrorRetry);
+        } else calmFeatured(grid);
       }
     }).catch(function (error) {
       if (token !== renderToken || !grid) return;
-      sectionError(grid, 'Featured moments could not load', function () { renderFeaturedFallback(++renderToken, grid); });
+      if (!featuredHasCards(grid)) {
+        grid.removeAttribute('aria-busy');
+        grid.innerHTML = '';
+      }
+      showHomeError(homeErrorRetry);
       console.warn('[HSHS] Featured content failed:', error && error.message || error);
     });
   }
@@ -492,13 +526,15 @@
       return renderFeaturedFallback(token, grid);
     }).catch(function (error) {
       if (token !== renderToken) return;
-      // A failed slot request must settle every placeholder created for that request.
-      // The hero is decorative, so clear its loading state; featured and trend cards
-      // remain independently retryable rather than displaying permanent skeletons.
-      if (grid) sectionError(grid, 'Featured moments could not load', function () { renderFeaturedFallback(++renderToken, grid); });
+      if (grid && !featuredHasCards(grid)) {
+        grid.removeAttribute('aria-busy');
+        grid.innerHTML = '';
+      }
       ['homeTrendA', 'homeTrendB'].forEach(function (id) {
         var host = document.getElementById(id);
-        if (host) sectionError(host, 'Trending media could not load', function () { renderData(); });
+        if (!host || host.querySelector('.home-trend-item')) return;
+        host.removeAttribute('aria-busy');
+        host.innerHTML = '';
       });
       var hero = containers.home_hero;
       if (hero) {
@@ -507,6 +543,7 @@
         });
         hero.setAttribute('aria-busy', 'false');
       }
+      showHomeError(homeErrorRetry);
       console.warn('[HSHS] Featured media slots failed:', error && error.message || error);
     });
 
@@ -515,6 +552,7 @@
     }).catch(function (error) {
       if (token !== renderToken) return;
       paintStats({ totalPhotos: null, totalVideos: null, totalStudents: null, totalLikes: null, error: true });
+      showHomeError(homeErrorRetry);
       console.warn('[HSHS] Home stats failed:', error && error.message || error);
     });
 
@@ -524,10 +562,11 @@
       if (token !== renderToken) return;
       ['homeEventA', 'homeEventB'].forEach(function (id) {
         var host = document.getElementById(id);
-        if (host && id === 'homeEventA') sectionError(host, 'Upcoming events could not load', function () {
-          loadUpcomingEvents().then(renderEvents).catch(function () { sectionError(host, 'Upcoming events could not load', function () { renderData(); }); });
-        });
+        if (!host || host.querySelector('.home-event-card')) return;
+        host.removeAttribute('aria-busy');
+        host.innerHTML = '';
       });
+      showHomeError(homeErrorRetry);
       console.warn('[HSHS] Upcoming events failed:', error && error.message || error);
     });
 

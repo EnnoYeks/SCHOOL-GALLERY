@@ -8,7 +8,7 @@ body:has(.gallery-page){
 }
 html[data-hshs-page="gallery"] #galleryFeed:empty::after{ content:none !important; display:none !important; }
 .gallery-page{width:min(1120px,100%);margin:0 auto;padding:calc(72px + env(safe-area-inset-top)) 16px 110px}
-.gallery-hero-card{position:relative;overflow:hidden;border-radius:24px;padding:22px 18px 20px;background:linear-gradient(135deg,#0b1f4d 0%,#12306b 48%,#1d4ed8 78%,#eab308 100%);color:#fff;margin-bottom:16px;box-shadow:0 16px 36px rgba(7,20,51,.28)}
+.gallery-hero-card{position:relative;overflow:hidden;border-radius:24px;padding:22px 18px 20px;background:var(--surface-container);color:var(--text-primary);margin-bottom:16px;border:1px solid var(--border-subtle)}
 .gallery-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.14);font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .gallery-hero-card h1{margin:10px 0 6px;font-size:clamp(2rem,8vw,3.2rem);line-height:.95;font-weight:900;font-family:"Nunito","Segoe UI",sans-serif;letter-spacing:-.03em}
 .gallery-hero-card p{margin:0 0 16px;opacity:.9}
@@ -20,10 +20,10 @@ html[data-hshs-page="gallery"] #galleryFeed:empty::after{ content:none !importan
 .gallery-search{display:flex;align-items:center;gap:8px;padding:10px 14px;margin-bottom:10px}
 .gallery-search input{flex:1;border:0;background:none;color:#fff;font:inherit;outline:none}
 .gallery-types{display:flex;gap:8px;margin-bottom:10px}
-.gallery-chip,.category-btn{padding:8px 12px;font-size:.78rem;font-weight:800;cursor:pointer;white-space:nowrap}
+.gallery-chip,.category-btn{padding:8px 12px;font-size:.78rem;font-weight:800;cursor:pointer;white-space:normal;min-height:44px}
 .gallery-toolbar-head{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 8px}
 .gallery-toolbar-head span{font-size:.78rem;color:#94a3b8}
-.category-filter{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
+.category-filter{display:flex;gap:8px;flex-wrap:wrap;overflow-x:visible;scrollbar-width:none;padding-bottom:6px}
 .category-filter::-webkit-scrollbar{display:none}
 
 /* Feed container. Cards flow in a grid; height is not set by JS. */
@@ -208,7 +208,8 @@ html[data-hshs-page="gallery"] #galleryFeed:empty::after{ content:none !importan
 .gallery-types{gap:6px;margin-bottom:8px}
 .gallery-chip,
 .category-btn{
-  height:30px;
+  min-height:44px;
+  height:auto;
   padding:0 11px;
   display:inline-flex;
   align-items:center;

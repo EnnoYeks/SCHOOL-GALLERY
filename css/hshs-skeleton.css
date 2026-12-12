@@ -679,12 +679,13 @@ body.hshs-pyramid-overlay-open .hshs-pyramid-inline{visibility:hidden}
 }
 .hshs-media-loading img,
 .hshs-media-loading video { opacity: 0; }
+.hshs-media-error { min-height: 120px; }
 .hshs-media-error::after {
   content: "Media unavailable";
   display: grid;
   place-items: center;
   color: rgba(244,246,255,.7);
-  background: #16224d;
+  background: var(--surface-container-high);
   font-size: .8rem;
   text-align: center;
   animation: none;

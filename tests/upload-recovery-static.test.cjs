@@ -11,7 +11,7 @@ const html = fs.readFileSync("index.html", "utf8");
 assert.ok(core.length > 50000, "vendored Studio core should be the full source file");
 assert.match(studio, /\/js\/hshs-studio-core\.js\?v=261203up1/);
 assert.match(studio, /loadCore\(coreLocal\)/);
-assert.match(studio, /return loadCore\(coreCdn\)/);
+assert.doesNotMatch(studio, /coreCdn|cdn\.jsdelivr\.net/);
 assert.doesNotMatch(studio, /raw\.githubusercontent\.com|coreRaw/);
 assert.match(studio, /Timed out loading/);
 assert.match(studio, /\}, 8000\)/);

@@ -1,2 +1,38 @@
-/* HSHS mobile-shell styles — pinned known-good (f180d400) */
-@import url("https://cdn.jsdelivr.net/gh/EnnoYeks/SCHOOL-GALLERY@f180d400f146855f11a1f445738011ed435b6316/css/mobile-shell.css");
+/* Local mobile shell styles — vendored, no remote import */
+.mobile-tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  height: 64px;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface-container-low);
+  border-top: 1px solid var(--border-subtle);
+}
+.mobile-tabbar a,
+.mobile-tabbar button.tab-upload {
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  font-size: 11px;
+}
+.mobile-tabbar a.active,
+.mobile-tabbar button.tab-upload.active {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  border-radius: 12px;
+}
+.tab-label { font-size: 11px; font-weight: 600; }
+body.has-mobile-shell { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
