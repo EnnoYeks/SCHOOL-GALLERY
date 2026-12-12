@@ -25,8 +25,9 @@ assert.match(home, /loadHomeStats\(\)\.then/, 'analytics should settle independe
 assert.match(home, /loadUpcomingEvents\(\)\.then/, 'events should settle independently');
 assert.match(home, /renderFeaturedFallback/, 'featured content should have its own data fallback');
 assert.match(home, /No moments shared yet — be the first to post for HSHS/, 'empty featured should show the single empty card');
-assert.match(home, /Upcoming events could not load/, 'failed events should show a retryable error state');
-assert.match(home, /\['homeTrendA', 'homeTrendB'\][\s\S]*?Trending media could not load/, 'failed media-slot requests should settle both trending placeholders with retry');
+assert.match(home, /function showHomeError/, 'home failures should use one banner helper');
+assert.match(home, /Could not load HSHS World/, 'home failures should use the single banner copy');
+assert.match(home, /id="homeErrorBanner"/, 'home failures should use one banner element');
 assert.match(home, /hero\.querySelectorAll\('\.is-slot-loading'\)[\s\S]*?aria-busy', 'false'/, 'failed decorative hero slots should clear their loading state');
 assert.match(home, /No upcoming events/, 'a successful empty events response should show an empty state');
 assert.match(home, /if \(!tpl\)/, 'missing home template should be handled');
@@ -54,6 +55,7 @@ assert.doesNotMatch(memories, /setTimeout|setInterval/, 'memory sections must no
 
 const database = fs.readFileSync('js/db.js', 'utf8');
 assert.match(database, /pageSize = 500[\s\S]*?\.range\(offset, offset \+ pageSize - 1\)/, 'likes analytics should paginate beyond the Supabase response-row limit');
+assert.match(database, /getUpcomingEvents[\s\S]*?catch[\s\S]*?throw/, 'upcoming events failures must throw instead of looking empty');
 assert.match(database, /getFullYear\(\)[\s\S]*?getMonth\(\)[\s\S]*?getDate\(\)/, 'database upcoming events should use the visitor local calendar date');
 
 console.log('Event-driven loading checks passed.');

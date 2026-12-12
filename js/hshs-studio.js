@@ -15,7 +15,6 @@
   window.__hshsStudioLoader = true;
 
   var coreLocal = "/js/hshs-studio-core.js?v=261203up1";
-  var coreCdn = "https://cdn.jsdelivr.net/gh/EnnoYeks/SCHOOL-GALLERY@ce906cf3e27d744c35f26b2bbee33620a7814b21/js/hshs-studio.js";
   var source = document.currentScript && document.currentScript.src;
   var base = source ? source.replace(/hshs-studio\.js(?:\?.*)?$/, "") : "/js/";
   var fix = base + "hshs-studio-dock-fix.js?v=261129dock5";
@@ -67,8 +66,8 @@
   }
 
   loadCore(coreLocal).catch(function (localError) {
-    console.warn("[HSHS] Local Studio core failed; trying jsDelivr:", localError.message);
-    return loadCore(coreCdn);
+    console.error("[HSHS] Local Studio core failed:", localError && localError.message || localError);
+    throw localError;
   }).then(function () {
     return loadScript(fix).catch(function (error) {
       console.warn("[HSHS] Studio dock enhancement unavailable:", error.message);

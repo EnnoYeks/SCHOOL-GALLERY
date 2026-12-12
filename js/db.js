@@ -234,7 +234,7 @@ class Database {
             return data || [];
         } catch (e) {
             console.warn("getUpcomingEvents", e);
-            return [];
+            throw e;
         }
     }
 

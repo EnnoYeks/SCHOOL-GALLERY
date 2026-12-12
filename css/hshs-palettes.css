@@ -213,7 +213,8 @@ a:focus-visible {
   background: var(--surface-container) !important;
   border-radius: 18px !important;
 }
-.home-load-error {
+.home-load-error,
+#homeErrorBanner {
   background: var(--error-container) !important;
   color: var(--on-error-container) !important;
 }

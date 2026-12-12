@@ -208,7 +208,8 @@ html[data-hshs-page="gallery"] #galleryFeed:empty::after{ content:none !importan
 .gallery-types{gap:6px;margin-bottom:8px}
 .gallery-chip,
 .category-btn{
-  height:30px;
+  min-height:44px;
+  height:auto;
   padding:0 11px;
   display:inline-flex;
   align-items:center;
