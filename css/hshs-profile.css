@@ -294,7 +294,7 @@ body:has(.pf) {
 .pf-tabs button:hover { color:#fff; background:rgba(255,255,255,.05); }
 .pf-tabs button.on {
   color:#fff;
-  background:linear-gradient(135deg,var(--p-soft,#60a5fa),#f5b72f);
+  background:linear-gradient(135deg,var(--p-soft,#60a5fa),var(--primary));
   box-shadow:0 6px 20px color-mix(in srgb,var(--p-glow) 16%,transparent);
 }
 .pf-tabs button i { font-size:.9rem; }

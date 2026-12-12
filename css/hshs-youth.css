@@ -23,11 +23,11 @@
 button[type="submit"],
 .cta-section a,
 .about-cta a {
-  background: linear-gradient(135deg, #7c6bff, #49c8ff) !important;
-  color: #071433 !important;
+  background: var(--primary) !important;
+  color: var(--on-primary) !important;
   border-color: transparent !important;
-  -webkit-text-fill-color: #071433 !important;
-  box-shadow: 0 8px 22px rgba(73, 200, 255, .28) !important;
+  -webkit-text-fill-color: var(--on-primary) !important;
+  box-shadow: none !important;
 }
 
 .home-btn-secondary,
@@ -65,7 +65,7 @@ button[type="submit"],
 
 .home-empty,
 .home-split-card {
-  background: linear-gradient(135deg, #122044, #7c6bff 70%, #49c8ff) !important;
+  background: var(--surface-container) !important;
 }
 
 .search-input:focus,
@@ -82,5 +82,45 @@ select:focus {
 
 [data-tone="gold"],
 .tone-gold {
-  color: #7c6bff !important;
+  color: var(--primary) !important;
+}
+
+/* Last sheet: win over glass.css yellow chips and glossy buttons. */
+html body #hshs-page :is(.gallery-chip.is-on,.category-btn.active,.vibe-tab.active,.hs-chip.is-on,.chat-filter.is-on,.pf-tabs button.on) {
+  background: var(--secondary-container) !important;
+  color: var(--on-secondary-container) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html body #hshs-page :is(.vibe-btn-primary,.gallery-btn-primary,.home-btn-primary,.btn-primary,.pf-btn-primary,.hshs-retry-pill) {
+  background: var(--primary) !important;
+  color: var(--on-primary) !important;
+  -webkit-text-fill-color: var(--on-primary) !important;
+  box-shadow: none !important;
+}
+html body #hshs-page .vibe-hero-card {
+  background: var(--surface-container) !important;
+  box-shadow: none !important;
+}
+html body .mobile-tabbar a.active {
+  background: var(--secondary-container) !important;
+  color: var(--on-secondary-container) !important;
+}
+html body .mobile-tabbar .tab-upload-btn {
+  background: var(--primary) !important;
+  color: var(--on-primary) !important;
+  box-shadow: none !important;
+}
+body.has-mobile-shell .navbar-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+body.has-mobile-shell .search-container {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+body.has-mobile-shell .search-input {
+  width: 100%;
+  min-width: 0;
 }
