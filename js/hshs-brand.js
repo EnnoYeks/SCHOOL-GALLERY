@@ -32,20 +32,44 @@
     function sizeBadge(logo) {
         var mark = logo.querySelector('.brand-mark');
         var img = logo.querySelector('.brand-mark img');
-        if (mark) { mark.style.width = '44px'; mark.style.height = '44px'; mark.style.flex = '0 0 44px'; }
+        if (mark) {
+            mark.style.width = '44px';
+            mark.style.height = '44px';
+            mark.style.flex = '0 0 44px';
+            mark.style.display = 'block';
+            mark.style.position = 'relative';
+            mark.style.overflow = 'hidden';
+            mark.style.border = '0';
+            mark.style.outline = '0';
+            mark.style.boxShadow = 'none';
+            mark.style.borderRadius = '50%';
+            mark.style.background = '#101827';
+        }
         if (img) {
-            img.width = 44; img.height = 44; img.decoding = 'async'; img.loading = 'eager';
-            img.style.width = '44px'; img.style.height = '44px'; img.style.objectFit = 'contain'; img.style.display = 'block';
+            img.width = 44;
+            img.height = 44;
+            img.decoding = 'async';
+            img.loading = 'eager';
+            img.style.width = '54px';
+            img.style.height = '54px';
+            img.style.maxWidth = 'none';
+            img.style.objectFit = 'cover';
+            img.style.display = 'block';
+            img.style.margin = '-5px';
+            img.style.filter = 'grayscale(1) brightness(.78) contrast(1.12)';
+            img.style.border = '0';
+            img.style.outline = '0';
+            img.style.boxShadow = 'none';
         }
     }
     function dressLogo() {
         var logo = document.querySelector('.logo');
         if (!logo) return;
-        var copyHtml = '<strong>HSHS World <span class="brand-verified" title="Official HSHS World" aria-label="Verified"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#3897F0"/><path d="M7.2 12.4l2.6 2.6 7-7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></strong><small>Campus social</small>';
+        var copyHtml = '<strong>HSHS World</strong><small>Campus social</small>';
         if (!logo.querySelector('.brand-copy')) {
             var mark = document.createElement('span');
             mark.className = 'brand-mark';
-            mark.innerHTML = '<img src="' + BADGE + '" alt="Hawthorne Scribner High School badge" width="44" height="44" decoding="async">';
+            mark.innerHTML = '<img src="' + BADGE + '" alt="Hawthorne Scribner High School logo" width="44" height="44" decoding="async">';
             var copy = document.createElement('span');
             copy.className = 'brand-copy';
             copy.innerHTML = copyHtml;
@@ -54,7 +78,11 @@
             logo.appendChild(copy);
         } else {
             var c = logo.querySelector('.brand-copy');
-            if (c && !c.querySelector('.brand-verified')) c.innerHTML = copyHtml;
+            if (c) c.innerHTML = copyHtml;
+            var existingMark = logo.querySelector('.brand-mark');
+            if (existingMark && !existingMark.querySelector('img')) {
+                existingMark.innerHTML = '<img src="' + BADGE + '" alt="Hawthorne Scribner High School logo" width="44" height="44" decoding="async">';
+            }
         }
         sizeBadge(logo);
         logo.setAttribute('title', APP);
@@ -69,7 +97,7 @@
         if (bar) bar.classList.add('hshs-flat-top');
     }
     function dressProfile() {
-      return;
+        return;
     }
     function start() {
         dressThemeCss();
