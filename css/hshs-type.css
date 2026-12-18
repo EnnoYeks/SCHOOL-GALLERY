@@ -9,10 +9,10 @@ h1,h2,h3,h4,h5,h6,.logo,.brand-mark,.brand-copy strong,.home-title,.home-section
   letter-spacing: -0.02em;
 }
 .vibe-hero-card h1,.gallery-hero-card h1,.msg-hero h1,.polls-hero h1,.trending-header h1,.memories-hero h1,.hero-title {
-  font-weight: 700 !important;
-  letter-spacing: -0.02em !important;
-  line-height: 1.25 !important;
-  font-size: 1.5rem !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 0.95;
+  font-size: clamp(2rem, 8vw, 2.8rem) !important;
 }
 .vibe-btn-primary,.vibe-btn-ghost,.gallery-btn-primary,.gallery-btn-ghost,.pf-btn,.poll-create,.hshs-open-chats,.hshs-tab,.gallery-chip,.category-btn {
   font-family: var(--font-ui, "Nunito", "Segoe UI", sans-serif) !important;
