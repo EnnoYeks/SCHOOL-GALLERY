@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   try { document.documentElement.classList.add('hshs-js-booting'); } catch (e) {}
-  var BOOT_VER = '261218btns2';
+  var BOOT_VER = '261218gal';
   var TEMPLATE_NAMES = ['home','gallery','photos','videos','about','trending','more','search','spotlight','settings','chat','admin','profile','notifications','saved','buzz','contact','polls','memories','events'];
   var PAGE_ALIAS = { '': 'home', index: 'home', vibe: 'buzz', studio: 'videos', clips: 'buzz', shorts: 'buzz', contat: 'contact' };
   var PAGE_CSS = { home:['home.css','hshs-home-polish.css','hshs-vibe-home.css','hshs-media-cards.css'],gallery:['gallery.css','hshs-wave.css','hshs-media-cards.css'],photos:['photos.css','photos-campus.css','hshs-media-cards.css'],videos:['videos.css','vibe.css','hshs-hub.css','hshs-media-cards.css'],buzz:['buzz.css','hshs-wave.css'],chat:['hshs-chat-ui.css','hshs-chat-desktop.css','hshs-chat.css'],about:['hshs-about.css'],contact:['hshs-contact.css'],admin:['admin.css'],trending:['trending.css','hshs-hub.css'],polls:['polls.css','hshs-hub.css'],memories:['memories.css'],events:['hshs-events.css'],more:['hshs-more.css','hshs-hub.css'],search:['hshs-search.css','hshs-account.css'],spotlight:['spotlight.css'],settings:['hshs-settings.css'],profile:['hshs-profile.css','hshs-profile-photo.css'],notifications:['hshs-account.css','hshs-hub.css'],saved:['hshs-account.css'] };

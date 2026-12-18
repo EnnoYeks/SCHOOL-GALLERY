@@ -3,18 +3,10 @@
   g.HshsTemplates = g.HshsTemplates || {};
   g.HshsTemplates.gallery = `
     <main class="gallery-page">
-      <section class="gallery-hero">
-        <div class="gallery-hero-card">
-          <span class="gallery-pill">Campus feed</span>
-          <h1>Gallery</h1>
-          <p>Photos, clips and school moments in one place.</p>
-          <div class="gallery-hero-actions">
-            <button class="gallery-btn-primary" type="button" id="galleryShareBtn" data-open-studio="1"><i class="fas fa-plus"></i> Share a moment</button>
-            <a class="gallery-btn-ghost" href="/videos/"><i class="fas fa-clapperboard"></i> HSHS Studio</a>
-            <a class="gallery-btn-ghost" href="/chat/"><i class="fas fa-envelope"></i> Messages</a>
-          </div>
-        </div>
-      </section>
+      <header class="gallery-head">
+        <h1>Gallery</h1>
+        <button class="gallery-btn-primary" type="button" id="galleryShareBtn" data-open-studio="1">Share</button>
+      </header>
       <section class="gallery-toolbar" aria-label="Gallery filters">
         <div class="gallery-search">
           <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
@@ -26,7 +18,7 @@
           <button class="gallery-chip" type="button" data-type="photo"><i class="fas fa-image"></i>Photos</button>
           <button class="gallery-chip" type="button" data-type="video"><i class="fas fa-play"></i>Videos</button>
         </div>
-        <div class="gallery-toolbar-head"><strong>Explore</strong><span id="galleryResultCount">Loading…</span></div>
+        <div class="gallery-toolbar-head"><span id="galleryResultCount"></span></div>
         <div class="category-filter" id="categoryFilter">
           <button class="category-btn active" type="button" data-category="all">All</button>
           <button class="category-btn" type="button" data-category="academics"><i class="fas fa-book"></i>Academics</button>
