@@ -365,14 +365,22 @@
     }, 2500);
   }
 
+  function withTimeout(promise, ms, message) {
+    return Promise.race([
+      promise,
+      new Promise(function (_, reject) {
+        setTimeout(function () { reject(new Error(message)); }, ms);
+      })
+    ]);
+  }
   async function openUpload() {
     try {
       if (typeof window.__hshsOpenUploadForPage === 'function') {
-        await window.__hshsOpenUploadForPage(location.pathname);
+        await withTimeout(window.__hshsOpenUploadForPage(location.pathname), 8000, 'Upload took too long to open.');
         return;
       }
       if (typeof window.__hshsOpenUpload === 'function') {
-        await window.__hshsOpenUpload();
+        await withTimeout(window.__hshsOpenUpload(), 8000, 'Upload took too long to open.');
         return;
       }
 

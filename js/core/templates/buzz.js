@@ -17,6 +17,7 @@
       </header>
 
       <section class="buzz-feed" id="buzzFeed" aria-live="polite">
+        <p class="buzz-state" id="buzzEmpty">No clips yet. New campus videos will show here.</p>
         <article class="hshs-sk-buzz" id="buzzLoading" aria-hidden="true">
           <div class="hshs-sk-buzz-media"></div>
           <div class="hshs-sk-buzz-cap"><b></b><em></em></div>
