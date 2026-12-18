@@ -86,7 +86,7 @@ html body #hshs-page :is(
 /* Shared content surfaces: layered glass without blur on scrolling cards. */
 html body #hshs-page :is(
   .home-stat, .home-feature-card, .home-trend-item, .home-event-card,
-  .home-panel, .home-split-card, .vibe-hero-card, .gallery-hero-card,
+  .home-panel, .home-split-card,
   .hshs-set-card, .pf-card, .more-card, .memory-card, .poll-card,
   .chat-thread, .search-card, .note-card, .set-card, .gallery-empty,
   .photos-empty, .buzz-empty, .home-empty, .empty-state-card
