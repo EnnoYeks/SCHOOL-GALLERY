@@ -3,10 +3,10 @@
   g.HshsTemplates = g.HshsTemplates || {};
   g.HshsTemplates.search = `
 <main class="hs-search hshs-account-page" id="hshsSearchPage" aria-label="Search HSHS World">
-  <header class="clear-head hshs-page-head">
+  <div class="hshs-page-head">
     <a class="hshs-back" href="/more/" aria-label="Back to More"><i class="fas fa-chevron-left"></i></a>
     <h1>Search</h1>
-  </header>
+  </div>
   <form class="hs-bar" id="hsSearchForm" autocomplete="off">
     <i class="fas fa-magnifying-glass lead" aria-hidden="true"></i>
     <input id="hsSearchInput" type="search" name="q" placeholder="Search people, photos, videos..." enterkeyhint="search" aria-label="Search campus">

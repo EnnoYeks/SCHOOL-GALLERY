@@ -57,8 +57,6 @@ function renderHomeHero(container, items) {
   const photos = items.filter(item => safeMediaSource(item.poster || (item.video ? "" : item.src)));
   container.innerHTML = "";
   container.hidden = !photos.length;
-  var campus = container.closest("#homeCampus");
-  if (campus) campus.hidden = !photos.length;
   if (!photos.length) return 0;
   const duration = Math.max(1, photos.length) * 4.5;
   container.setAttribute("aria-busy", "true");

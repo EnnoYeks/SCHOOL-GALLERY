@@ -1,47 +1,37 @@
 (function (global) {
   'use strict';
   global.HshsTemplates = global.HshsTemplates || {};
-  global.HshsTemplates.home = `
-<main class="home-page">
-  <header class="clear-head vibe-hero">
-    <h1>HSHS World</h1>
-  </header>
-  <section class="clear-card" aria-label="School totals">
-    <h2>School</h2>
-    <div class="clear-metrics">
-      <p><strong id="totalPhotos" class="is-stat-loading" aria-busy="true"></strong><span>Photos</span></p>
-      <p><strong id="totalVideos" class="is-stat-loading" aria-busy="true"></strong><span>Studio</span></p>
-      <p><strong id="totalStudents" class="is-stat-loading" aria-busy="true"></strong><span>Students</span></p>
-      <p><strong id="totalLikes" class="is-stat-loading" aria-busy="true"></strong><span>Likes</span></p>
-    </div>
-  </section>
-  <section class="clear-grid" aria-label="Open a part of school">
-    <a class="clear-tile tile-blue" href="/gallery/"><h2>Gallery</h2><p>Photos and posts from school.</p></a>
-    <a class="clear-tile tile-ink" href="/videos/"><h2>Studio</h2><p>Watch school videos.</p></a>
-    <a class="clear-tile tile-green" href="/events/"><h2>Events</h2><p>See what is coming up.</p></a>
-    <a class="clear-tile tile-amber" href="/buzz/"><h2>Buzz</h2><p>Short clips from campus.</p></a>
-  </section>
-  <section class="clear-block" data-media-slot-section="home_featured">
-    <div class="clear-row"><h2>Featured</h2><a href="/gallery/">See all</a></div>
-    <div class="home-featured-grid" id="featuredGrid"><div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div></div>
-  </section>
-  <section class="clear-block" id="homeCampus" hidden>
-    <h2>From campus</h2>
-    <div class="vibe-hero-photos clear-photos"><span></span><span></span><span></span><span></span></div>
-  </section>
-  <section class="clear-block">
-    <div class="clear-row"><h2>Trending</h2><a href="/trending/">See all</a></div>
-    <div class="home-stack">
-      <article class="home-split-card clear-card" id="homeTrendA"><div class="hshs-sk-split" aria-hidden="true"><i></i><span class="hshs-sk-line sm"></span><span class="hshs-sk-line"></span></div></article>
-      <article class="home-split-card clear-card" id="homeTrendB"><div class="hshs-sk-split" aria-hidden="true"><i></i><span class="hshs-sk-line sm"></span><span class="hshs-sk-line"></span></div></article>
-    </div>
-  </section>
-  <section class="clear-block">
-    <div class="clear-row"><h2>Events</h2><a href="/events/">See all</a></div>
-    <div class="home-stack">
-      <article class="home-split-card clear-card" id="homeEventA"><div class="hshs-sk-split" aria-hidden="true"><i></i><span class="hshs-sk-line sm"></span><span class="hshs-sk-line"></span></div></article>
-      <article class="home-split-card clear-card" id="homeEventB"><div class="hshs-sk-split" aria-hidden="true"><i></i><span class="hshs-sk-line sm"></span><span class="hshs-sk-line"></span></div></article>
-    </div>
-  </section>
-</main>`;
+  global.HshsTemplates.home = '<main class="home-page vibe-home">'
+    + '<section class="vibe-hero"><div class="vibe-hero-card">'
+    + '<div class="vibe-hero-photos" aria-hidden="true"><span></span><span></span><span></span><span></span></div>'
+    + '<div class="vibe-hero-crest" aria-hidden="true"></div>'
+    + '<div class="vibe-hero-sparkles" aria-hidden="true"><i class="vibe-spark"></i><i class="vibe-spark"></i><i class="vibe-spark"></i></div>'
+    + '<div class="vibe-hero-glass"><div class="vibe-hero-copy"><span class="vibe-pill">Welcome to</span>'
+    + '<h1>HSHS WORLD</h1>'
+    + '<p class="vibe-sub">Your school. One world.<br>Photos, Vibe, Studio and memories.</p>'
+    + '<p class="vibe-desc">The HSHS home for school moments, achievements and community.</p>'
+    + '<div class="vibe-cta"><a class="vibe-btn-primary" href="/gallery/"><i class="fas fa-play"></i> Explore Feed</a>'
+    + '<a class="vibe-btn-ghost" href="/about/"><i class="fas fa-circle-info"></i> Learn More</a></div></div></div>'
+    + '</div></section>'
+    + '<section class="home-section" data-media-slot-section="home_featured"><div class="home-section-head"><h2 class="home-section-title"><i class="fas fa-crown"></i> Featured Today</h2><a class="home-link" href="/gallery/">View all <i class="fas fa-chevron-right"></i></a></div>'
+    + '<div class="home-featured-grid" id="featuredGrid"><div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div></div></section>'
+    + '<section class="home-section"><div class="home-section-head"><h2 class="home-section-title">HSHS at a glance</h2></div>'
+    + '<div class="home-stats">'
+    + '<div class="home-stat"><i class="fas fa-image"></i><div><strong id="totalPhotos" class="is-stat-loading" aria-busy="true"></strong><span>Photos</span></div><i class="fas fa-chevron-right"></i></div>'
+    + '<div class="home-stat"><i class="fas fa-video"></i><div><strong id="totalVideos" class="is-stat-loading" aria-busy="true"></strong><span>Studio</span></div><i class="fas fa-chevron-right"></i></div>'
+    + '<div class="home-stat"><i class="fas fa-users"></i><div><strong id="totalStudents" class="is-stat-loading" aria-busy="true"></strong><span>Students</span></div><i class="fas fa-chevron-right"></i></div>'
+    + '<div class="home-stat"><i class="fas fa-heart"></i><div><strong id="totalLikes" class="is-stat-loading" aria-busy="true"></strong><span>Likes</span></div><i class="fas fa-chevron-right"></i></div>'
+    + '</div></section>'
+    + '<section class="home-section"><div class="home-section-head"><h2 class="home-section-title"><i class="fas fa-fire"></i> Trending Today</h2><a class="home-link" href="/trending/">Open Trending <i class="fas fa-chevron-right"></i></a></div>'
+    + '<div class="home-split">'
+    + '<article class="home-split-card" id="homeTrendA"><div class="hshs-sk-split" aria-hidden="true"><i></i><span class="hshs-sk-line sm"></span><span class="hshs-sk-line"></span></div></article>'
+    + '<article class="home-split-card" id="homeTrendB"><div class="hshs-sk-split" aria-hidden="true"><i></i><span class="hshs-sk-line sm"></span><span class="hshs-sk-line"></span></div></article>'
+    + '</div></section>'
+    + '<section class="home-section"><div class="home-section-head"><h2 class="home-section-title"><i class="fas fa-calendar-days"></i> Upcoming Events</h2></div>'
+    + '<div class="home-stack">'
+    + '<article class="home-split-card" id="homeEventA"><div class="hshs-sk-split" aria-hidden="true"><i></i><span class="hshs-sk-line sm"></span><span class="hshs-sk-line"></span></div></article>'
+    + '<article class="home-split-card" id="homeEventB"><div class="hshs-sk-split" aria-hidden="true"><i></i><span class="hshs-sk-line sm"></span><span class="hshs-sk-line"></span></div></article>'
+    + '</div></section>'
+    + '<footer class="home-footer"><div class="home-wrap home-footer-grid"><div><h3>HSHS WORLD</h3><p>The digital home for school moments, creativity, achievements and community.</p></div><div><h3>Explore</h3><div class="home-footer-links"><a href="/gallery/">Gallery</a><a href="/buzz/">Vibe</a><a href="/trending/">Trending</a><a href="/memories/">Memories</a></div></div><div><h3>Community</h3><div class="home-footer-links"><a href="/about/">About HSHS World</a><a href="/contact/">Contact</a><a href="/profile/">Profile</a></div></div></div><div class="home-wrap home-footer-bottom">HSHS World · School community media platform</div></footer>'
+    + '</main>';
 })(typeof window !== 'undefined' ? window : this);

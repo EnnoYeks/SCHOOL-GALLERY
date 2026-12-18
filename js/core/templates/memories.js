@@ -1,6 +1,15 @@
 (function(g){'use strict';g.HshsTemplates=g.HshsTemplates||{};g.HshsTemplates.memories=`
 <main class="hshs-memories-page">
-  <header class="clear-head"><h1>Memories</h1></header>
+  <section class="memories-hero">
+    <div class="memories-hero-media" aria-hidden="true"></div>
+    <div class="memories-hero-glow" aria-hidden="true"></div>
+    <div class="memories-hero-content">
+      <span class="memories-eyebrow"><i class="fas fa-book-open"></i> HSHS WORLD · MEMORIES</span>
+      <h1>Our <span>HSHS</span> Story</h1>
+      <p>Moments. People. Events. A school you’ll always remember.</p>
+    </div>
+    <div class="memories-hero-note">Same halls. Different years.<br><strong>Forever HSHS.</strong> <span>♥</span></div>
+  </section>
 
   <nav class="memories-tabs" aria-label="Memories sections">
     <a class="is-active" href="#overview"><i class="fas fa-border-all"></i><span>Overview</span></a>
@@ -51,7 +60,7 @@
   <div class="memories-duo">
     <section class="memories-section memories-mini-section" id="people">
       <div class="memories-section-head">
-        <div><span class="memories-kicker"><i class="fas fa-users"></i> COMMUNITY</span><h2>People in memories</h2><p>Students who appear most in memories.</p></div>
+        <div><span class="memories-kicker"><i class="fas fa-users"></i> COMMUNITY</span><h2>Faces We Remember</h2><p>Students who appear most in memories.</p></div>
         <button class="memories-text-btn" type="button">View all <i class="fas fa-arrow-right"></i></button>
       </div>
       <div id="memoryPeople" class="memories-people-grid"><div class="memories-empty">People will appear as the archive grows.</div></div>

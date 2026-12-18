@@ -249,8 +249,6 @@
       if (!slides.length) return;
       var hero = document.querySelector('.vibe-hero-photos');
       if (!hero) return;
-      var campus = document.getElementById('homeCampus');
-      if (campus) campus.hidden = false;
       var spans = hero.querySelectorAll('span');
       if (!spans.length) {
         for (var layer = 0; layer < 4; layer++) {
@@ -282,8 +280,6 @@
       return /^https?:\/\//i.test(u) && u.indexOf('data:') !== 0;
     }).slice(0, 4);
     if (!urls.length) return;
-    var campus = document.getElementById('homeCampus');
-    if (campus) campus.hidden = false;
     for (var i = 0; i < spans.length; i++) {
       var url = urls[i % urls.length];
       spans[i].style.backgroundImage = "url('" + url.replace(/'/g, '%27') + "')";
@@ -523,7 +519,7 @@
     var grid = containers.home_featured;
 
     // Each region settles independently. A slow events request cannot hold back featured cards or stats.
-    import('/js/media-slots.js?v=261218testfix').then(function (mediaSlots) {
+    import('/js/media-slots.js?v=261202loading2').then(function (mediaSlots) {
       return mediaSlots.loadSlots(Object.keys(containers), containers, { skeletonCount: 3 });
     }).then(function () {
       if (token !== renderToken || featuredHasCards(grid)) return;
