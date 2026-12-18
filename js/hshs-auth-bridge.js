@@ -253,10 +253,10 @@
       '<div style="max-width:340px;width:100%;background:#0f1f44;border-radius:20px;padding:22px 20px;color:#fff;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)">' +
         '<div style="font-size:2.2rem;margin-bottom:8px">📷</div>' +
         '<h2 style="margin:0 0 8px;font-size:1.15rem;font-weight:800">Sign in to use the camera</h2>' +
-        '<p style="margin:0 0 18px;color:#b8c5e0;font-size:.9rem;line-height:1.4">Your posts stay linked to your HSHS account. You can still continue as a guest.</p>' +
+        '<p style="margin:0 0 18px;color:#b8c5e0;font-size:.9rem;line-height:1.4">Posts have to come from a real HSHS account so they can be removed if needed.</p>' +
         '<div style="display:flex;flex-direction:column;gap:8px">' +
           '<button type="button" id="hshsGuestSignIn" style="border:0;border-radius:12px;padding:12px;font-weight:800;background:#3b82f6;color:#fff;cursor:pointer">Sign in</button>' +
-          '<button type="button" id="hshsGuestContinue" style="border:0;border-radius:12px;padding:12px;font-weight:700;background:transparent;color:#a5b4fc;cursor:pointer">Continue as guest</button>' +
+          '<button type="button" id="hshsGuestCancel" style="border:0;border-radius:12px;padding:12px;font-weight:700;background:transparent;color:#a5b4fc;cursor:pointer">Not now</button>' +
         '</div>' +
       '</div>';
 
@@ -266,9 +266,8 @@
       overlay.remove();
       if (onSignIn) onSignIn();
     };
-    document.getElementById('hshsGuestContinue').onclick = function () {
+    document.getElementById('hshsGuestCancel').onclick = function () {
       overlay.remove();
-      if (onContinue) onContinue();
     };
     overlay.addEventListener('click', function (ev) {
       if (ev.target === overlay) overlay.remove();
@@ -276,19 +275,8 @@
   }
 
   function showUploadGuestNotice() {
-    if (sessionStorage.getItem('hshsAuthNudge') === '1') {
-      openUploadAfterReady().catch(function (error) {
-        console.error('[HSHS] Could not open Upload Studio:', error && error.message);
-      });
-      return;
-    }
-    sessionStorage.setItem('hshsAuthNudge', '1');
     showGuestCameraNotice(
-      function continueAsGuest() {
-        openUploadAfterReady().catch(function (error) {
-          console.error('[HSHS] Could not open Upload Studio:', error && error.message);
-        });
-      },
+      function () {},
       function signIn() {
         goLogin(location.pathname + location.search);
       }
@@ -314,7 +302,6 @@
       return;
     }
 
-    if (sessionStorage.getItem('hshsAuthNudge') === '1') return;
     e.preventDefault();
     e.stopPropagation();
     e.stopImmediatePropagation();

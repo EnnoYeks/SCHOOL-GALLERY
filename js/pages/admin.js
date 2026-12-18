@@ -38,9 +38,30 @@
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = base() + href + '?v=' + version;
     l.setAttribute('data-hshs-css', href); document.head.appendChild(l);
   }
+  function waitForUser() {
+    return new Promise(function (resolve) {
+      if (window.hshsAuthState && window.hshsAuthState !== 'loading') {
+        resolve(window.hshsAuthUser || null);
+        return;
+      }
+      var done = false;
+      function finish() {
+        if (done || !window.hshsAuthState || window.hshsAuthState === 'loading') return;
+        done = true;
+        resolve(window.hshsAuthUser || null);
+      }
+      document.addEventListener('hshs:auth', finish);
+      setTimeout(finish, 4000);
+    });
+  }
   async function mount() {
     if (!isPage() || !global.HshsRender) return;
     if (global['__hshs' + PAGE + 'Mounted']) return;
+    var user = await waitForUser();
+    if (!user) {
+      location.replace('/login/?next=' + encodeURIComponent(location.pathname));
+      return;
+    }
     if (global.HshsShell) try { global.HshsShell.ensureShell(); } catch (e) {}
     var root = document.getElementById('hshs-page');
     if (!root) { root = document.createElement('div'); root.id = 'hshs-page'; document.body.appendChild(root); }
