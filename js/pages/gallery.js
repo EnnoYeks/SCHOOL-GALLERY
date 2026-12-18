@@ -632,8 +632,9 @@
     var share = document.getElementById('galleryShareBtn');
     if (share) {
       share.addEventListener('click', function () {
-        if (global.__hshsOpenUpload) global.__hshsOpenUpload();
-        else location.href = '/photos';
+        var post = document.getElementById('openUploadStudio');
+        if (post) { post.click(); return; }
+        location.href = '/videos/';
       });
     }
 

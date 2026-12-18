@@ -15,13 +15,12 @@ class VideosPage {
         this.bindSearch();
         this.bindPlayer();
         const uploadBtn = document.getElementById("uploadVideoBtn");
-        const isAdmin = !!(window.hshsAuthUser && (window.hshsAuthUser.admin || window.hshsAuthUser.isAdmin || (window.ADMIN_EMAILS && window.ADMIN_EMAILS.includes(window.hshsAuthUser.email))));
         if (uploadBtn) {
-            uploadBtn.hidden = !isAdmin;
-            if (isAdmin) uploadBtn.addEventListener("click", () => {
-                const target = document.querySelector('[data-route="admin"]') || document.querySelector('a[href*="admin"]');
-                if (target) target.click();
-                else window.location.href = window.HshsPaths ? HshsPaths.href("admin") : "/admin/";
+            uploadBtn.hidden = false;
+            uploadBtn.addEventListener("click", () => {
+                const post = document.getElementById("openUploadStudio");
+                if (post) { post.click(); return; }
+                window.location.href = "/videos/";
             });
         }
         await this.load(false);

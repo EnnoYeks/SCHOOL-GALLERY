@@ -428,8 +428,8 @@
     else page.insertBefore(banner, page.firstChild);
     var button = banner.querySelector('button');
     if (button) button.addEventListener('click', function () {
-      if (typeof retry === 'function') retry();
-    }, { once: true });
+      location.reload();
+    });
   }
 
   function homeErrorRetry() {
