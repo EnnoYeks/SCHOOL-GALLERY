@@ -51,7 +51,7 @@
   <div class="memories-duo">
     <section class="memories-section memories-mini-section" id="people">
       <div class="memories-section-head">
-        <div><span class="memories-kicker"><i class="fas fa-users"></i> COMMUNITY</span><h2>Faces We Remember</h2><p>Students who appear most in memories.</p></div>
+        <div><span class="memories-kicker"><i class="fas fa-users"></i> COMMUNITY</span><h2>People in memories</h2><p>Students who appear most in memories.</p></div>
         <button class="memories-text-btn" type="button">View all <i class="fas fa-arrow-right"></i></button>
       </div>
       <div id="memoryPeople" class="memories-people-grid"><div class="memories-empty">People will appear as the archive grows.</div></div>

@@ -523,7 +523,7 @@
     var grid = containers.home_featured;
 
     // Each region settles independently. A slow events request cannot hold back featured cards or stats.
-    import('/js/media-slots.js?v=261218cards2').then(function (mediaSlots) {
+    import('/js/media-slots.js?v=261218testfix').then(function (mediaSlots) {
       return mediaSlots.loadSlots(Object.keys(containers), containers, { skeletonCount: 3 });
     }).then(function () {
       if (token !== renderToken || featuredHasCards(grid)) return;
