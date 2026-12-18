@@ -194,3 +194,18 @@ body.has-mobile-shell .navbar,
     transition: none;
   }
 }
+
+/* No looping fades. Content stays put. */
+.animated-bg,
+.gradient-bg,
+.vibe-hero-photos span,
+.vibe-hero-photos span.is-campus,
+.vibe-spark,
+.home-feature-media,
+.home-feature-media.is-live {
+  animation: none !important;
+}
+.vibe-hero-photos span:first-child,
+.vibe-hero-photos span.is-campus:first-child {
+  opacity: 1 !important;
+}

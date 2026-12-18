@@ -106,14 +106,14 @@
     var card = document.querySelector('.vibe-hero-card');
     if (!card || card.getAttribute('data-gsap') === 'done') return;
     card.setAttribute('data-gsap', 'done');
-    gsap.from(card, { opacity: 0, y: 24, scale: 0.98, duration: 0.7, ease: 'power3.out', clearProps: 'opacity,transform' });
+    gsap.from(card, { y: 12, duration: 0.35, ease: 'power2.out', clearProps: 'transform' });
     var copy = fresh(qsa('.vibe-pill, .vibe-hero-copy h1, .vibe-sub, .vibe-desc, .vibe-cta', card));
     if (copy.length) {
-      gsap.from(copy, { opacity: 0, y: 18, duration: 0.55, stagger: 0.08, delay: 0.12, ease: 'power3.out', clearProps: 'opacity,transform' });
+      gsap.from(copy, { y: 8, duration: 0.3, stagger: 0.04, ease: 'power2.out', clearProps: 'transform' });
     }
     var sparks = qsa('.vibe-spark, .vibe-hero-photos span', card);
     if (sparks.length) {
-      gsap.from(sparks, { opacity: 0, scale: 0.6, duration: 0.8, stagger: 0.1, delay: 0.2, ease: 'back.out(1.6)', clearProps: 'opacity,transform' });
+      /* sparks stay still; the crossfade was the flicker */
     }
   }
 
@@ -121,7 +121,7 @@
     var nav = document.querySelector('.navbar');
     if (!nav || nav.getAttribute('data-gsap') === 'done') return;
     nav.setAttribute('data-gsap', 'done');
-    gsap.from(nav, { opacity: 0, y: -16, duration: 0.5, ease: 'power3.out', clearProps: 'opacity,transform' });
+    gsap.from(nav, { y: -8, duration: 0.3, ease: 'power2.out', clearProps: 'transform' });
   }
 
   function animateHome(gsap) {
@@ -203,17 +203,13 @@
     document.documentElement.classList.add('hshs-gsap-on');
     var gsap = global.gsap;
     var page = document.documentElement.getAttribute('data-hshs-page') || '';
-    var key = page + '|' + (location.pathname || '/') + '|' + ((document.getElementById('hshs-page') || {}).innerHTML || '').length;
+    var key = page + '|' + (location.pathname || '/');
     if (key === lastPageKey) {
       animateGeneric(gsap);
       return;
     }
     lastPageKey = key;
     killScrollTriggers();
-    qsa('[data-gsap="done"]').forEach(function (el) {
-      if (el.classList.contains('navbar') || el.classList.contains('vibe-hero-card')) return;
-      el.removeAttribute('data-gsap');
-    });
     animateNav(gsap);
     animateHero(gsap);
     animateHome(gsap);
@@ -235,10 +231,7 @@
   }
 
   function watchDynamic() {
-    if (observer || !global.MutationObserver) return;
-    var root = document.getElementById('hshs-page') || document.body;
-    observer = new MutationObserver(function () { schedulePlay(); });
-    observer.observe(root, { childList: true, subtree: true });
+    /* DOM updates must not replay entrance motion. That was the site-wide flicker. */
   }
 
   function start() {
