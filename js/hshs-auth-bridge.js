@@ -322,7 +322,7 @@
   }
   function wireUploadGate() {
     document.addEventListener('click', function (e) {
-      var t = e.target.closest('#openUploadStudio, .tab-upload, [data-open-studio], .js-open-studio, a[href="#upload"]');
+      var t = e.target.closest('#openUploadStudio, #galleryShareBtn, #uploadVideoBtn, .tab-upload, .vibe-upload, [data-open-studio], .js-open-studio, a[href="#upload"]');
       if (!t) return;
       gateUploadClick(e);
     }, true);
