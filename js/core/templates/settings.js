@@ -3,9 +3,9 @@
   g.HshsTemplates = g.HshsTemplates || {};
   g.HshsTemplates.settings =
 '<main class="hshs-settings" id="hshsSettingsRoot">' +
-'  <header class="clear-head">' +
-'    <a class="clear-back" href="/" aria-label="Back">Back</a>' +
-'    <h1>Settings</h1>' +
+'  <header class="hshs-subhead" style="display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface-container);border-bottom:1px solid var(--border-subtle)">' +
+'    <a href="/" aria-label="Back" style="min-width:44px;min-height:44px;display:grid;place-items:center;color:var(--text-primary);text-decoration:none;font-size:20px">←</a>' +
+'    <h1 style="margin:0;font-size:1.25rem;color:var(--text-primary)">Settings</h1>' +
 '  </header>' +
 '  <section class="hshs-set-hero">' +
 '    <div class="hshs-set-photo">' +
