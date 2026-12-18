@@ -501,3 +501,201 @@ body.hshs-auth-page :is(input, select, textarea):focus-visible {
     transition: none !important;
   }
 }
+
+
+/* Targeted page selectors verified against the live page templates. */
+/* About and contact: the page templates use these concrete content classes. */
+html body #hshs-page :is(.about-hero, .hshs-contact-hero) {
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border-subtle));
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse at 88% 8%, rgba(112,94,255,.2), transparent 38%),
+    linear-gradient(135deg, color-mix(in srgb, var(--surface-container-high) 90%, #182a58), var(--surface-container));
+  box-shadow: 0 18px 44px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.05);
+}
+html body #hshs-page :is(.about-story, .about-features, .about-stats, .hshs-contact-info, .hshs-contact-form, .hshs-contact-faq) {
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--surface-container);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+}
+html body #hshs-page :is(.about-feature-grid, .about-stat-grid, .hshs-contact-grid) { gap: 14px; }
+html body #hshs-page :is(.about-feature-grid > *, .about-stat-grid > *, .hshs-contact-item) {
+  border-radius: 16px;
+}
+
+/* Admin template selectors (the compact admin-stat/admin-panel layout). */
+html body #hshs-page :is(.admin-welcome, .admin-panel, .admin-stat, .admin-event-form, .admin-event-list) {
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border-subtle));
+  border-radius: 20px;
+  background: linear-gradient(145deg, var(--surface-container-high), var(--surface-container));
+  box-shadow: 0 12px 30px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.045);
+}
+html body #hshs-page :is(.admin-stat-grid, .admin-work-grid) { gap: 14px; }
+html body #hshs-page .admin-panel-head { border-bottom-color: var(--border-subtle); }
+html body #hshs-page .admin-btn {
+  border-radius: var(--radius-pill);
+  min-height: 42px;
+  font-weight: 750;
+}
+html body #hshs-page .admin-btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: transparent;
+}
+
+/* Events: actual page shell, filter tabs, listing and detail surface. */
+html body #hshs-page :is(.events-head, .events-grid, .events-detail) {
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--surface-container);
+}
+html body #hshs-page .events-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+html body #hshs-page .events-tabs > * {
+  border-radius: var(--radius-pill);
+  min-height: 40px;
+}
+
+/* Chat: match the actual thread, composer and sidebar structure. */
+html body #hshs-page :is(.chat-shell, .chat-sidebar, .chat-main-panel, .chat-thread, .chat-compose) {
+  border-color: var(--border-subtle);
+}
+html body #hshs-page :is(.chat-sidebar, .chat-main-panel, .chat-thread, .chat-compose) {
+  border-radius: 22px;
+  background: linear-gradient(145deg, var(--surface-container-high), var(--surface-container));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+}
+html body #hshs-page :is(.chat-home-head, .chat-thread-head, .chat-section-head) {
+  border-bottom-color: var(--border-subtle);
+}
+html body #hshs-page .chat-composer-wrap {
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--surface-container-low);
+}
+html body #hshs-page .chat-filter.is-on {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+/* Photos: masonry tiles, filters and viewer, without changing the gallery logic. */
+html body #hshs-page .photos-hero {
+  border: 1px solid rgba(96,165,250,.2);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 90% 8%, rgba(59,130,246,.2), transparent 38%),
+    linear-gradient(135deg, #102345, #17234a 65%, #20204b);
+}
+html body #hshs-page .filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+html body #hshs-page :is(.masonry-item, .photo-card) {
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  overflow: hidden;
+}
+html body #hshs-page .photo-modal .modal-content {
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+/* Profile: cover, identity, tools and media grid are the real component names. */
+html body #hshs-page .pf-cover {
+  border-radius: 24px 24px 0 0;
+  overflow: hidden;
+}
+html body #hshs-page .pf-profile-head {
+  border: 1px solid var(--border-subtle);
+  border-radius: 0 0 22px 22px;
+  background: linear-gradient(145deg, var(--surface-container-high), var(--surface-container));
+}
+html body #hshs-page :is(.pf-tools, .pf-stats, .pf-tabs) {
+  border-radius: 18px;
+}
+html body #hshs-page .pf-cell {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* Search and settings: real tab and pane names from their templates. */
+html body #hshs-page .hs-search {
+  border-radius: 22px;
+}
+html body #hshs-page .hs-bar {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--surface-container-low);
+}
+html body #hshs-page .hs-tab.on {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+html body #hshs-page :is(.hshs-set-hero, .hshs-set-pane, .hshs-set-card) {
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: linear-gradient(145deg, var(--surface-container-high), var(--surface-container));
+}
+html body #hshs-page .hshs-set-tab.on {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+/* Spotlight and video library: style their actual hero, panels and rows. */
+html body #hshs-page :is(.sp-hero, .sp-feature, .sp-board, .sp-panel, .sp-nominate) {
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border-subtle));
+  border-radius: 20px;
+  background: linear-gradient(145deg, var(--surface-container-high), var(--surface-container));
+}
+html body #hshs-page .sp-hero {
+  background:
+    radial-gradient(ellipse at 90% 10%, rgba(139,92,246,.22), transparent 38%),
+    linear-gradient(135deg, #111d42, #1b2050);
+}
+html body #hshs-page .vibe-hero-card {
+  border: 1px solid rgba(96,165,250,.2);
+  border-radius: 24px;
+  overflow: hidden;
+}
+html body #hshs-page :is(.featured-video, .latest-item) {
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--surface-container);
+}
+html body #hshs-page .video-tab.active {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+/* Memories and polls use dedicated content classes, not generic placeholders. */
+html body #hshs-page :is(.memories-share-card, .memories-mini-section, .memories-my, .polls-results-strip, .polls-cta) {
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--surface-container);
+}
+html body #hshs-page .polls-tabs > * {
+  border-radius: var(--radius-pill);
+}
+html body #hshs-page .polls-tabs .is-active {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+/* Small-screen layouts keep their existing component structure. */
+@media (max-width: 680px) {
+  html body #hshs-page :is(.about-story, .about-features, .about-stats, .hshs-contact-info, .hshs-contact-form, .hshs-contact-faq, .admin-panel, .events-grid, .events-detail, .chat-main-panel, .chat-compose, .hshs-set-pane, .sp-panel) {
+    border-radius: 17px;
+  }
+  html body #hshs-page :is(.events-tabs, .filter-bar) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
