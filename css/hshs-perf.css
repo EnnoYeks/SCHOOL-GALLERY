@@ -9,16 +9,14 @@
     .parallax-shapes,
     .particles-container { display: none !important; }
     img, video {
-        content-visibility: auto;
-        contain-intrinsic-size: 160px 120px;
+        /* content-visibility removed: it popped media in and out */
     }
     .featured-card,
     .vibe-skel-feat,
     .vibe-skel-row,
     .stat-card,
     .post-card {
-        content-visibility: auto;
-        contain: content;
+        /* content-visibility removed: it popped cards in and out */
     }
     .mobile-tabbar {
         backdrop-filter: blur(10px);
