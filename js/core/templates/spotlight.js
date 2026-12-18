@@ -1,7 +1,6 @@
 (function(g){'use strict';g.HshsTemplates=g.HshsTemplates||{};g.HshsTemplates.spotlight=`
 <main class="sp-page" aria-label="HSHS Spotlight">
-<header class="sp-page-head"><a class="sp-back" href="/more/" aria-label="Back"><i class="fas fa-chevron-left"></i></a><div><span class="sp-eyebrow">HSHS WORLD</span><h1>Spotlight</h1><p>Celebrate the people and moments making HSHS shine.</p></div><span class="sp-head-mark"><i class="fas fa-star"></i></span></header>
-<section class="sp-hero"><div class="sp-hero-copy"><span class="sp-kicker"><i class="fas fa-sparkles"></i> THIS WEEK</span><h2>Where HSHS moments get their moment.</h2><p>Discover standout students, achievements, talents, leadership and everyday moments worth remembering.</p><a class="sp-hero-cta" href="#spNominateForm"><i class="fas fa-award"></i> Nominate someone</a></div><div class="sp-hero-orbit" aria-hidden="true"><i class="fas fa-star"></i></div></section>
+<header class="clear-head"><a class="sp-back" href="/more/" aria-label="Back"><i class="fas fa-chevron-left"></i></a><h1>Spotlight</h1><a class="clear-action" href="#spNominateForm">Nominate</a></header>
 <section class="sp-anniversary" id="spAnniversary" hidden aria-live="polite"></section>\n<section class="sp-stats" id="spStats" aria-label="Spotlight statistics"></section>
 <section class="sp-feature"><div class="sp-section-head"><div><span class="sp-eyebrow">THE FEATURE</span><h2>In the spotlight</h2></div><i class="fas fa-bolt"></i></div><div id="featuredStudent"></div></section>
 <section class="sp-board"><div class="sp-section-head"><div><span class="sp-eyebrow">DISCOVER</span><h2>Explore the halls</h2></div></div><div class="sp-filters" id="spFilters" role="tablist"></div><div class="sp-grid" id="spotlightGrid"></div></section>

@@ -40,20 +40,14 @@
       <header class="chat-home-head">
         <div class="chat-topline">
           <a class="chat-back" href="/more/" aria-label="Back"><i class="fas fa-chevron-left"></i></a>
-          <span class="chat-kicker">HSHS WORLD · MESSAGES</span>
+          <span class="chat-kicker">Messages</span>
           <button type="button" class="chat-new-btn" id="hshsComposeTop" aria-label="New chat"><i class="fas fa-plus"></i></button>
         </div>
         <div class="chat-hero-copy">
           <div>
-            <h1>Messages <span class="chat-live-pulse"></span></h1>
-            <p class="chat-subtitle">Your people. Your classes. Your campus. 💬</p>
+            <h1>Messages</h1>
+            <p class="chat-subtitle">Chats with people at school.</p>
           </div>
-          <span class="chat-mode-pill"><i class="fas fa-sparkles"></i> HSHS chat</span>
-        </div>
-        <div class="chat-hero-stats" aria-label="Chat features">
-          <span><i class="fas fa-user-group"></i> Classmates</span>
-          <span><i class="fas fa-layer-group"></i> Groups</span>
-          <span><i class="fas fa-bolt"></i> Fast replies</span>
         </div>
         <div class="chat-banner" id="hshsChatBanner" hidden></div>
       </header>
@@ -78,8 +72,8 @@
         <div class="chat-empty-thread" id="hshsThreadWelcome" hidden>
           <div class="chat-empty-orb"><i class="fas fa-comments"></i></div>
           <strong>Start the conversation</strong>
-          <p>Say something simple. You never know where the chat goes. 👀</p>
-          <button type="button" class="chat-wave-btn" id="hshsSayHi">Say hi 👋</button>
+          <p>Send a message to start.</p>
+          <button type="button" class="chat-wave-btn" id="hshsSayHi">Say hi</button>
         </div>
 
         <div class="chat-composer-wrap">

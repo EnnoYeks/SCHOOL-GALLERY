@@ -1,15 +1,6 @@
 (function(g){'use strict';g.HshsTemplates=g.HshsTemplates||{};g.HshsTemplates.memories=`
 <main class="hshs-memories-page">
-  <section class="memories-hero">
-    <div class="memories-hero-media" aria-hidden="true"></div>
-    <div class="memories-hero-glow" aria-hidden="true"></div>
-    <div class="memories-hero-content">
-      <span class="memories-eyebrow"><i class="fas fa-book-open"></i> HSHS WORLD · MEMORIES</span>
-      <h1>Our <span>HSHS</span> Story</h1>
-      <p>Moments. People. Events. A school you’ll always remember.</p>
-    </div>
-    <div class="memories-hero-note">Same halls. Different years.<br><strong>Forever HSHS.</strong> <span>♥</span></div>
-  </section>
+  <header class="clear-head"><h1>Memories</h1></header>
 
   <nav class="memories-tabs" aria-label="Memories sections">
     <a class="is-active" href="#overview"><i class="fas fa-border-all"></i><span>Overview</span></a>
