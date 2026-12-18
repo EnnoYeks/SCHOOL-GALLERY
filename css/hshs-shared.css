@@ -16,7 +16,7 @@
   --radius-pill: 999px;
   --font-ui: "Nunito", "Segoe UI", system-ui, sans-serif;
   --font-display: "Nunito", "Segoe UI", system-ui, sans-serif;
-  --type-title: clamp(1.55rem, 6.2vw, 2.35rem);
+  --type-title: 1.5rem;
   --type-body: 1rem;
   --hit: 44px;
 }
@@ -194,3 +194,62 @@ body.has-mobile-shell .navbar,
     transition: none;
   }
 }
+
+/* Readable pages. Titles stay normal on every screen. No poster type. */
+html body #hshs-page :is(
+  h1, .home-title, .home-section-title, .vibe-hero-card h1, .gallery-hero-card h1,
+  .about-hero h1, .videos-hero h1, .trending-header h1, .memories-hero h1,
+  .polls-hero h1, .spotlight-hero h1, .hero-title, .msg-hero h1, .hshs-page-head h1,
+  .pf-names h1, .admin-welcome h1
+) {
+  font-size: 1.5rem !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.02em !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  background: none !important;
+  -webkit-text-fill-color: var(--text-primary) !important;
+  color: var(--text-primary) !important;
+}
+
+html body #hshs-page :is(h2, .section-heading h2, .section-title, .home-cta h2, .hero-content h2) {
+  font-size: 1.125rem !important;
+  line-height: 1.35 !important;
+  letter-spacing: -0.01em !important;
+  font-weight: 700 !important;
+  background: none !important;
+  -webkit-text-fill-color: var(--text-primary) !important;
+  color: var(--text-primary) !important;
+}
+
+html body #hshs-page :is(h3, .home-feature-card h3) {
+  font-size: 1rem !important;
+  line-height: 1.35 !important;
+  font-weight: 700 !important;
+}
+
+html body #hshs-page :is(
+  .vibe-sub, .vibe-desc, .gallery-hero-card p, .about-hero p, .videos-hero p,
+  .trending-header p, .home-lead, .hshs-page-head p
+) {
+  font-size: 0.95rem !important;
+  line-height: 1.45 !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+
+html body #hshs-page :is(
+  .vibe-hero-card, .gallery-hero-card, .about-hero, .videos-hero, .trending-header, .home-hero
+) {
+  min-height: 0 !important;
+}
+
+@media (min-width: 800px) {
+  html body #hshs-page :is(
+    h1, .home-title, .vibe-hero-card h1, .gallery-hero-card h1, .about-hero h1,
+    .videos-hero h1, .trending-header h1, .memories-hero h1, .polls-hero h1
+  ) {
+    font-size: 1.75rem !important;
+  }
+}
+
