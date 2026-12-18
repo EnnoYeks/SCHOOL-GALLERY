@@ -290,3 +290,214 @@ html body #hshs-page :is(.empty-state, .empty-state-card, .gallery-empty, .photo
     transition: none !important;
   }
 }
+
+
+/* HSHS World · all-page visual pass. Content-only selectors; lower navigation is intentionally excluded. */
+html body #hshs-page :is(
+  .admin-stat-card, .admin-table, .admin-tabs, .admin-header,
+  .buzz-card, .buzz-studio, .buzz-topbar,
+  .hshs-chat-side, .hshs-chat-main, .chat-sidebar, .thread-header,
+  .hshs-contact, .msg-hero, .msg-search,
+  .ep-hero, .ep-section, .ep-top,
+  .gallery-card, .gallery-toolbar, .gallery-search,
+  .memories-card, .memories-feature-card,
+  .poll-card, .poll-snapshot, .poll-composer-card,
+  .pf-card, .pf-stats button, .pf-tools,
+  .hshs-me-card, .hshs-menu-item, .hshs-notif-card, .hub-card,
+  .hs-person, .hs-bar, .hshs-set-hero, .hshs-set-pane,
+  .sp-anniversary, .trending-body,
+  .videos-hero, .featured-video, .library-empty,
+  .hshs-about-page, .hshs-contact-page, .hshs-events-page
+) {
+  border-color: color-mix(in srgb, var(--primary) 17%, var(--border-subtle));
+  box-shadow: 0 14px 34px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.045);
+}
+html body #hshs-page :is(
+  .admin-stat-card, .admin-table, .buzz-card, .buzz-studio,
+  .hshs-chat-side, .hshs-chat-main, .chat-sidebar, .thread-header,
+  .hshs-contact, .ep-hero, .ep-section, .gallery-card,
+  .memories-card, .memories-feature-card, .poll-card, .poll-snapshot,
+  .poll-composer-card, .pf-card, .hshs-me-card, .hshs-menu-item,
+  .hshs-notif-card, .hub-card, .hs-person, .hshs-set-hero,
+  .hshs-set-pane, .sp-anniversary, .featured-video, .library-empty
+) {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--surface-container-high) 82%, transparent),
+    var(--surface-container) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--primary) 17%, var(--border-subtle));
+  border-radius: var(--radius-lg);
+}
+
+/* Page heroes: distinct gradients, while preserving each page's own content. */
+html body #hshs-page :is(.gallery-hero-card, .memories-hero, .polls-hero, .videos-hero, .ep-hero, .sp-anniversary) {
+  overflow: hidden;
+  border-radius: clamp(20px, 3vw, 30px);
+}
+html body #hshs-page .memories-hero {
+  background:
+    radial-gradient(ellipse at 88% 12%, rgba(139,92,246,.26), transparent 38%),
+    linear-gradient(135deg, #101c42, #171d4b 58%, #202052) !important;
+  border: 1px solid rgba(167,139,250,.22);
+  box-shadow: 0 20px 48px rgba(0,0,0,.2);
+}
+html body #hshs-page .polls-hero {
+  background:
+    radial-gradient(ellipse at 90% 12%, rgba(59,130,246,.26), transparent 36%),
+    linear-gradient(135deg, #0c2345, #14234d 58%, #222052) !important;
+  border: 1px solid rgba(96,165,250,.2);
+}
+html body #hshs-page .videos-hero {
+  background:
+    radial-gradient(ellipse at 85% 8%, rgba(45,212,191,.18), transparent 38%),
+    linear-gradient(135deg, #0d263c, #14264b 58%, #1d2250) !important;
+  border: 1px solid rgba(45,212,191,.18);
+  box-shadow: 0 18px 44px rgba(0,0,0,.2);
+}
+
+/* Admin: calm control-room hierarchy, readable tables and actionable tabs. */
+html body #hshs-page .admin-container { gap: 18px; }
+html body #hshs-page .admin-main { min-width: 0; }
+html body #hshs-page .admin-header {
+  border-radius: 22px;
+  padding: clamp(16px, 2.5vw, 24px);
+  background: linear-gradient(135deg, rgba(30,58,112,.28), rgba(109,75,180,.12));
+}
+html body #hshs-page .admin-stat-card { border-radius: 20px; }
+html body #hshs-page .tab-btn.active {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  border-color: transparent;
+}
+html body #hshs-page .admin-table { overflow: hidden; }
+html body #hshs-page .admin-table th {
+  color: var(--text-secondary);
+  background: var(--surface-container-high);
+  font-weight: 800;
+}
+html body #hshs-page .admin-table td { border-color: var(--border-subtle); }
+
+/* Buzz and chat: richer media frames, restrained controls and clearer threads. */
+html body #hshs-page .buzz-topbar,
+html body #hshs-page .msg-hero,
+html body #hshs-page .thread-header {
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(34,57,112,.42), rgba(89,61,145,.18));
+  border: 1px solid rgba(148,163,255,.15);
+}
+html body #hshs-page .buzz-card { overflow: hidden; }
+html body #hshs-page :is(.hshs-contact, .chat-list-item, .msg-contact) {
+  transition: background-color .18s ease, border-color .18s ease;
+}
+html body #hshs-page :is(.hshs-contact.active, .chat-list-item.active, .msg-contact.active) {
+  background: color-mix(in srgb, var(--secondary-container) 70%, var(--surface-container)) !important;
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border-subtle));
+}
+html body #hshs-page :is(.hshs-chat-search, .search-box, .msg-search) {
+  border-radius: var(--radius-pill);
+  background: var(--surface-container-low);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Gallery, photos and memories: editorial cards with clean image corners. */
+html body #hshs-page :is(.gallery-card, .memories-card, .memories-feature-card, .photo-card) {
+  overflow: hidden;
+  border-radius: 22px;
+}
+html body #hshs-page :is(.gallery-media-wrap, .memories-media, .photo-card .media) {
+  overflow: hidden;
+}
+html body #hshs-page .memories-tabs a.is-active {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  border-color: transparent;
+}
+html body #hshs-page .gallery-toolbar {
+  padding: 12px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-container) 82%, transparent);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Polls, profile and account pages: consistent card rhythm. */
+html body #hshs-page .poll-composer-card {
+  padding: clamp(16px, 2.4vw, 24px);
+}
+html body #hshs-page .poll-option {
+  border-radius: 14px;
+  border-color: var(--border-subtle);
+  background: var(--surface-container-high);
+}
+html body #hshs-page .pf-stats button {
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
+}
+html body #hshs-page .hshs-menu-item {
+  min-height: 64px;
+  border-radius: 18px;
+}
+html body #hshs-page .hshs-notif-card {
+  border-radius: 18px;
+  margin-block: 8px;
+}
+html body #hshs-page .hub-card {
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+/* Forms and utility pages: legible fields, consistent focus and section spacing. */
+html body #hshs-page :is(.ep-field input, .ep-field select, .ep-field textarea,
+  .hshs-set-pane input, .hshs-set-pane select, .hshs-set-pane textarea,
+  .hs-bar input, .hshs-chat-search input, .search-box input) {
+  background: var(--surface-container-low);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+}
+html body #hshs-page :is(.ep-section, .hshs-set-pane) {
+  padding: clamp(16px, 2.5vw, 24px);
+}
+html body #hshs-page :is(.ep-section h2, .hshs-set-pane h2, .admin-title) {
+  letter-spacing: -.035em;
+}
+
+/* Sign-in is outside the shared page root, so style it explicitly. */
+body.hshs-auth-page .hshs-auth-shell {
+  width: min(100% - 28px, 520px);
+}
+body.hshs-auth-page .hshs-auth-card {
+  border: 1px solid rgba(139,124,255,.2);
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse at 90% 0%, rgba(109,91,255,.14), transparent 38%),
+    linear-gradient(145deg, rgba(24,34,70,.96), rgba(13,20,44,.98));
+  box-shadow: 0 24px 64px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.06);
+}
+body.hshs-auth-page :is(input, select, textarea) {
+  min-height: 48px;
+  border-radius: 14px;
+  background: rgba(5,12,30,.56);
+  border: 1px solid rgba(148,163,255,.2);
+  color: var(--text-primary);
+}
+body.hshs-auth-page :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Small screens: preserve each page's layout while preventing cramped cards. */
+@media (max-width: 680px) {
+  html body #hshs-page :is(
+    .admin-stat-card, .poll-card, .poll-snapshot, .hshs-notif-card,
+    .hub-card, .gallery-card, .memories-card, .pf-card, .ep-section
+  ) { border-radius: 18px; }
+  html body #hshs-page :is(.admin-header, .gallery-toolbar, .buzz-topbar) {
+    padding: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body #hshs-page :is(.hshs-contact, .chat-list-item, .msg-contact, .gallery-card, .memories-card) {
+    transition: none !important;
+  }
+}
