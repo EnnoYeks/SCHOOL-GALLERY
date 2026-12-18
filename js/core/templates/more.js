@@ -3,7 +3,7 @@
   g.HshsTemplates = g.HshsTemplates || {};
   g.HshsTemplates.more = `
 <main class="hshs-account-page" id="hshsMorePage" aria-label="More HSHS World pages">
-  <header class="hshs-page-head">
+  <header class="clear-head hshs-page-head">
     <h1>More</h1>
     <a class="hshs-menu-item hshs-more-search" href="/search/" aria-label="Search HSHS World"><i class="fas fa-search"></i><span><b>Search</b></span></a>
   </header>
