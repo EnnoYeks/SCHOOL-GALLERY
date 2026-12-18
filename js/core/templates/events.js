@@ -3,9 +3,9 @@
   g.HshsTemplates = g.HshsTemplates || {};
   g.HshsTemplates.events = `
 <main class="hshs-events-page" id="hshsEventsPage">
-  <header class="events-head">
+  <header class="clear-head">
     <a class="events-back" href="/more/" aria-label="Back to More"><i class="fas fa-arrow-left"></i></a>
-    <div><span class="events-eyebrow">HSHS WORLD · CAMPUS</span><h1>School Events</h1><p>Events, activities and the moments around them.</p></div>
+    <h1>Events</h1>
   </header>
   <div class="events-tabs" role="group" aria-label="Filter events">
     <button type="button" data-events-filter="upcoming" class="is-active">Upcoming</button>
