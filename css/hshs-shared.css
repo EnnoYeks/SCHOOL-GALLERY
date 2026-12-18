@@ -83,15 +83,21 @@ html body #hshs-page :is(
   box-shadow: none !important;
 }
 
-/* Cards and panels: flat surfaces. */
+/* Shared content surfaces: layered glass without blur on scrolling cards. */
 html body #hshs-page :is(
   .home-stat, .home-feature-card, .home-trend-item, .home-event-card,
   .home-panel, .home-split-card, .vibe-hero-card, .gallery-hero-card,
-  .hshs-set-card, .pf-card, .more-card
+  .hshs-set-card, .pf-card, .more-card, .memory-card, .poll-card,
+  .chat-thread, .search-card, .note-card, .set-card, .gallery-empty,
+  .photos-empty, .buzz-empty, .home-empty, .empty-state-card
 ) {
-  background: var(--surface-container) !important;
-  border-color: var(--border-subtle) !important;
-  box-shadow: none !important;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--surface-container-high) 76%, transparent),
+    var(--surface-container) 72%
+  ) !important;
+  border: 1px solid color-mix(in srgb, var(--primary) 17%, var(--border-subtle)) !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .055) !important;
 }
 
 /* Forms. */
@@ -177,13 +183,16 @@ body.has-mobile-shell .navbar,
 @media (max-width: 420px) {
   .category-filter, .gallery-types, .vibe-tabs, .pf-tabs {
     display: flex;
-    flex-wrap: wrap;
-    overflow-x: visible;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
     gap: var(--space-2);
   }
-  .gallery-page, .home-page, #hshs-page {
-    max-width: 100%;
-  }
+  .category-filter::-webkit-scrollbar, .gallery-types::-webkit-scrollbar,
+  .vibe-tabs::-webkit-scrollbar, .pf-tabs::-webkit-scrollbar { display: none; }
+  .category-filter > *, .gallery-types > *, .vibe-tabs > *, .pf-tabs > * { flex: 0 0 auto; }
+  .gallery-page, .home-page, #hshs-page { max-width: 100%; }
   .vibe-hero-card h1, .gallery-hero-card h1 {
     font-size: clamp(1.4rem, 6.5vw, 1.85rem);
   }
@@ -235,3 +244,49 @@ body.has-mobile-shell .navbar,
 .gallery-head h1 { margin:0; font-size:1.4rem; font-weight:650; }
 .gallery-head .gallery-btn-primary { width:auto; padding:8px 14px; border-radius:999px; }
 .gallery-hero, .gallery-pill, .gallery-hero-actions { display:none; }
+
+
+/* HSHS World visual refresh · shared page chrome and content rhythm.
+   Deliberately scoped to page content; the existing lower navigation is untouched. */
+body.has-mobile-shell .navbar,
+.navbar.hshs-flat-top {
+  background: color-mix(in srgb, var(--bg-base) 84%, transparent) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 16%, var(--border-subtle)) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .14) !important;
+  backdrop-filter: blur(14px) saturate(1.12);
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+}
+
+html body #hshs-page :is(.hshs-page-head, .gallery-head, .memories-section-head, .home-section-head, .trending-header) {
+  gap: 14px;
+}
+html body #hshs-page :is(.hshs-page-head h1, .gallery-head h1, .home-section-title, .memories-section-head h2) {
+  letter-spacing: -.035em;
+}
+html body #hshs-page :is(.gallery-chip, .category-btn, .vibe-tab, .hs-chip, .chat-filter, .pf-tabs button) {
+  white-space: nowrap;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+html body #hshs-page :is(.gallery-chip, .category-btn, .vibe-tab, .hs-chip, .chat-filter, .pf-tabs button):active {
+  transform: scale(.97);
+}
+html body #hshs-page :is(.gallery-toolbar, .category-filter, .gallery-types, .memories-tabs, .filter-tabs) {
+  scrollbar-width: none;
+}
+html body #hshs-page :is(.gallery-toolbar, .category-filter, .gallery-types, .memories-tabs, .filter-tabs)::-webkit-scrollbar {
+  display: none;
+}
+html body #hshs-page :is(.empty-state, .empty-state-card, .gallery-empty, .photos-empty, .buzz-empty) {
+  border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+}
+@media (max-width: 720px) {
+  html body #hshs-page :is(.gallery-page, .photos-page, .videos-page, .buzz-page, .polls-page, .memories-page, .pf, .hshs-chat-page, .chat-page, .search-page, .hshs-settings, .settings-page, .home-page, .trending-page, .hshs-account-page, .notifications-page, .saved-page) {
+    padding-inline: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body #hshs-page :is(.gallery-chip, .category-btn, .vibe-tab, .home-feature-card, .home-stat) {
+    transition: none !important;
+  }
+}
