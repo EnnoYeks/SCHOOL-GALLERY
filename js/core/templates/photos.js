@@ -1,6 +1,10 @@
 (function(g){'use strict';g.HshsTemplates=g.HshsTemplates||{};g.HshsTemplates['photos']=`
 <main class="photos-page">
-  <header class="clear-head"><h1>Photos</h1></header>
+  <section class="photos-hero">
+    <div>
+      <h1>Photos from <span>school life</span></h1>
+    </div>
+  </section>
   <div class="photos-search">
     <input type="text" class="search-input-field" id="photoSearchInput" placeholder="Search photos by title or house...">
   </div>

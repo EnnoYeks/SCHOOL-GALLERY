@@ -3,10 +3,18 @@
   g.HshsTemplates = g.HshsTemplates || {};
   g.HshsTemplates.gallery = `
     <main class="gallery-page">
-      <header class="clear-head">
-        <h1>Gallery</h1>
-        <button class="clear-action" type="button" id="galleryShareBtn">Share</button>
-      </header>
+      <section class="gallery-hero">
+        <div class="gallery-hero-card">
+          <span class="gallery-pill">Campus feed</span>
+          <h1>Gallery</h1>
+          <p>Photos, clips and school moments in one place.</p>
+          <div class="gallery-hero-actions">
+            <button class="gallery-btn-primary" type="button" id="galleryShareBtn"><i class="fas fa-plus"></i> Share a moment</button>
+            <a class="gallery-btn-ghost" href="/videos/"><i class="fas fa-clapperboard"></i> HSHS Studio</a>
+            <a class="gallery-btn-ghost" href="/chat/"><i class="fas fa-envelope"></i> Messages</a>
+          </div>
+        </div>
+      </section>
       <section class="gallery-toolbar" aria-label="Gallery filters">
         <div class="gallery-search">
           <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
