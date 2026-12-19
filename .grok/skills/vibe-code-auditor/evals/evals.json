@@ -1,0 +1,20 @@
+{
+  "skill": "vibe-code-auditor",
+  "test_cases": [
+    {
+      "name": "audit_landing_page",
+      "input": "Audit this website for vibe coding signs: https://example.com",
+      "assertions": ["Reports design and copy tells", "Separates AI-likelihood from risk scores", "Provides findings table with evidence and fixes"]
+    },
+    {
+      "name": "check_security_only",
+      "input": "Check the security of my own app at https://myapp.com, I authorize active tests",
+      "assertions": ["Performs or recommends security checks", "Notes authorization", "Prioritizes security findings"]
+    },
+    {
+      "name": "spot_builder_fingerprint",
+      "input": "Does this site look like it was built with Lovable or v0?",
+      "assertions": ["Looks for builder badges, meta tags, distinctive paths", "Reports confidence"]
+    }
+  ]
+}
