@@ -1,0 +1,20 @@
+{
+  "skill": "accessibility-pro",
+  "test_cases": [
+    {
+      "name": "basic_audit",
+      "input": "Run an accessibility audit on the homepage",
+      "assertions": ["Produces summary score", "Lists issues by severity", "Suggests specific fixes"]
+    },
+    {
+      "name": "contrast_check",
+      "input": "Check color contrast on the buttons",
+      "assertions": ["Identifies contrast ratios", "Recommends WCAG-compliant colors"]
+    },
+    {
+      "name": "keyboard_nav",
+      "input": "Test keyboard navigation for the form",
+      "assertions": ["Reports focus order issues", "Suggests ARIA or HTML fixes"]
+    }
+  ]
+}
