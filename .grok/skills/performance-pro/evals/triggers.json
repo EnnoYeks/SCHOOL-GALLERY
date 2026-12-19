@@ -1,0 +1,10 @@
+{
+  "skill": "performance-pro",
+  "test_cases": [
+    {"input": "Make the site faster", "should_trigger": true},
+    {"input": "Check page load performance", "should_trigger": true},
+    {"input": "Optimize images for speed", "should_trigger": true},
+    {"input": "Tell me a joke", "should_trigger": false},
+    {"input": "Translate this text", "should_trigger": false}
+  ]
+}
