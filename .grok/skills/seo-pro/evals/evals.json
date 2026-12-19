@@ -1,0 +1,20 @@
+{
+  "skill": "seo-pro",
+  "test_cases": [
+    {
+      "name": "meta_audit",
+      "input": "Check the SEO meta tags on the homepage",
+      "assertions": ["Reviews title and description", "Suggests improvements"]
+    },
+    {
+      "name": "schema_suggestion",
+      "input": "Add structured data for the hotel rooms",
+      "assertions": ["Recommends appropriate schema type", "Provides example markup"]
+    },
+    {
+      "name": "full_audit",
+      "input": "Run a full SEO audit",
+      "assertions": ["Produces health score", "Lists technical and content issues"]
+    }
+  ]
+}
