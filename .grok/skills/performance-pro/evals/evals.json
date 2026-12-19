@@ -1,0 +1,20 @@
+{
+  "skill": "performance-pro",
+  "test_cases": [
+    {
+      "name": "image_opt",
+      "input": "Optimize the images on the gallery page",
+      "assertions": ["Suggests modern formats", "Recommends lazy loading"]
+    },
+    {
+      "name": "vitals_check",
+      "input": "Check Core Web Vitals",
+      "assertions": ["References LCP, INP, CLS", "Lists improvement ideas"]
+    },
+    {
+      "name": "full_perf",
+      "input": "Run a performance audit",
+      "assertions": ["Produces summary", "Prioritizes fixes by impact"]
+    }
+  ]
+}
