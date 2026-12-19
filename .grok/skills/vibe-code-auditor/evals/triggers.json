@@ -1,0 +1,25 @@
+{
+  "skill": "vibe-code-auditor",
+  "test_cases": [
+    {
+      "input": "audit this vibe coded website",
+      "should_trigger": true
+    },
+    {
+      "input": "spot signs of AI generated site",
+      "should_trigger": true
+    },
+    {
+      "input": "review my landing page for default AI design",
+      "should_trigger": true
+    },
+    {
+      "input": "how to bake a cake",
+      "should_trigger": false
+    },
+    {
+      "input": "write a poem about nature",
+      "should_trigger": false
+    }
+  ]
+}
