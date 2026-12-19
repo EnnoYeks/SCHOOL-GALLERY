@@ -1,0 +1,10 @@
+{
+  "skill": "accessibility-pro",
+  "test_cases": [
+    {"input": "Check accessibility of this page", "should_trigger": true},
+    {"input": "Run WCAG audit", "should_trigger": true},
+    {"input": "Fix the color contrast", "should_trigger": true},
+    {"input": "How is the weather today?", "should_trigger": false},
+    {"input": "Write a blog post", "should_trigger": false}
+  ]
+}
