@@ -1,0 +1,10 @@
+{
+  "skill": "seo-pro",
+  "test_cases": [
+    {"input": "Optimize this page for SEO", "should_trigger": true},
+    {"input": "Check meta tags", "should_trigger": true},
+    {"input": "Add schema markup", "should_trigger": true},
+    {"input": "What is the capital of France?", "should_trigger": false},
+    {"input": "Design a logo", "should_trigger": false}
+  ]
+}
