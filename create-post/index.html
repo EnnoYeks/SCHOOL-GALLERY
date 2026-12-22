@@ -1,0 +1,450 @@
+<!--
+  index.html — Semantic structure for a mobile-first 3-screen "Create Post" flow.
+  Screens: (1) Live camera capture, (2) Preview & edit, (3) Post details & upload.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0D12">
+  <title>Create Post</title>
+
+  <!-- Google Fonts: Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <div class="phone-frame">
+      <!-- Live announcement region for screen readers and transient feedback -->
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+      <!-- Hidden file picker shared by camera gallery button and error fallbacks -->
+      <input
+        id="gallery-input"
+        type="file"
+        accept="image/*,video/*"
+        hidden
+      >
+
+      <!-- ============================================================
+           SCREEN 1: CAMERA
+           ============================================================ -->
+      <section
+        id="screen-camera"
+        class="screen screen--camera is-active"
+        aria-label="Camera"
+      >
+        <div id="camera-stage" class="camera-stage">
+          <video
+            id="camera-video"
+            class="camera-video"
+            autoplay
+            playsinline
+            muted
+          ></video>
+
+          <!-- Tap-to-focus ring -->
+          <div id="focus-ring" class="focus-ring" aria-hidden="true" hidden></div>
+
+          <!-- 3-second countdown overlay -->
+          <div id="countdown-overlay" class="countdown-overlay" aria-live="assertive" hidden>
+            <span id="countdown-number" class="countdown-number">3</span>
+          </div>
+
+          <!-- Recording badge / elapsed timer -->
+          <div id="recording-indicator" class="recording-indicator" role="status" aria-live="polite" hidden>
+            <span class="recording-dot" aria-hidden="true"></span>
+            <span id="recording-timer">00:00</span>
+            <span class="recording-max">/ 01:00</span>
+          </div>
+
+          <!-- Top overlay scrim & bar -->
+          <header class="camera-top-bar">
+            <button
+              type="button"
+              id="btn-close-camera"
+              class="icon-btn"
+              aria-label="Close camera"
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"></path>
+              </svg>
+            </button>
+
+            <div class="camera-top-actions">
+              <!-- Flash/torch button is revealed only when the device camera supports torch -->
+              <button
+                type="button"
+                id="btn-flash"
+                class="icon-btn"
+                aria-label="Toggle flash"
+                aria-pressed="false"
+                hidden
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path>
+                </svg>
+              </button>
+
+              <!-- 3s timer toggle -->
+              <button
+                type="button"
+                id="btn-timer"
+                class="icon-btn icon-btn--timer"
+                aria-label="3-second timer off"
+                aria-pressed="false"
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="13" r="8"></circle>
+                  <path d="M12 9v4l2 2M9 2h6M12 2v3"></path>
+                </svg>
+                <span id="timer-badge" class="timer-badge" hidden>3s</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Optional zoom slider (revealed only when the camera track supports zoom) -->
+          <div id="zoom-control" class="zoom-control" hidden>
+            <label for="zoom-slider" class="sr-only">Camera zoom</label>
+            <span class="zoom-label" id="zoom-value">1.0x</span>
+            <input
+              id="zoom-slider"
+              class="zoom-slider"
+              type="range"
+              min="1"
+              max="3"
+              step="0.1"
+              value="1"
+            >
+          </div>
+
+          <!-- Friendly camera error overlay -->
+          <div id="camera-error" class="camera-error" role="alert" hidden>
+            <div class="camera-error-card">
+              <div class="camera-error-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+                  <line x1="2" y1="2" x2="22" y2="22"></line>
+                </svg>
+              </div>
+              <h1 id="camera-error-title" class="camera-error-title">Camera unavailable</h1>
+              <p id="camera-error-message" class="camera-error-message">
+                We couldn't access your camera. You can choose a photo or video from your gallery instead.
+              </p>
+              <div class="camera-error-actions">
+                <button type="button" id="btn-error-gallery" class="btn btn--primary">
+                  Choose from gallery
+                </button>
+                <button type="button" id="btn-error-retry" class="btn btn--ghost">
+                  Try again
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom overlay scrim & capture controls -->
+          <div class="camera-bottom-bar">
+            <!-- Mode switcher: Photo | Video -->
+            <div class="mode-switcher" role="tablist" aria-label="Capture mode">
+              <button
+                type="button"
+                id="mode-photo"
+                class="mode-btn is-active"
+                role="tab"
+                aria-selected="true"
+                data-mode="photo"
+              >
+                Photo
+              </button>
+              <button
+                type="button"
+                id="mode-video"
+                class="mode-btn"
+                role="tab"
+                aria-selected="false"
+                data-mode="video"
+              >
+                Video
+              </button>
+            </div>
+
+            <div class="shutter-row">
+              <!-- Left: Gallery picker -->
+              <button
+                type="button"
+                id="btn-gallery"
+                class="gallery-btn"
+                aria-label="Choose from gallery"
+              >
+                <img id="gallery-thumb" class="gallery-thumb" alt="" hidden>
+                <svg id="gallery-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <path d="m21 15-5-5L5 21"></path>
+                </svg>
+              </button>
+
+              <!-- Center: Circular shutter button with SVG recording progress ring -->
+              <button
+                type="button"
+                id="btn-shutter"
+                class="shutter-btn"
+                aria-label="Take photo"
+              >
+                <svg class="shutter-progress" viewBox="0 0 88 88" aria-hidden="true">
+                  <circle class="shutter-progress-track" cx="44" cy="44" r="40"></circle>
+                  <circle id="shutter-progress-arc" class="shutter-progress-arc" cx="44" cy="44" r="40"></circle>
+                </svg>
+                <span class="shutter-core" aria-hidden="true"></span>
+              </button>
+
+              <!-- Right: Flip camera -->
+              <button
+                type="button"
+                id="btn-flip"
+                class="icon-btn icon-btn--control"
+                aria-label="Switch camera"
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                  <path d="M16 16h5v5"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SCREEN 2: PREVIEW & EDIT
+           ============================================================ -->
+      <section
+        id="screen-preview"
+        class="screen screen--preview"
+        aria-label="Preview and edit media"
+        aria-hidden="true"
+      >
+        <header class="top-bar top-bar--overlay">
+          <button type="button" id="btn-retake" class="text-btn">
+            Retake
+          </button>
+          <span class="top-bar-title">Preview</span>
+          <button type="button" id="btn-next" class="text-btn text-btn--accent">
+            Next
+          </button>
+        </header>
+
+        <div class="preview-canvas-area">
+          <div id="preview-frame" class="preview-frame ratio-4-5">
+            <img id="preview-image" class="preview-media" alt="Captured preview" hidden>
+            <video id="preview-video" class="preview-media" playsinline controls loop hidden></video>
+            <p id="preview-text-overlay" class="media-text-overlay pos-center" hidden></p>
+          </div>
+        </div>
+
+        <div class="edit-dock">
+          <!-- Edit tool tabs -->
+          <div class="edit-tabs" role="tablist" aria-label="Editing tools">
+            <button type="button" class="edit-tab is-active" role="tab" aria-selected="true" data-tool="ratio">Ratio</button>
+            <button type="button" class="edit-tab" role="tab" aria-selected="false" data-tool="filters">Filters</button>
+            <button type="button" class="edit-tab" role="tab" aria-selected="false" data-tool="text">Text</button>
+          </div>
+
+          <!-- Aspect ratio selector -->
+          <div id="panel-ratio" class="edit-panel" role="tabpanel">
+            <div class="chip-row" role="group" aria-label="Aspect ratio">
+              <button type="button" class="chip" data-ratio="1-1" aria-pressed="false">1:1</button>
+              <button type="button" class="chip is-active" data-ratio="4-5" aria-pressed="true">4:5</button>
+              <button type="button" class="chip" data-ratio="9-16" aria-pressed="false">9:16</button>
+            </div>
+          </div>
+
+          <!-- CSS filter presets -->
+          <div id="panel-filters" class="edit-panel" role="tabpanel" hidden>
+            <div class="filter-row" role="group" aria-label="Color filters">
+              <button type="button" class="filter-chip is-active" data-filter="none" aria-pressed="true">Original</button>
+              <button type="button" class="filter-chip" data-filter="warm" aria-pressed="false">Warm</button>
+              <button type="button" class="filter-chip" data-filter="cool" aria-pressed="false">Cool</button>
+              <button type="button" class="filter-chip" data-filter="mono" aria-pressed="false">Mono</button>
+              <button type="button" class="filter-chip" data-filter="fade" aria-pressed="false">Fade</button>
+              <button type="button" class="filter-chip" data-filter="vivid" aria-pressed="false">Vivid</button>
+            </div>
+          </div>
+
+          <!-- Text overlay editor -->
+          <div id="panel-text" class="edit-panel" role="tabpanel" hidden>
+            <div class="text-tool-row">
+              <label for="overlay-text-input" class="sr-only">Overlay text</label>
+              <input
+                id="overlay-text-input"
+                type="text"
+                class="field-input"
+                maxlength="60"
+                placeholder="Add text over your media..."
+              >
+              <div class="chip-row chip-row--compact" role="group" aria-label="Text position">
+                <button type="button" class="chip chip--sm" data-pos="top" aria-pressed="false">Top</button>
+                <button type="button" class="chip chip--sm is-active" data-pos="center" aria-pressed="true">Center</button>
+                <button type="button" class="chip chip--sm" data-pos="bottom" aria-pressed="false">Bottom</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SCREEN 3: POST DETAILS
+           ============================================================ -->
+      <section
+        id="screen-details"
+        class="screen screen--details"
+        aria-label="Post details"
+        aria-hidden="true"
+      >
+        <header class="top-bar">
+          <button
+            type="button"
+            id="btn-back-preview"
+            class="icon-btn icon-btn--plain"
+            aria-label="Back to preview"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6"></path>
+            </svg>
+          </button>
+          <h1 class="top-bar-title">New post</h1>
+          <span class="top-bar-spacer" aria-hidden="true"></span>
+        </header>
+
+        <form id="post-form" class="details-body" novalidate>
+          <!-- Summary thumbnail + caption with live hashtag/mention highlighting -->
+          <div class="compose-row">
+            <div id="summary-thumb-wrap" class="summary-thumb-wrap ratio-4-5">
+              <img id="summary-image" class="summary-media" alt="Selected post media" hidden>
+              <video id="summary-video" class="summary-media" muted playsinline hidden></video>
+              <p id="summary-text-overlay" class="media-text-overlay media-text-overlay--thumb pos-center" hidden></p>
+            </div>
+
+            <div class="caption-group">
+              <label for="caption-input" class="field-label">Caption</label>
+              <div class="caption-editor">
+                <div id="caption-backdrop" class="caption-backdrop" aria-hidden="true"></div>
+                <textarea
+                  id="caption-input"
+                  class="caption-input"
+                  maxlength="2200"
+                  rows="5"
+                  placeholder="Write a caption... Use #hashtags and @mentions"
+                  aria-describedby="caption-counter"
+                ></textarea>
+              </div>
+              <div class="caption-meta">
+                <span class="caption-hint">Supports #hashtags and @mentions</span>
+                <span id="caption-counter" class="caption-counter" aria-live="polite">0 / 2,200</span>
+              </div>
+            </div>
+          </div>
+
+          <p id="details-error" class="details-error" role="alert" aria-live="polite" hidden></p>
+
+          <!-- Post metadata options -->
+          <div class="options-list">
+            <div class="option-row">
+              <label for="location-input" class="field-label">Location</label>
+              <input
+                id="location-input"
+                type="text"
+                class="field-input"
+                maxlength="80"
+                placeholder="Add a location"
+              >
+            </div>
+
+            <div class="option-row">
+              <label for="audience-select" class="field-label">Audience</label>
+              <select id="audience-select" class="field-input">
+                <option value="public">Public</option>
+                <option value="friends">Friends</option>
+                <option value="private">Private</option>
+              </select>
+            </div>
+
+            <div class="option-row option-row--toggle">
+              <div>
+                <label for="allow-comments" class="field-label">Allow comments</label>
+                <p class="option-desc">Let people reply to this post.</p>
+              </div>
+              <label class="switch">
+                <input id="allow-comments" type="checkbox" role="switch" checked>
+                <span class="switch-slider" aria-hidden="true"></span>
+              </label>
+            </div>
+          </div>
+        </form>
+
+        <!-- Sticky Share footer with upload progress -->
+        <footer class="details-footer">
+          <div
+            id="upload-progress-wrap"
+            class="upload-progress-wrap"
+            hidden
+          >
+            <div class="upload-progress-meta">
+              <span id="upload-status-label">Uploading...</span>
+              <span id="upload-percent">0%</span>
+            </div>
+            <div
+              id="upload-progressbar"
+              class="progress-track"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              aria-label="Upload progress"
+            >
+              <div id="upload-progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <button type="submit" form="post-form" id="btn-share" class="btn btn--primary btn--full">
+            Share
+          </button>
+        </footer>
+      </section>
+
+      <!-- ============================================================
+           SUCCESS OVERLAY
+           ============================================================ -->
+      <div
+        id="success-overlay"
+        class="success-overlay"
+        role="status"
+        aria-live="polite"
+        hidden
+      >
+        <div class="success-card">
+          <div class="success-check" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 6 9 17l-5-5"></path>
+            </svg>
+          </div>
+          <h2 class="success-title">Post shared</h2>
+          <p class="success-text">Your post is live and ready to view.</p>
+          <button type="button" id="btn-create-another" class="btn btn--ghost">
+            Create another post
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./script.js"></script>
+</body>
+</html>

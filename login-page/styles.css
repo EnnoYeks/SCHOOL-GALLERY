@@ -1,0 +1,503 @@
+/*
+  styles.css — Clean minimal visual styling for the login page.
+  All colors, typography, radii, shadows, and motion tokens are centralized
+  in :root CSS variables for fast theme customization.
+*/
+
+:root {
+  /* Color palette */
+  --color-primary: #6366F1;
+  --color-primary-btn: #5B5FE8;
+  --color-primary-hover: #4F46E5;
+  --color-primary-active: #4338CA;
+  --color-primary-soft: rgba(99, 102, 241, 0.12);
+  --color-focus-ring: rgba(99, 102, 241, 0.35);
+
+  --color-bg-start: #EEF2FF;
+  --color-bg-mid: #F8FAFC;
+  --color-bg-end: #E0E7FF;
+
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F9FAFB;
+  --color-text: #111827;
+  --color-text-muted: #4B5563;
+  --color-text-subtle: #6B7280;
+  --color-border: #D1D5DB;
+  --color-border-subtle: #E5E7EB;
+
+  --color-error: #DC2626;
+  --color-error-text: #B91C1C;
+  --color-error-ring: rgba(220, 38, 38, 0.18);
+
+  --color-success: #059669;
+  --color-success-bg: #ECFDF5;
+
+  /* Typography */
+  --font-family: "Sora", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Radii & shadows */
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --shadow-card:
+    0 20px 45px -16px rgba(17, 24, 39, 0.12),
+    0 4px 14px -4px rgba(99, 102, 241, 0.08);
+  --shadow-btn-hover: 0 8px 20px -6px rgba(99, 102, 241, 0.45);
+
+  /* Transitions */
+  --transition-fast: 180ms ease;
+  --transition-med: 220ms ease;
+}
+
+/* Base reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-family);
+  color: var(--color-text);
+  background:
+    radial-gradient(circle at 15% 15%, var(--color-bg-start) 0%, transparent 50%),
+    radial-gradient(circle at 85% 85%, var(--color-bg-end) 0%, transparent 52%),
+    linear-gradient(145deg, var(--color-bg-start) 0%, var(--color-bg-mid) 50%, var(--color-bg-end) 100%);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+/* Centered responsive layout (mobile-first) */
+.page {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 20px 16px;
+}
+
+/* Login card */
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 28px 24px;
+}
+
+/* Brand mark and name */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.brand-logo {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--color-primary);
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+/* Headings */
+.heading-group {
+  margin-bottom: 22px;
+}
+
+.heading {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  color: var(--color-text);
+}
+
+.subtext {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+/* Inline status banner */
+.status-banner {
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-primary-soft);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+/* Form layout */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-control);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.input::placeholder {
+  color: var(--color-text-subtle);
+}
+
+.input:hover {
+  border-color: #9CA3AF;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--color-focus-ring);
+}
+
+.input--password {
+  padding-right: 48px;
+}
+
+/* Error styling & shake animation */
+.field.is-invalid .input {
+  border-color: var(--color-error);
+}
+
+.field.is-invalid .input:focus,
+.field.is-invalid .input:focus-visible {
+  border-color: var(--color-error);
+  outline-color: var(--color-error);
+  box-shadow: 0 0 0 3px var(--color-error-ring);
+}
+
+.field-error {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--color-error-text);
+  min-height: 0;
+}
+
+.field-error:empty {
+  display: none;
+}
+
+.field.is-shaking {
+  animation: shake 280ms ease-in-out;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+/* Password visibility toggle */
+.password-toggle {
+  position: absolute;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.password-toggle:hover {
+  color: var(--color-text);
+  background: var(--color-surface-subtle);
+}
+
+.password-toggle:active {
+  background: var(--color-border-subtle);
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Remember me & forgot password row */
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  user-select: none;
+  min-height: 36px;
+}
+
+.checkbox {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.checkbox:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Links */
+.link {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-primary-hover);
+  text-decoration: none;
+  border-radius: 4px;
+  transition: color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.link:hover {
+  color: var(--color-primary-active);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.link--strong {
+  margin-left: 4px;
+}
+
+/* Buttons */
+.btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-med),
+    border-color var(--transition-med),
+    box-shadow var(--transition-med),
+    transform var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--color-focus-ring);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.btn--primary {
+  margin-top: 2px;
+  border: 0;
+  background: var(--color-primary-btn);
+  color: #FFFFFF;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  box-shadow: var(--shadow-btn-hover);
+}
+
+.btn--primary:active:not(:disabled) {
+  background: var(--color-primary-active);
+}
+
+.btn--secondary {
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  background: var(--color-surface-subtle);
+  border-color: #9CA3AF;
+}
+
+.btn--secondary:active:not(:disabled) {
+  background: var(--color-border-subtle);
+}
+
+/* Button loading spinner */
+.btn-spinner {
+  display: none;
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #FFFFFF;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+.btn.is-loading .btn-spinner {
+  display: inline-block;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Divider ("or") */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: var(--color-text-subtle);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-border-subtle);
+}
+
+/* Footer text */
+.footer-text {
+  margin: 22px 0 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+/* Success view */
+.success-view {
+  text-align: center;
+  padding: 12px 0 4px;
+}
+
+.success-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.success-view .subtext {
+  margin-bottom: 24px;
+  word-break: break-word;
+}
+
+/* Tablet and desktop refinements */
+@media (min-width: 640px) {
+  .page {
+    padding: 32px 24px;
+  }
+
+  .auth-card {
+    padding: 36px 32px;
+  }
+
+  .heading {
+    font-size: 1.625rem;
+  }
+}
+
+/* Respect user preference for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
