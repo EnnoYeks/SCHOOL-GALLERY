@@ -9,7 +9,7 @@
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
-      return ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": '&#39;' })[c];
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
     });
   }
   function iconFor(type) { return type === 'video' ? '\u25B6' : type === 'photo' ? '\u25A7' : '\u2726'; }
@@ -153,13 +153,20 @@
   async function deleteItem(id, collection) {
     var item = findItem(id, collection);
     if (!item) return;
-    if (!global.confirm('Delete "' + item._title + '"? The Worker will remove the database row and attempt R2 cleanup for linked media keys.')) return;
+    var ok = global.HshsAdminUI && global.HshsAdminUI.confirm
+      ? await global.HshsAdminUI.confirm('Delete "' + item._title + '"? The Worker will remove the database row and attempt R2 cleanup for linked media keys.', 'Delete')
+      : false;
+    if (!ok) return;
     if (!global.adminApi || !global.adminApi.deleteContent) throw new Error('Admin API is unavailable; sign in with an admin account first.');
     await global.adminApi.deleteContent(collection, id);
     items = items.filter(function (row) { return !(String(row.id) === String(id) && row._collection === collection); });
     updateStats();
     render();
     closeModal();
+    if (global.HshsAdminUI && global.HshsAdminUI.toast) global.HshsAdminUI.toast('Media item deleted', 'success');
+  }
+  function notifyErr(msg) {
+    if (global.HshsAdminUI && global.HshsAdminUI.toast) global.HshsAdminUI.toast(msg, 'error');
   }
   function bind() {
     document.getElementById('hmmRefresh').addEventListener('click', loadItems);
@@ -172,22 +179,23 @@
       var collection = button.getAttribute('data-collection');
       var action = button.getAttribute('data-action');
       if (action === 'preview') openModal(id, collection);
-      if (action === 'feature') featureItem(id, collection).catch(function (e) { global.alert(e.message || 'Could not update featured state'); });
-      if (action === 'delete') deleteItem(id, collection).catch(function (e) { global.alert(e.message || 'Could not delete item'); });
+      if (action === 'feature') featureItem(id, collection).catch(function (e) { notifyErr(e.message || 'Could not update featured state'); });
+      if (action === 'delete') deleteItem(id, collection).catch(function (e) { notifyErr(e.message || 'Could not delete item'); });
     });
     document.getElementById('hmmCloseModal').addEventListener('click', closeModal);
     document.getElementById('hmmModal').addEventListener('click', function (event) {
       if (event.target.id === 'hmmModal') closeModal();
     });
     document.getElementById('hmmModalFeature').addEventListener('click', function () {
-      if (selectedId != null && selectedCollection) featureItem(selectedId, selectedCollection).catch(function (e) { global.alert(e.message || 'Could not update featured state'); });
+      if (selectedId != null && selectedCollection) featureItem(selectedId, selectedCollection).catch(function (e) { notifyErr(e.message || 'Could not update featured state'); });
     });
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeModal(); });
   }
   function mount() {
-    var panels = document.getElementById('adminPanels');
+    var mountHost = document.getElementById('adminLibraryMount');
+    var panels = mountHost || document.getElementById('adminPanels');
     if (!global.adminDashboard || global.adminDashboard.isAdmin !== true) return false;
-    if (!panels || !panels.querySelector('.admin-welcome')) return false;
+    if (!panels || (!mountHost && !panels.querySelector('.admin-welcome'))) return false;
     if (document.getElementById('hshsMediaManager')) return true;
     panels.insertAdjacentHTML('beforeend', rootMarkup());
     bind();

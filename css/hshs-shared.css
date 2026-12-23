@@ -396,3 +396,301 @@ body.has-mobile-shell .navbar,
     transition: none !important;
   }
 }
+
+/* ============================================================
+   Unified Modern Search Bar System (site-wide)
+   Covers: top navbar, /search/, /gallery/, /photos/, /chat/, /admin/
+   ============================================================ */
+html body :is(
+  .navbar .search-container,
+  #hshs-page .hs-bar,
+  #hshs-page .gallery-search,
+  #hshs-page .photos-search,
+  #hshs-page .search-box,
+  #hshs-page .chat-compose-search,
+  #hshs-page .cb-thread-search
+) {
+  align-items: center !important;
+  gap: 10px !important;
+  min-height: 48px !important;
+  height: 48px !important;
+  padding: 0 8px 0 16px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.065) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease !important;
+}
+
+/* Always-visible page search bars use flex layout */
+html body :is(
+  #hshs-page .hs-bar,
+  #hshs-page .gallery-search,
+  #hshs-page .photos-search,
+  #hshs-page .search-box,
+  #hshs-page .chat-compose-search
+) {
+  display: flex !important;
+}
+
+/* Slightly more compact pill inside the navbar; only flex when visible */
+html body .navbar .search-container {
+  min-height: 42px !important;
+  height: 42px !important;
+  padding: 0 14px !important;
+}
+@media (min-width: 1025px) {
+  html body .navbar .search-container {
+    display: flex !important;
+  }
+}
+html body.search-open .navbar .search-container {
+  display: flex !important;
+}
+@media (max-width: 620px) {
+  html[data-hshs-page="profile"] body .navbar .search-container {
+    display: none !important;
+  }
+}
+
+/* Thread inline search bar keeps clean spacing inside chat header and respects [hidden] */
+html body #hshs-page .cb-thread-search:not([hidden]) {
+  display: flex !important;
+}
+html body #hshs-page .cb-thread-search[hidden] {
+  display: none !important;
+}
+html body #hshs-page .cb-thread-search {
+  border-radius: 0 !important;
+  border-width: 0 0 1px 0 !important;
+  min-height: 52px !important;
+  height: auto !important;
+  padding: 8px 16px !important;
+  background: rgba(11, 28, 52, 0.92) !important;
+}
+html body #hshs-page .cb-thread-search input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.065) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+  color: #f4f8ff !important;
+  font-size: 0.94rem !important;
+  outline: 0 !important;
+}
+html body #hshs-page .cb-thread-search input:focus {
+  border-color: var(--primary, #4c9be8) !important;
+  background: rgba(255, 255, 255, 0.095) !important;
+}
+
+/* Smooth focus halo on search bar containers */
+html body :is(
+  .navbar .search-container,
+  #hshs-page .hs-bar,
+  #hshs-page .gallery-search,
+  #hshs-page .photos-search,
+  #hshs-page .search-box,
+  #hshs-page .chat-compose-search
+):focus-within {
+  background: rgba(255, 255, 255, 0.095) !important;
+  border-color: color-mix(in srgb, var(--primary, #4c9be8) 76%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #4c9be8) 20%, transparent) !important;
+}
+
+/* Leading magnifying glass icon */
+html body :is(
+  .navbar .search-container,
+  #hshs-page .hs-bar,
+  #hshs-page .gallery-search,
+  #hshs-page .photos-search,
+  #hshs-page .search-box,
+  #hshs-page .chat-compose-search
+) > i {
+  flex: 0 0 auto !important;
+  font-size: 0.94rem !important;
+  width: 18px !important;
+  text-align: center !important;
+  color: rgba(215, 230, 255, 0.6) !important;
+  position: static !important;
+  transform: none !important;
+  pointer-events: none !important;
+  transition: color 160ms ease !important;
+}
+
+html body :is(
+  .navbar .search-container,
+  #hshs-page .hs-bar,
+  #hshs-page .gallery-search,
+  #hshs-page .photos-search,
+  #hshs-page .search-box,
+  #hshs-page .chat-compose-search
+):focus-within > i {
+  color: var(--primary, #4c9be8) !important;
+}
+
+/* Clean inner input — zero nested borders, zero inset shadows */
+html body :is(
+  .navbar .search-container input,
+  #hshs-page .hs-bar input,
+  #hshs-page .gallery-search input,
+  #hshs-page .photos-search input,
+  #hshs-page .search-box input,
+  #hshs-page .chat-compose-search input
+) {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 4px 0 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  color: #f4f8ff !important;
+  font-size: 0.96rem !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+}
+
+html body :is(
+  .navbar .search-container input,
+  #hshs-page .hs-bar input,
+  #hshs-page .gallery-search input,
+  #hshs-page .photos-search input,
+  #hshs-page .search-box input,
+  #hshs-page .chat-compose-search input
+)::placeholder {
+  color: rgba(205, 222, 248, 0.56) !important;
+  font-weight: 500 !important;
+}
+
+/* Hide browser's native default search cancel icon */
+html body input[type="search"]::-webkit-search-cancel-button,
+html body input[type="search"]::-webkit-search-decoration,
+html body input[type="search"]::-webkit-search-results-button,
+html body input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  display: none !important;
+}
+
+/* Unified crisp circular clear button */
+html body #hshs-page :is(.hs-clear, .gallery-search-clear, .photos-search-clear, #hshsSearchClear) {
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: rgba(240, 246, 255, 0.9) !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 0.85rem !important;
+  cursor: pointer !important;
+  position: static !important;
+  transition: background 150ms ease, transform 140ms ease !important;
+}
+html body #hshs-page :is(.hs-clear, .gallery-search-clear, .photos-search-clear, #hshsSearchClear)[hidden] {
+  display: none !important;
+}
+html body #hshs-page :is(.hs-clear, .gallery-search-clear, .photos-search-clear, #hshsSearchClear):hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+html body #hshs-page :is(.hs-clear, .gallery-search-clear, .photos-search-clear, #hshsSearchClear):active {
+  transform: scale(0.92) !important;
+}
+
+/* Standalone admin & picker search inputs */
+html body :is(#hmmSearch, #mm-library-search, #hshsPeoplePickerSearch) {
+  width: 100% !important;
+  min-height: 46px !important;
+  padding: 0 18px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.065) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+  color: #f4f8ff !important;
+  font-size: 0.95rem !important;
+  outline: 0 !important;
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease !important;
+}
+html body :is(#hmmSearch, #mm-library-search, #hshsPeoplePickerSearch):focus {
+  background: rgba(255, 255, 255, 0.095) !important;
+  border-color: color-mix(in srgb, var(--primary, #4c9be8) 76%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #4c9be8) 20%, transparent) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body :is(
+    .navbar .search-container,
+    #hshs-page .hs-bar,
+    #hshs-page .gallery-search,
+    #hshs-page .photos-search,
+    #hshs-page .search-box,
+    #hshs-page .chat-compose-search,
+    #hmmSearch,
+    #mm-library-search,
+    #hshsPeoplePickerSearch
+  ),
+  html body :is(.navbar .search-container, #hshs-page .hs-bar, #hshs-page .gallery-search, #hshs-page .photos-search, #hshs-page .search-box, #hshs-page .chat-compose-search) > i,
+  html body #hshs-page :is(.hs-clear, .gallery-search-clear, .photos-search-clear, #hshsSearchClear) {
+    transition: none !important;
+  }
+}
+
+/* Site-wide announcement & maintenance banner (configured from /admin/) */
+.hshs-site-banner {
+  position: relative;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 44px 8px 16px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #f8fafc;
+  background: linear-gradient(90deg, #1d4ed8, #2563eb);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.hshs-site-banner.tone-accent { background: linear-gradient(90deg, #6d28d9, #7c3aed); }
+.hshs-site-banner.tone-success { background: linear-gradient(90deg, #047857, #059669); }
+.hshs-site-banner.tone-warning { background: linear-gradient(90deg, #b45309, #d97706); }
+.hshs-site-banner-text { text-align: center; }
+.hshs-site-banner-cta {
+  color: #fff;
+  text-decoration: underline;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.hshs-site-banner-close {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.hshs-site-banner-close:hover { background: rgba(255, 255, 255, 0.24); }
+
+

@@ -15,7 +15,7 @@
     return data;
   }
   function panel() {
-    var host = $('adminPanels'); if (!host || $('adminSpotlightPanel')) return;
+    var host = $('adminSpotlightMount') || $('adminPanels'); if (!host || $('adminSpotlightPanel')) return;
     var section = document.createElement('section'); section.className = 'admin-panel'; section.id = 'adminSpotlightPanel';
     section.style.marginTop = '18px';
     section.innerHTML = '<div class="admin-panel-head"><div><p class="admin-eyebrow">SPOTLIGHT</p><h2>Hall of Fame & nominations</h2><p class="admin-muted">Publish recognitions, review student nominations and set the anniversary countdown.</p></div><button type="button" class="admin-btn admin-btn-quiet" id="spAdminRefresh">Refresh</button></div>' +
@@ -28,7 +28,10 @@
       var b = e.target.closest('[data-sp-action]'); if (!b) return;
       var action = b.dataset.spAction, id = b.dataset.id;
       if (action === 'edit') fillPerson(state.hall.find(function (x) { return String(x.id) === id; }));
-      if (action === 'delete') { if (g.confirm('Remove this Hall of Fame entry?')) request('DELETE', null, '?id=' + encodeURIComponent(id)).then(load).catch(showError); }
+      if (action === 'delete') {
+        var doDel = function () { request('DELETE', null, '?id=' + encodeURIComponent(id)).then(load).catch(showError); };
+        if (g.HshsAdminUI && g.HshsAdminUI.confirm) g.HshsAdminUI.confirm('Remove this Hall of Fame entry?', 'Remove').then(function (ok) { if (ok) doDel(); });
+      }
       if (action === 'approve' || action === 'reject') request('PATCH', { id: id, status: action === 'approve' ? 'approved' : 'rejected' }).then(load).catch(showError);
       if (action === 'pending') request('PATCH', { id: id, status: 'pending' }).then(load).catch(showError);
     });

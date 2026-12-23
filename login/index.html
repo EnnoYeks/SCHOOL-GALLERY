@@ -6,158 +6,193 @@
 </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5">
-  <meta name="theme-color" content="#0B0E17">
+  <meta name="theme-color" content="#040d1d">
   <meta name="description" content="Sign in to HSHS World — Hawthorne Scribner High School">
-  <title>Sign in · HSHS World</title>
+  <title>Log in · HSHS World</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..900&family=Outfit:wght@700..900&display=swap">
   <link rel="stylesheet" href="/css/hshs-fonts.css?v=261202fix1">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="/css/hshs-palettes.css?v=261202palette1">
-  <link rel="stylesheet" href="/css/hshs-shared.css?v=261218lock">
-  <link rel="stylesheet" href="/css/hshs-auth.css?v=261223art1">
+  <link rel="stylesheet" href="/css/hshs-auth.css?v=261223bp1">
 </head>
 <body class="hshs-auth-page hshs-auth-body">
-  <div class="hshs-auth-layout" id="hshsAuthRoot">
-    <!-- Left / Top editorial campus art showcase -->
-    <aside class="hshs-auth-art" aria-label="HSHS World campus art">
-      <img src="/assets/login-campus-art.jpg" alt="" class="hshs-auth-art-img" decoding="async">
-      <div class="hshs-auth-art-scrim" aria-hidden="true"></div>
-      <div class="hshs-auth-art-copy">
-        <div class="hshs-auth-art-mark" aria-hidden="true">
-          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="hshsCrestArt" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#C4B5FD"/>
-                <stop offset="100%" stop-color="#6342EB"/>
-              </linearGradient>
-            </defs>
-            <path d="M24 4L40 10.5V22.5C40 32.8 33.1 40.9 24 44C14.9 40.9 8 32.8 8 22.5V10.5L24 4Z" fill="url(#hshsCrestArt)" fill-opacity="0.28" stroke="#E9E3FF" stroke-width="2.1" stroke-linejoin="round"/>
-            <path d="M16.5 16V31M31.5 16V31M16.5 23.5H31.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="24" cy="14" r="2" fill="#FDE68A"/>
-          </svg>
-          <span>HSHS World</span>
-        </div>
-        <h2>Every campus memory, kept in one place.</h2>
-        <p>Photos, clips, events, and stories from Hawthorne Scribner High School.</p>
-      </div>
-    </aside>
-
-    <!-- Right / Bottom sign-in form workspace -->
-    <main class="hshs-auth-main">
-      <div class="hshs-auth-shell">
-        <header class="hshs-auth-brand">
-          <h1>Welcome back</h1>
-          <p>Sign in to share moments and join campus life.</p>
-        </header>
-
-        <section class="hshs-auth-card" aria-label="Account access">
-          <nav class="hshs-auth-tabs" aria-label="Account options">
-            <button type="button" data-auth-mode="login" class="is-on">Sign in</button>
-            <button type="button" data-auth-mode="signup">Create account</button>
-          </nav>
-
-          <p id="authMsg" class="hshs-auth-msg" role="status" aria-live="polite"></p>
-
-          <form id="authLoginForm" class="hshs-auth-panel" novalidate>
-            <label class="hshs-field" for="loginId">
-              <span>Email or username</span>
-              <span class="hshs-field-input">
-                <i class="fas fa-user lead" aria-hidden="true"></i>
-                <input id="loginId" name="identifier" type="text" autocomplete="username" placeholder="Your email or username" required>
-              </span>
-            </label>
-            <label class="hshs-field" for="loginPassword">
-              <span>Password</span>
-              <span class="hshs-field-input">
-                <i class="fas fa-lock lead" aria-hidden="true"></i>
-                <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Your password" required>
-                <button class="toggle-pw" type="button" data-toggle-password="loginPassword" aria-label="Show password"><i class="fas fa-eye" aria-hidden="true"></i></button>
-              </span>
-            </label>
-            <div class="hshs-auth-row">
-              <span>Good to see you.</span>
-              <a href="#reset" id="openReset">Forgot password?</a>
-            </div>
-            <button class="hshs-auth-submit" type="submit">
-              <span class="hshs-btn-label">Sign in</span>
-            </button>
-            <div class="hshs-auth-divider" aria-hidden="true"><span>or</span></div>
-            <button id="googleSignIn" class="hshs-auth-google" type="button">
-              <i class="fab fa-google" aria-hidden="true"></i>
-              <span>Continue with Google</span>
-            </button>
-          </form>
-
-          <form id="authSignupForm" class="hshs-auth-panel" hidden novalidate>
-            <label class="hshs-field" for="suFullName">
-              <span>Full name</span>
-              <span class="hshs-field-input">
-                <i class="fas fa-id-card lead" aria-hidden="true"></i>
-                <input id="suFullName" name="fullName" type="text" autocomplete="name" placeholder="Your full name" required>
-              </span>
-            </label>
-            <label class="hshs-field" for="suUsername">
-              <span>Username</span>
-              <span class="hshs-field-input">
-                <i class="fas fa-at lead" aria-hidden="true"></i>
-                <input id="suUsername" name="username" type="text" autocomplete="username" minlength="3" maxlength="24" placeholder="Choose a username" required>
-              </span>
-            </label>
-            <label class="hshs-field" for="suEmail">
-              <span>Email address</span>
-              <span class="hshs-field-input">
-                <i class="fas fa-envelope lead" aria-hidden="true"></i>
-                <input id="suEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-              </span>
-            </label>
-            <label class="hshs-field" for="suPassword">
-              <span>Password</span>
-              <span class="hshs-field-input">
-                <i class="fas fa-lock lead" aria-hidden="true"></i>
-                <input id="suPassword" name="password" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required>
-                <button class="toggle-pw" type="button" data-toggle-password="suPassword" aria-label="Show password"><i class="fas fa-eye" aria-hidden="true"></i></button>
-              </span>
-            </label>
-            <label class="hshs-field" for="suPassword2">
-              <span>Confirm password</span>
-              <span class="hshs-field-input">
-                <i class="fas fa-lock lead" aria-hidden="true"></i>
-                <input id="suPassword2" name="confirmPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Enter your password again" required>
-                <button class="toggle-pw" type="button" data-toggle-password="suPassword2" aria-label="Show password"><i class="fas fa-eye" aria-hidden="true"></i></button>
-              </span>
-            </label>
-            <button class="hshs-auth-submit" type="submit">
-              <span class="hshs-btn-label">Create account</span>
-            </button>
-          </form>
-
-          <form id="authResetForm" class="hshs-auth-panel" hidden novalidate>
-            <p class="hshs-auth-reset-copy">Enter the email address linked to your account and we'll send you a password reset link.</p>
-            <label class="hshs-field" for="resetEmail">
-              <span>Email address</span>
-              <span class="hshs-field-input">
-                <i class="fas fa-envelope lead" aria-hidden="true"></i>
-                <input id="resetEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-              </span>
-            </label>
-            <button class="hshs-auth-submit" type="submit">
-              <span class="hshs-btn-label">Send reset link</span>
-            </button>
-            <div class="hshs-auth-footer"><a href="#login" id="backToLogin">Back to sign in</a></div>
-          </form>
-        </section>
-
-        <a class="hshs-auth-skip" href="/">Continue as guest <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-      </div>
-    </main>
+  <div class="auth-sky" aria-hidden="true">
+    <div class="auth-sky-stars"></div>
+    <div class="auth-sky-stars is-twinkle"></div>
+    <div class="auth-sky-glow"></div>
   </div>
 
-  <script type="module" src="/js/config.js?v=261202fix1"></script>
+  <main class="auth-stage" id="hshsAuthRoot">
+    <div class="auth-column">
+      <a class="auth-brand" href="/" aria-label="HSHS World home">
+        <span class="auth-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="6" width="24" height="24" rx="4" stroke="#6EC1FF" stroke-width="1.8"/>
+            <path d="M6 12L30 24M30 12L6 24" stroke="#6EC1FF" stroke-width="1.2" stroke-opacity="0.45"/>
+            <path d="M12.5 11.5V24.5M23.5 11.5V24.5M12.5 18H23.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="auth-brand-name">HSHS WORLD</span>
+      </a>
+
+      <header class="auth-heading">
+        <h1 id="authHeadingTitle">Welcome Back</h1>
+        <p id="authHeadingSub">Enter your credentials to access your account</p>
+      </header>
+
+      <section class="auth-card" aria-label="Account access">
+        <p id="authMsg" class="hshs-auth-msg" role="alert" aria-live="polite"></p>
+
+        <!-- LOGIN FORM -->
+        <form id="authLoginForm" class="auth-form" novalidate>
+          <label class="auth-field" for="loginId">
+            <span class="auth-label">Email Address</span>
+            <span class="auth-input-wrap">
+              <i class="far fa-envelope auth-lead" aria-hidden="true"></i>
+              <input id="loginId" name="identifier" type="text" autocomplete="username" placeholder="email@example.com" required>
+            </span>
+          </label>
+
+          <label class="auth-field" for="loginPassword">
+            <span class="auth-label">Password</span>
+            <span class="auth-input-wrap">
+              <i class="fas fa-lock auth-lead" aria-hidden="true"></i>
+              <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••••" required>
+              <button class="auth-eye" type="button" data-toggle-password="loginPassword" aria-label="Show password">
+                <i class="far fa-eye" aria-hidden="true"></i>
+              </button>
+            </span>
+          </label>
+
+          <div class="auth-forgot-row">
+            <a href="#reset" id="openReset" class="auth-link-underline">Forgot Password?</a>
+          </div>
+
+          <label class="auth-remember" for="rememberMe">
+            <input id="rememberMe" type="checkbox">
+            <span class="auth-check" aria-hidden="true"></span>
+            <span>Remember me</span>
+          </label>
+
+          <button class="auth-btn-primary" type="submit" aria-label="Log in">
+            <span class="auth-btn-content">
+              <span>LOG IN</span>
+              <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </span>
+            <span class="auth-spinner" aria-hidden="true"></span>
+          </button>
+        </form>
+
+        <!-- SIGN UP FORM -->
+        <form id="authSignupForm" class="auth-form" hidden novalidate>
+          <label class="auth-field" for="suFullName">
+            <span class="auth-label">Full Name</span>
+            <span class="auth-input-wrap">
+              <i class="far fa-id-card auth-lead" aria-hidden="true"></i>
+              <input id="suFullName" name="fullName" type="text" autocomplete="name" placeholder="Your full name" required>
+            </span>
+          </label>
+
+          <label class="auth-field" for="suUsername">
+            <span class="auth-label">Username</span>
+            <span class="auth-input-wrap">
+              <i class="fas fa-at auth-lead" aria-hidden="true"></i>
+              <input id="suUsername" name="username" type="text" autocomplete="username" minlength="3" maxlength="24" placeholder="Choose a username" required>
+              <span class="auth-inline-spinner" id="usernameSpinner" hidden aria-hidden="true"></span>
+            </span>
+          </label>
+
+          <label class="auth-field" for="suEmail">
+            <span class="auth-label">Email Address</span>
+            <span class="auth-input-wrap">
+              <i class="far fa-envelope auth-lead" aria-hidden="true"></i>
+              <input id="suEmail" name="email" type="email" autocomplete="email" placeholder="email@example.com" required>
+            </span>
+          </label>
+
+          <label class="auth-field" for="suPassword">
+            <span class="auth-label">Password</span>
+            <span class="auth-input-wrap">
+              <i class="fas fa-lock auth-lead" aria-hidden="true"></i>
+              <input id="suPassword" name="password" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required>
+              <button class="auth-eye" type="button" data-toggle-password="suPassword" aria-label="Show password">
+                <i class="far fa-eye" aria-hidden="true"></i>
+              </button>
+            </span>
+          </label>
+
+          <label class="auth-field" for="suPassword2">
+            <span class="auth-label">Confirm Password</span>
+            <span class="auth-input-wrap">
+              <i class="fas fa-lock auth-lead" aria-hidden="true"></i>
+              <input id="suPassword2" name="confirmPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Confirm password" required>
+              <button class="auth-eye" type="button" data-toggle-password="suPassword2" aria-label="Show password">
+                <i class="far fa-eye" aria-hidden="true"></i>
+              </button>
+            </span>
+          </label>
+
+          <button class="auth-btn-primary" type="submit" aria-label="Create account">
+            <span class="auth-btn-content">
+              <span>SIGN UP</span>
+              <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </span>
+            <span class="auth-spinner" aria-hidden="true"></span>
+          </button>
+        </form>
+
+        <!-- RESET PASSWORD FORM -->
+        <form id="authResetForm" class="auth-form" hidden novalidate>
+          <p class="auth-reset-note">Enter the email address linked to your account to receive a reset link.</p>
+          <label class="auth-field" for="resetEmail">
+            <span class="auth-label">Email Address</span>
+            <span class="auth-input-wrap">
+              <i class="far fa-envelope auth-lead" aria-hidden="true"></i>
+              <input id="resetEmail" name="email" type="email" autocomplete="email" placeholder="email@example.com" required>
+            </span>
+          </label>
+          <button class="auth-btn-primary" type="submit" aria-label="Send reset link">
+            <span class="auth-btn-content">
+              <span>SEND RESET LINK</span>
+              <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </span>
+            <span class="auth-spinner" aria-hidden="true"></span>
+          </button>
+          <div class="auth-reset-back">
+            <a href="#login" id="backToLogin" class="auth-link-underline">Back to log in</a>
+          </div>
+        </form>
+      </section>
+
+      <div class="auth-social-block" id="authSocialBlock">
+        <div class="auth-divider"><span>Or sign in with</span></div>
+        <button id="googleSignIn" class="auth-social-btn" type="button" aria-label="Continue with Google">
+          <span class="auth-btn-content">
+            <svg viewBox="0 0 24 24" class="auth-g-icon" aria-hidden="true">
+              <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.28v3.1A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.29 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.28a12 12 0 0 0 0 10.8l4.01-3.1z"/>
+              <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.6l4.01 3.1C6.23 6.86 8.88 4.75 12 4.75z"/>
+            </svg>
+            <span>Google</span>
+          </span>
+          <span class="auth-spinner" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <p class="auth-switch" id="authSwitchRow">
+        <span id="authSwitchPrompt">Don't have an account?</span>
+        <button type="button" id="authSwitchBtn" data-auth-mode="signup">Sign up</button>
+      </p>
+
+      <a class="auth-guest-link" href="/">Continue as guest <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+    </div>
+  </main>
+
+  <script type="module" src="/js/config.js?v=261223fs1"></script>
   <script type="module" src="/js/hshs-auth-api.js?v=261202fix1"></script>
-  <script defer src="/js/components/loading.js?v=261202fix1"></script>
-  <script defer src="/js/hshs-auth.js?v=261223art1"></script>
+  <script defer src="/js/hshs-auth.js?v=261223bp1"></script>
   <script defer src="/js/hshs-palettes.js?v=261203ui2"></script>
 </body>
 </html>

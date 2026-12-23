@@ -4,21 +4,21 @@
   g.HshsTemplates.chat = `
 <main class="hshs-chat-page" id="hshsChatPage" aria-label="HSHS World chat">
   <div class="chat-shell">
-    <aside class="chat-sidebar">
+    <aside class="chat-sidebar" aria-label="Conversations">
       <header class="sidebar-header">
-        <div class="brand">
-          <span class="brand-mark">H</span>
-          <div>
-            <strong>HSHS</strong>
-            <small>Campus chat</small>
-          </div>
+        <div class="cb-inbox-title">
+          <a class="cb-inbox-back" href="/" aria-label="Back to home"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+          <h1>Messages</h1>
         </div>
-        <button type="button" class="icon-btn" aria-label="New chat">+</button>
+        <button type="button" class="icon-btn" id="hshsComposeTop" aria-label="New chat"><i class="fas fa-plus" aria-hidden="true"></i></button>
       </header>
+
+      <div class="chat-banner" id="hshsChatBanner" hidden></div>
 
       <div class="search-box">
         <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-        <input type="search" placeholder="Search people or chats" aria-label="Search people or chats">
+        <input id="hshsChatSearch" type="search" placeholder="Search people or chats" aria-label="Search people or chats" autocomplete="off">
+        <button type="button" id="hshsSearchClear" aria-label="Clear search" hidden><i class="fas fa-xmark" aria-hidden="true"></i></button>
       </div>
 
       <nav class="chat-filters" id="hshsChatFilters" aria-label="Chat filters">
@@ -32,80 +32,83 @@
           <span>RECENT</span>
           <button type="button" id="hshsMarkRead" hidden>Mark all read</button>
         </div>
-        <div class="chat-list" id="hshsChatList" data-hshs-state="loading"><div class="msg-skel" aria-hidden="true"><i></i><span><b></b><em></em></span></div><div class="msg-skel" aria-hidden="true"><i></i><span><b></b><em></em></span></div><div class="msg-skel" aria-hidden="true"><i></i><span><b></b><em></em></span></div><div class="msg-skel" aria-hidden="true"><i></i><span><b></b><em></em></span></div></div>
+        <div class="chat-list" id="hshsChatList" data-hshs-state="loading">
+          <div class="msg-skel" aria-hidden="true"><i></i><span><b></b><em></em></span></div>
+          <div class="msg-skel" aria-hidden="true"><i></i><span><b></b><em></em></span></div>
+          <div class="msg-skel" aria-hidden="true"><i></i><span><b></b><em></em></span></div>
+          <div class="msg-skel" aria-hidden="true"><i></i><span><b></b><em></em></span></div>
+        </div>
       </section>
     </aside>
 
     <section class="chat-main-panel">
-      <header class="chat-home-head">
-        <div class="chat-topline">
-          <a class="chat-back" href="/more/" aria-label="Back"><i class="fas fa-chevron-left"></i></a>
-          <span class="chat-kicker">HSHS WORLD · MESSAGES</span>
-          <button type="button" class="chat-new-btn" id="hshsComposeTop" aria-label="New chat"><i class="fas fa-plus"></i></button>
-        </div>
-        <div class="chat-hero-copy">
-          <div>
-            <h1>Messages <span class="chat-live-pulse"></span></h1>
-            <p class="chat-subtitle">Your people. Your classes. Your campus. 💬</p>
-          </div>
-          <span class="chat-mode-pill"><i class="fas fa-sparkles"></i> HSHS chat</span>
-        </div>
-        <div class="chat-hero-stats" aria-label="Chat features">
-          <span><i class="fas fa-user-group"></i> Classmates</span>
-          <span><i class="fas fa-layer-group"></i> Groups</span>
-          <span><i class="fas fa-bolt"></i> Fast replies</span>
-        </div>
-        <div class="chat-banner" id="hshsChatBanner" hidden></div>
-      </header>
+      <header class="chat-home-head" aria-hidden="true"></header>
 
       <section class="chat-thread" id="hshsThread" hidden aria-label="Conversation">
         <header class="chat-thread-head">
-          <button type="button" class="chat-icon-btn" id="hshsThreadBack" aria-label="Back to chats"><i class="fas fa-arrow-left"></i></button>
+          <button type="button" class="chat-icon-btn" id="hshsThreadBack" aria-label="Back to chats"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
           <a class="chat-thread-person" id="hshsThreadProfileLink" href="#">
             <span class="chat-thread-avatar-wrap">
               <span class="chat-avatar chat-avatar-lg" id="hshsThreadAvatar"></span>
-              <i class="chat-status-dot" id="hshsThreadOnline" hidden></i>
+              <i class="chat-status-dot" id="hshsThreadOnline" hidden aria-hidden="true"></i>
             </span>
             <span class="chat-thread-who">
               <strong id="hshsThreadName">HSHS Student</strong>
               <small id="hshsThreadMeta">Offline</small>
             </span>
           </a>
-          <button type="button" class="chat-icon-btn" id="hshsThreadMenu" aria-label="Chat options"><i class="fas fa-ellipsis"></i></button>
+          <div class="cb-head-actions">
+            <button type="button" class="chat-icon-btn" id="hshsThreadSearchBtn" aria-label="Search in conversation" aria-expanded="false"><i class="fas fa-magnifying-glass" aria-hidden="true"></i></button>
+            <button type="button" class="chat-icon-btn" id="hshsThreadMenu" aria-label="Conversation info"><i class="fas fa-circle-info" aria-hidden="true"></i></button>
+          </div>
         </header>
 
-        <div class="chat-thread-body" id="hshsThreadMsgs" hidden></div>
+        <div class="cb-thread-search" id="hshsThreadSearchBar" hidden>
+          <input id="hshsThreadSearchInput" type="search" placeholder="Search messages..." aria-label="Search messages in this conversation" autocomplete="off">
+          <button type="button" id="hshsThreadSearchClose" aria-label="Close message search"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        </div>
+
+        <div class="chat-thread-body" id="hshsThreadMsgs" hidden role="log" aria-live="polite" aria-relevant="additions"></div>
+
         <div class="chat-empty-thread" id="hshsThreadWelcome" hidden>
-          <div class="chat-empty-orb"><i class="fas fa-comments"></i></div>
+          <div class="chat-empty-orb"><i class="fas fa-comments" aria-hidden="true"></i></div>
           <strong>Start the conversation</strong>
-          <p>Say something simple. You never know where the chat goes. 👀</p>
-          <button type="button" class="chat-wave-btn" id="hshsSayHi">Say hi 👋</button>
+          <p>Say something simple to get the chat started.</p>
+          <button type="button" class="chat-wave-btn" id="hshsSayHi">Say hi</button>
+        </div>
+
+        <div class="cb-typing-row" id="hshsThreadTyping" hidden aria-live="polite">
+          <span class="msg-bubble-av" id="hshsTypingAvatar" aria-hidden="true"></span>
+          <span class="cb-typing-pill">
+            <span class="cb-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span id="hshsTypingLabel">Typing…</span>
+          </span>
         </div>
 
         <div class="chat-composer-wrap">
-          <div class="chat-quick-row" id="hshsChatQuick">
+          <div class="chat-quick-row" id="hshsChatQuick" hidden>
             <button type="button" data-quick="Hey! 👋">Hey! 👋</button>
             <button type="button" data-quick="How's school?">How's school?</button>
-            <button type="button" data-quick="You coming? 👀">You coming? 👀</button>
+            <button type="button" data-quick="You coming?">You coming?</button>
+            <button type="button" data-quick="On my way">On my way</button>
           </div>
           <form class="chat-composer" id="hshsThreadForm" autocomplete="off">
-            <button type="button" class="chat-emoji-btn" id="hshsEmojiBtn" aria-label="Emoji"><i class="far fa-face-smile"></i></button>
-            <input id="hshsThreadInput" type="text" maxlength="2000" placeholder="Message..." enterkeyhint="send" aria-label="Message">
-            <button type="submit" class="chat-send-btn" id="hshsSendBtn" aria-label="Send"><i class="fas fa-arrow-up"></i></button>
+            <button type="button" class="cb-attach-btn" id="hshsAttachBtn" aria-label="Quick replies" aria-expanded="false"><i class="fas fa-plus" aria-hidden="true"></i></button>
+            <div class="cb-input-pill">
+              <input id="hshsThreadInput" type="text" maxlength="2000" placeholder="Type a message..." enterkeyhint="send" aria-label="Type a message">
+              <button type="button" class="chat-emoji-btn" id="hshsEmojiBtn" aria-label="Emoji"><i class="far fa-face-smile" aria-hidden="true"></i></button>
+            </div>
+            <button type="submit" class="chat-send-btn" id="hshsSendBtn" aria-label="Send message"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
             <div class="chat-emoji-sheet" id="hshsEmojiSheet" hidden></div>
           </form>
-          <p class="chat-no-media">Text and emoji. Sign in to send.</p>
         </div>
       </section>
 
       <section class="chat-compose" id="hshsComposeSheet" hidden aria-label="New chat">
         <div class="chat-compose-head">
-          <button type="button" class="chat-icon-btn" id="hshsComposeBack" aria-label="Back"><i class="fas fa-arrow-left"></i></button>
-          <div>
-            <span class="chat-kicker">START SOMETHING</span>
-            <strong>New chat</strong>
-          </div>
-          <button type="button" class="chat-icon-btn" id="hshsComposeClose" aria-label="Close"><i class="fas fa-xmark"></i></button>
+          <button type="button" class="chat-icon-btn" id="hshsComposeBack" aria-label="Back"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+          <div><strong>New chat</strong></div>
+          <button type="button" class="chat-icon-btn" id="hshsComposeClose" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="chat-compose-search">
           <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
@@ -115,11 +118,11 @@
       </section>
     </section>
 
-    <aside class="chat-panel" id="hshsChatPanel">
+    <aside class="chat-panel" id="hshsChatPanel" aria-label="Chat overview">
       <div class="profile-card">
         <div class="avatar avatar-blue avatar-xl">H</div>
-        <h3>No chat open</h3>
-        <p>Pick a classmate or start a new message.</p>
+        <h3>Select a conversation</h3>
+        <p>Choose a classmate or group room to start chatting.</p>
       </div>
       <div class="info-card">
         <div class="stat"><strong id="hshsChatStatChats">–</strong><span>Chats</span></div>
@@ -131,6 +134,27 @@
         <a href="/login/">Sign in</a>
       </div>
     </aside>
+  </div>
+
+  <div class="cb-info-backdrop" id="hshsThreadInfoBackdrop" hidden></div>
+  <aside class="cb-info-sheet" id="hshsThreadInfoSheet" hidden role="dialog" aria-modal="true" aria-label="Conversation info">
+    <div class="cb-info-handle" aria-hidden="true"></div>
+    <div class="cb-info-hero">
+      <span class="cb-info-av" id="hshsInfoAvatar"></span>
+      <strong id="hshsInfoName">HSHS Student</strong>
+      <small id="hshsInfoMeta">Offline</small>
+    </div>
+    <div class="cb-info-actions">
+      <a class="cb-info-action" id="hshsInfoProfileLink" href="#"><i class="fas fa-user" aria-hidden="true"></i><span>View profile</span></a>
+      <button type="button" class="cb-info-action" id="hshsInfoSearchBtn"><i class="fas fa-magnifying-glass" aria-hidden="true"></i><span>Search messages</span></button>
+      <button type="button" class="cb-info-action" id="hshsInfoBackBtn"><i class="fas fa-arrow-left" aria-hidden="true"></i><span>Back to inbox</span></button>
+      <button type="button" class="cb-info-action" id="hshsInfoCloseBtn"><i class="fas fa-xmark" aria-hidden="true"></i><span>Close</span></button>
+    </div>
+  </aside>
+
+  <div class="cb-lightbox" id="hshsMediaLightbox" hidden role="dialog" aria-modal="true" aria-label="Image preview">
+    <button type="button" class="cb-lightbox-close" id="hshsMediaLightboxClose" aria-label="Close image preview"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+    <img id="hshsMediaLightboxImg" alt="Shared image preview" referrerPolicy="no-referrer">
   </div>
 </main>`;
 })(typeof window !== 'undefined' ? window : this);

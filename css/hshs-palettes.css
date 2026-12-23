@@ -68,6 +68,18 @@ html[data-palette="burnt-copper"] {
   --p-line: rgba(161, 78, 34, 0.5); --p-glow: #D2693C; --p-soft: #E8A067; --p-mist: #FCE9D8;
 }
 
+html[data-custom-palette="1"] {
+  --bg-base: var(--p-bg);
+  --surface-container-low: color-mix(in srgb, var(--p-bg) 82%, var(--p-surface));
+  --surface-container: var(--p-surface);
+  --surface-container-high: color-mix(in srgb, var(--p-surface) 84%, var(--p-glow));
+  --border-subtle: var(--p-line);
+  --primary: var(--p-glow);
+  --on-primary: #ffffff;
+  --on-secondary-container: var(--p-mist);
+  --text-primary: var(--p-mist);
+}
+
 html, body, #hshs-page {
   background: var(--bg-base) !important;
   color: var(--text-primary);

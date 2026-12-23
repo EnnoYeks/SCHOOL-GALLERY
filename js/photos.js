@@ -275,8 +275,21 @@
     setupSearch() {
       var self = this;
       var input = document.getElementById('photoSearchInput');
-      function go() { self.query = input ? input.value : ''; self.render(); }
-      if (input && input.dataset.wired !== '1') { input.dataset.wired = '1'; input.addEventListener('input', go); }
+      var clearBtn = document.getElementById('photoSearchClear');
+      function syncClear() { if (clearBtn) clearBtn.hidden = !(input && input.value.trim()); }
+      function go() { self.query = input ? input.value : ''; syncClear(); self.render(); }
+      if (input && input.dataset.wired !== '1') {
+        input.dataset.wired = '1';
+        input.addEventListener('input', go);
+      }
+      if (clearBtn && clearBtn.dataset.wired !== '1') {
+        clearBtn.dataset.wired = '1';
+        clearBtn.addEventListener('click', function () {
+          if (input) { input.value = ''; input.focus(); }
+          go();
+        });
+      }
+      syncClear();
     }
     setupModal() {
       var modal = document.getElementById('photoModal');

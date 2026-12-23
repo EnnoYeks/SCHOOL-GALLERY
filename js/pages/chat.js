@@ -23,9 +23,16 @@
     if (!document.querySelector('link[data-hshs-chat-desk]')) {
       var d = document.createElement('link');
       d.rel = 'stylesheet';
-      d.href = base() + 'css/hshs-chat-desktop.css?v=260930desk1';
+      d.href = base() + 'css/hshs-chat-desktop.css?v=261223chatbp1';
       d.setAttribute('data-hshs-chat-desk', '1');
       document.head.appendChild(d);
+    }
+    if (!document.querySelector('link[data-hshs-chat-bp]')) {
+      var b = document.createElement('link');
+      b.rel = 'stylesheet';
+      b.href = base() + 'css/hshs-chat-blueprint.css?v=261223chatbp1';
+      b.setAttribute('data-hshs-chat-bp', '1');
+      document.head.appendChild(b);
     }
   }
 

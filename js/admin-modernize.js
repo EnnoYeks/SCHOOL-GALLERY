@@ -121,7 +121,22 @@
   function boot() {
     var p = document.getElementById('adminPanels');
     if (!window.adminDashboard || window.adminDashboard.isAdmin !== true) return false;
-    if (!p || !document.getElementById('adminUploadForm') || p.querySelector('.admin-control-nav')) return false;
+    if (!p || !document.getElementById('adminUploadForm')) return false;
+    if (document.getElementById('adminNav')) {
+      if (!document.getElementById('adminUploadPreview')) {
+        enhanceFileInput(document.getElementById('upFile'), {
+          previewId: 'adminFilePreview',
+          title: 'Drop photo or video',
+          sub: 'or tap to browse · JPG, PNG, WebP, MP4, WebM'
+        });
+      }
+      enhanceFileInput(document.getElementById('upPoster'), {
+        title: 'Drop a poster image',
+        sub: 'optional · JPG, PNG, WebP'
+      });
+      return true;
+    }
+    if (p.querySelector('.admin-control-nav')) return false;
 
     var upload = document.getElementById('adminUploadForm').closest('section');
     var work = p.querySelector('.admin-work-grid');

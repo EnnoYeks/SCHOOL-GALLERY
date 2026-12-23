@@ -129,6 +129,8 @@ app.all("/api/spotlight", wrapApiHandler((req, res) => {
   return require("./api/spotlight")(req, res);
 }));
 
+app.all("/api/site-config", wrapApiHandler((req, res) => require("./api/site-config")(req, res)));
+app.all("/api/admin/site-config", wrapApiHandler((req, res) => require("./api/admin/site-config")(req, res)));
 app.all("/api/admin/media", wrapApiHandler((req, res) => require("./api/admin/media")(req, res)));
 app.all("/api/admin/spotlight", wrapApiHandler((req, res) => require("./api/admin/spotlight")(req, res)));
 

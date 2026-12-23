@@ -6,7 +6,9 @@
     </div>
   </section>
   <div class="photos-search">
-    <input type="text" class="search-input-field" id="photoSearchInput" placeholder="Search photos by title or house...">
+    <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" class="search-input-field" id="photoSearchInput" placeholder="Search photos by title or house..." aria-label="Search photos" autocomplete="off" enterkeyhint="search">
+    <button type="button" class="photos-search-clear" id="photoSearchClear" hidden aria-label="Clear search"><i class="fas fa-xmark" aria-hidden="true"></i></button>
   </div>
   <div class="filter-bar" id="filterBar">
     <button class="filter-btn active" data-filter="all" type="button">All Photos</button>

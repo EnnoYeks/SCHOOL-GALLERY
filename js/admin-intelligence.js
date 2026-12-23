@@ -3,7 +3,7 @@ import { adminApi } from "./admin-api.js?v=261206admin2";
 (() => {
   "use strict";
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&","<":"<",">":">",'"':""","'":"&#39;"
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[c]);
   let busy = false;
 
@@ -58,8 +58,9 @@ import { adminApi } from "./admin-api.js?v=261206admin2";
   }
 
   function mount() {
-    const root = document.getElementById("adminPanels");
-    if (!root || !root.querySelector(".admin-welcome")) return;
+    const mountHost = document.getElementById("adminIntelMount");
+    const root = mountHost || document.getElementById("adminPanels");
+    if (!root || (!mountHost && !root.querySelector(".admin-welcome"))) return;
     if (document.getElementById("hshsIntel")) return;
     const wrapper = document.createElement("div");
     wrapper.innerHTML = panelMarkup();

@@ -48,7 +48,7 @@
     photos: ['photos.css', 'photos-campus.css'],
     videos: ['videos.css', 'vibe.css', 'hshs-hub.css'],
     buzz: ['buzz.css', 'hshs-wave.css'],
-    chat: ['hshs-chat-ui.css', 'hshs-chat-desktop.css', 'hshs-chat.css'],
+    chat: ['hshs-chat-ui.css', 'hshs-chat-desktop.css', 'hshs-chat-blueprint.css'],
     about: ['hshs-about.css'],
     contact: ['hshs-contact.css'],
     trending: ['trending.css', 'hshs-hub.css'],

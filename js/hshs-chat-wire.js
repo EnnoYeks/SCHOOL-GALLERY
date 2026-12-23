@@ -67,6 +67,12 @@
     if (name) name.textContent = room.name;
     var meta = document.getElementById('hshsThreadMeta');
     if (meta) meta.textContent = 'Campus group';
+    var av = document.getElementById('hshsThreadAvatar');
+    if (av) av.innerHTML = '<i class="fas ' + esc(room.icon) + '" aria-hidden="true"></i>';
+    var online = document.getElementById('hshsThreadOnline');
+    if (online) online.hidden = true;
+    var prof = document.getElementById('hshsThreadProfileLink');
+    if (prof) prof.href = '#';
     var welcome = document.getElementById('hshsThreadWelcome');
     var msgs = document.getElementById('hshsThreadMsgs');
     if (welcome) welcome.hidden = false;

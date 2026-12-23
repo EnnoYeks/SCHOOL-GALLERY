@@ -53,12 +53,22 @@
     var room = campusRoom(item);
     return (room && room.icon) || 'fa-users';
   }
+  function safeMediaUrl(url) {
+    var s = String(url || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s) || (s.charAt(0) === '/' && s.charAt(1) !== '/')) return s;
+    return '';
+  }
   function avatarHtml(item) {
     if (item && item.group) {
       return '<i class="fas ' + groupIcon(item) + '" aria-hidden="true"></i>';
     }
-    if (item && item.avatar) return '<img src="' + esc(item.avatar) + '" alt="" loading="lazy">';
-    return initials(item && item.name);
+    var src = safeMediaUrl(item && item.avatar);
+    var init = esc(initials(item && item.name));
+    if (src) {
+      return '<img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="' + init + '" onerror="var p=this.parentNode;if(p)p.textContent=this.getAttribute(\'data-fallback\')||\'?\'">';
+    }
+    return init;
   }
   function threadId(item) { return (item && item.id) || ''; }
   function myUid() {
@@ -170,11 +180,101 @@
     return null;
   }
 
+  function closeInfo() {
+    var sheet = $('hshsThreadInfoSheet'), back = $('hshsThreadInfoBackdrop');
+    if (sheet) sheet.hidden = true;
+    if (back) back.hidden = true;
+  }
+  function openInfo() {
+    if (!active) return;
+    var sheet = $('hshsThreadInfoSheet'), back = $('hshsThreadInfoBackdrop');
+    if (!sheet || !back) return;
+    var av = $('hshsInfoAvatar');
+    if (av) av.innerHTML = avatarHtml(active);
+    var nm = $('hshsInfoName');
+    if (nm) nm.textContent = active.name || 'HSHS Student';
+    var mt = $('hshsInfoMeta');
+    if (mt) mt.textContent = active.group
+      ? (memberCount(active) ? memberCount(active) + ' members' : 'Campus group chat')
+      : (active.presenceLabel || (active.online ? 'Online now' : 'Offline'));
+    var prof = $('hshsInfoProfileLink');
+    if (prof) {
+      prof.hidden = !!active.group;
+      prof.href = active.group ? '#' : ((window.HshsPaths ? HshsPaths.href('profile') : '/profile/') + '?uid=' + encodeURIComponent(active.peerId || ''));
+    }
+    sheet.hidden = false;
+    back.hidden = false;
+  }
+  function closeThreadSearch() {
+    var bar = $('hshsThreadSearchBar'), btn = $('hshsThreadSearchBtn'), inp = $('hshsThreadSearchInput');
+    if (bar) bar.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (inp) inp.value = '';
+    filterThreadMessages('');
+  }
+  function toggleThreadSearch() {
+    var bar = $('hshsThreadSearchBar'), btn = $('hshsThreadSearchBtn'), inp = $('hshsThreadSearchInput');
+    if (!bar) return;
+    var open = bar.hidden;
+    bar.hidden = !open;
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && inp) setTimeout(function () { inp.focus(); }, 40);
+    else if (!open) closeThreadSearch();
+  }
+  function filterThreadMessages(query) {
+    var box = $('hshsThreadMsgs');
+    if (!box) return;
+    var q = String(query || '').toLowerCase().trim();
+    box.querySelectorAll('.msg-row-line').forEach(function (row) {
+      if (!q) {
+        row.classList.remove('is-search-dim', 'is-search-hit');
+        return;
+      }
+      var txt = (row.textContent || '').toLowerCase();
+      var hit = txt.indexOf(q) !== -1;
+      row.classList.toggle('is-search-hit', hit);
+      row.classList.toggle('is-search-dim', !hit);
+    });
+  }
+  function closeQuickDrawer() {
+    var q = $('hshsChatQuick'), btn = $('hshsAttachBtn');
+    if (q) q.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+  function openLightbox(src) {
+    var safe = safeMediaUrl(src);
+    var box = $('hshsMediaLightbox'), img = $('hshsMediaLightboxImg');
+    if (!safe || !box || !img) return;
+    img.src = safe;
+    box.hidden = false;
+  }
+  function closeLightbox() {
+    var box = $('hshsMediaLightbox'), img = $('hshsMediaLightboxImg');
+    if (box) box.hidden = true;
+    if (img) img.removeAttribute('src');
+  }
+  function setTyping(label) {
+    var row = $('hshsThreadTyping'), lbl = $('hshsTypingLabel'), av = $('hshsTypingAvatar');
+    if (!row) return;
+    if (!label) {
+      row.hidden = true;
+      return;
+    }
+    if (lbl) lbl.textContent = label;
+    if (av && active) av.innerHTML = avatarHtml(active);
+    row.hidden = false;
+  }
+
   function showList() {
     var thread = $('hshsThread');
     if (thread) thread.hidden = true;
     hideReactPop();
     closeEmoji();
+    closeInfo();
+    closeThreadSearch();
+    closeQuickDrawer();
+    closeLightbox();
+    setTyping('');
     active = null;
     setShellClass();
     if (g.HshsChatLive && g.HshsChatLive.unwatchThread) g.HshsChatLive.unwatchThread();
@@ -205,7 +305,7 @@
   function paintSig(messages) {
     return (messages || []).map(function (m) {
       var reacts = Array.isArray(m.reacts) ? m.reacts.join('') : '';
-      return [m.id || m.clientId || '', m.text || '', m.pending ? 1 : 0, m.failed ? 1 : 0, reacts].join(':');
+      return [m.id || m.clientId || '', m.text || '', m.src || '', m.pending ? 1 : 0, m.failed ? 1 : 0, reacts].join(':');
     }).join('|');
   }
 
@@ -231,20 +331,44 @@
     var html = messages.map(function (m, i) {
       var day = dayLabel(m.time);
       var chip = day !== prevDay ? '<div class="msg-date-chip">' + esc(day) + '</div>' : '';
+      var prev = i > 0 ? messages[i - 1] : null;
+      var next = i < messages.length - 1 ? messages[i + 1] : null;
+      var samePrev = prev && dayLabel(prev.time) === day && !!prev.mine === !!m.mine && (prev.sender || '') === (m.sender || '');
+      var sameNext = next && dayLabel(next.time) === day && !!next.mine === !!m.mine && (next.sender || '') === (m.sender || '');
       prevDay = day;
+
       var who = m.sender || (item && item.name) || '';
+      var avInner = '';
+      if (!m.mine && !sameNext) {
+        var avSrc = safeMediaUrl(item && item.avatar && !item.group ? item.avatar : '');
+        var init = esc(initials(who));
+        avInner = avSrc
+          ? '<img src="' + esc(avSrc) + '" alt="" referrerpolicy="no-referrer" data-fallback="' + init + '" onerror="var p=this.parentNode;if(p)p.textContent=this.getAttribute(\'data-fallback\')||\'?\'">'
+          : init;
+      }
       var av = (!m.mine)
-        ? '<span class="msg-bubble-av">' + (item && item.avatar && !item.group ? '<img src="' + esc(item.avatar) + '" alt="">' : initials(who)) + '</span>'
+        ? '<span class="msg-bubble-av' + (sameNext ? ' is-spacer' : '') + '">' + avInner + '</span>'
         : '';
-      var sender = (!m.mine && item && item.group && m.sender) ? '<span class="msg-sender">' + esc(m.sender) + '</span>' : '';
+      var sender = (!m.mine && !samePrev && item && item.group && m.sender) ? '<span class="msg-sender">' + esc(m.sender) + '</span>' : '';
       var pendingCls = m.pending ? ' is-pending' : (m.failed ? ' is-failed' : '');
-      var ticks = m.mine && !m.pending && !m.failed ? '<i class="msg-ticks fas fa-check-double" aria-hidden="true"></i>' : '';
-      var body = '<div class="msg-bubble-text">' + esc(m.text || '').replace(/\n/g, '<br>') + '</div>';
-      return chip + '<div class="msg-row-line ' + (m.mine ? 'mine' : 'theirs') + '" data-mi="' + i + '" data-mid="' + esc(m.id || m.clientId || '') + '">' + av +
-        '<div class="msg-bubble ' + (m.mine ? 'mine' : 'theirs') + pendingCls + '">' + sender + body +
+      var ticks = m.mine && !m.pending && !m.failed ? '<i class="msg-ticks fas fa-check-double" aria-label="Delivered"></i>' : '';
+
+      var mediaUrl = (m.kind === 'image' || m.kind === 'photo') ? safeMediaUrl(m.src) : '';
+      var mediaHtml = mediaUrl
+        ? '<button type="button" class="msg-media-btn" data-media-src="' + esc(mediaUrl) + '" aria-label="Open shared image"><img src="' + esc(mediaUrl) + '" alt="' + esc(m.fileName || 'Shared image') + '" loading="lazy" referrerpolicy="no-referrer"></button>'
+        : '';
+      var hasText = !!(m.text && String(m.text).trim());
+      var body = hasText ? '<div class="msg-bubble-text">' + esc(m.text).replace(/\n/g, '<br>') + '</div>' : '';
+      var mediaCls = mediaUrl ? (' has-media' + (!hasText ? ' media-only' : '')) : '';
+      var rowCls = 'msg-row-line ' + (m.mine ? 'mine' : 'theirs') + (samePrev ? ' is-grouped' : ' is-group-start');
+
+      return chip + '<div class="' + rowCls + '" data-mi="' + i + '" data-mid="' + esc(m.id || m.clientId || '') + '">' + av +
+        '<div class="msg-bubble ' + (m.mine ? 'mine' : 'theirs') + pendingCls + mediaCls + '">' + sender + mediaHtml + body +
         reactHtml(m) + '<time>' + esc(statusText(m)) + ticks + '</time></div></div>';
     }).join('');
     box.innerHTML = html;
+    var activeSearch = $('hshsThreadSearchInput');
+    if (activeSearch && activeSearch.value.trim()) filterThreadMessages(activeSearch.value);
     if (stick) box.scrollTop = box.scrollHeight;
   }
 
@@ -297,6 +421,10 @@
     else showWelcome(true);
     hideReactPop();
     closeEmoji();
+    closeInfo();
+    closeThreadSearch();
+    closeQuickDrawer();
+    setTyping('');
     setShellClass();
 
     if (g.HshsChatLive && g.HshsChatLive.watch) g.HshsChatLive.watch(threadId(item));
@@ -664,7 +792,28 @@
     var back = $('hshsThreadBack');
     if (back) back.onclick = showList;
     var threadMenu = $('hshsThreadMenu');
-    if (threadMenu) threadMenu.onclick = function () { toast('Conversation options coming soon'); };
+    if (threadMenu) threadMenu.onclick = openInfo;
+    var threadSearchBtn = $('hshsThreadSearchBtn');
+    if (threadSearchBtn) threadSearchBtn.onclick = toggleThreadSearch;
+    var threadSearchClose = $('hshsThreadSearchClose');
+    if (threadSearchClose) threadSearchClose.onclick = closeThreadSearch;
+    var threadSearchInput = $('hshsThreadSearchInput');
+    if (threadSearchInput) threadSearchInput.addEventListener('input', function () {
+      filterThreadMessages(threadSearchInput.value);
+    });
+
+    var infoBackdrop = $('hshsThreadInfoBackdrop');
+    if (infoBackdrop) infoBackdrop.onclick = closeInfo;
+    var infoClose = $('hshsInfoCloseBtn');
+    if (infoClose) infoClose.onclick = closeInfo;
+    var infoSearch = $('hshsInfoSearchBtn');
+    if (infoSearch) infoSearch.onclick = function () { closeInfo(); toggleThreadSearch(); };
+    var infoBack = $('hshsInfoBackBtn');
+    if (infoBack) infoBack.onclick = function () { closeInfo(); showList(); };
+
+    var lb = $('hshsMediaLightbox'), lbClose = $('hshsMediaLightboxClose');
+    if (lbClose) lbClose.onclick = closeLightbox;
+    if (lb) lb.addEventListener('click', function (e) { if (e.target === lb) closeLightbox(); });
 
     var form = $('hshsThreadForm');
     if (form) form.addEventListener('submit', function (e) { e.preventDefault(); sendText(); });
@@ -674,16 +823,32 @@
       updateComposerMode();
     });
 
+    var attachBtn = $('hshsAttachBtn');
+    if (attachBtn) attachBtn.onclick = function () {
+      var q = $('hshsChatQuick');
+      if (!q) return;
+      var open = q.hidden;
+      q.hidden = !open;
+      attachBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) closeEmoji();
+    };
+
     var quick = $('hshsChatQuick');
     if (quick) quick.addEventListener('click', function (e) {
       var b = e.target.closest('[data-quick]');
       if (!b) return;
-      if (input) { input.value = b.getAttribute('data-quick') || ''; updateComposerMode(); input.focus(); }
+      if (input) {
+        input.value = b.getAttribute('data-quick') || '';
+        updateComposerMode();
+        closeQuickDrawer();
+        input.focus();
+      }
     });
 
     var emojiBtn = $('hshsEmojiBtn');
     if (emojiBtn) emojiBtn.onclick = function () {
       var sheet = $('hshsEmojiSheet');
+      closeQuickDrawer();
       if (sheet && !sheet.hidden) closeEmoji(); else openEmoji();
     };
 
@@ -710,6 +875,8 @@
         if (e.target.closest('[data-mi]')) e.preventDefault();
       });
       msgs.addEventListener('click', function (e) {
+        var media = e.target.closest('[data-media-src]');
+        if (media) { openLightbox(media.getAttribute('data-media-src')); return; }
         var failed = e.target.closest('.msg-bubble.is-failed');
         if (!failed) return;
         var row = failed.closest('[data-mi]');
@@ -771,8 +938,11 @@
     });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
+      if ($('hshsMediaLightbox') && !$('hshsMediaLightbox').hidden) { closeLightbox(); return; }
+      if ($('hshsThreadInfoSheet') && !$('hshsThreadInfoSheet').hidden) { closeInfo(); return; }
       if ($('hshsComposeSheet') && !$('hshsComposeSheet').hidden) { closeCompose(); return; }
       if ($('hshsEmojiSheet') && !$('hshsEmojiSheet').hidden) { closeEmoji(); return; }
+      if ($('hshsThreadSearchBar') && !$('hshsThreadSearchBar').hidden) { closeThreadSearch(); return; }
       if (active) showList();
     });
     openFromQuery();
@@ -878,6 +1048,7 @@
     setInbox: setInbox,
     applyRemoteThread: applyRemoteThread,
     setPresenceMap: setPresenceMap,
+    setTyping: setTyping,
     activeId: function () { return active ? threadId(active) : ''; },
     mode: function () { return MODE; }
   };
