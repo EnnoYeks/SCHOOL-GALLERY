@@ -63,7 +63,7 @@
     notifications: ['hshs-account.css', 'hshs-hub.css'],
     saved: ['hshs-account.css']
   };
-  var HARD = { admin: 1, login: 1, 'edit-profile': 1 };
+  var HARD = { admin: 1, login: 1, 'edit-profile': 1, upload: 1 };
   var GUEST_PIC = 'data:image/svg+xml,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#7038A5"/><circle cx="32" cy="24" r="10" fill="white"/><path d="M14 54c4-12 14-18 18-18s14 6 18 18" fill="white"/></svg>'
   );
@@ -248,32 +248,59 @@
     if (sheet && sheet.classList.contains('open')) closeMore();
     else openMore();
   }
+  function swipeTabs() {
+    var items = [
+      { tab: 'home', href: homeHref(), icon: 'fa-house', label: 'Home' },
+      { tab: 'buzz', href: sub('buzz.html'), icon: 'fa-bolt', label: 'Vibe' },
+      { tab: 'gallery', href: sub('gallery.html'), icon: 'fa-images', label: 'Gallery' },
+      { tab: 'photos', href: sub('photos.html'), icon: 'fa-camera', label: 'Photos' },
+      { tab: 'videos', href: sub('videos.html'), icon: 'fa-play', label: 'Studio' },
+      { tab: 'trending', href: sub('trending.html'), icon: 'fa-fire', label: 'Trending' },
+      { tab: 'chat', href: sub('chat.html'), icon: 'fa-comments', label: 'Chat' },
+      { tab: 'spotlight', href: sub('spotlight.html'), icon: 'fa-trophy', label: 'Spotlight' },
+      { tab: 'events', href: sub('events.html'), icon: 'fa-calendar-days', label: 'Events' },
+      { tab: 'polls', href: sub('polls.html'), icon: 'fa-square-poll-vertical', label: 'Polls' },
+      { tab: 'memories', href: sub('memories.html'), icon: 'fa-clock-rotate-left', label: 'Memories' },
+      { tab: 'saved', href: sub('saved.html'), icon: 'fa-bookmark', label: 'Saved' },
+      { tab: 'search', href: sub('search.html'), icon: 'fa-magnifying-glass', label: 'Search' },
+      { tab: 'about', href: sub('about.html'), icon: 'fa-graduation-cap', label: 'About' },
+      { tab: 'contact', href: sub('contact.html'), icon: 'fa-envelope', label: 'Contact' },
+      { tab: 'settings', href: sub('settings.html'), icon: 'fa-gear', label: 'Settings' }
+    ];
+    if (isAdmin()) items.push({ tab: 'admin', href: sub('admin.html'), icon: 'fa-user-shield', label: 'Staff' });
+    return items;
+  }
+  function tabMatches(tab, file) {
+    var p = (location.pathname || '').replace(/\/+$/, '');
+    if (tab === 'home') return file === 'index.html' || file === '' || p === '' || p === '/';
+    if (tab === 'buzz') return file === 'buzz.html' || file === 'clips.html' || file === 'shorts.html' || /^\/(vibe|buzz|clips|shorts)$/i.test(p);
+    if (tab === 'contact') return file === 'contact.html' || file === 'contat.html' || /^\/contat?$/i.test(p);
+    return file === tab + '.html' || p.toLowerCase() === '/' + tab;
+  }
+  function centerActiveTab(activeLink) {
+    if (!activeLink || !activeLink.scrollIntoView) return;
+    var reduced = false;
+    try { reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    try {
+      activeLink.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+    } catch (e) {}
+  }
   function markActive() {
     var file = currentFile();
-    var moreFiles = ['photos.html', 'videos.html', 'polls.html', 'memories.html', 'about.html', 'contact.html', 'contat.html', 'profile.html', 'settings.html', 'trending.html', 'spotlight.html', 'chat.html', 'search.html', 'saved.html', 'notifications.html', 'events.html', 'more.html'];
-    document.querySelectorAll('.mobile-tabbar a').forEach(function (a) {
+    var activeLink = null;
+    document.querySelectorAll('.mobile-tabbar a[data-tab]').forEach(function (a) {
       var tab = a.getAttribute('data-tab');
       if (!tab || tab === 'upload') return;
-      var on = false;
-      if (tab === 'home') on = file === 'index.html' || file === '' || location.pathname === '/' || location.pathname === '';
-      else if (tab === 'more') on = moreFiles.indexOf(file) !== -1;
-      else if (tab === 'buzz') on = file === 'buzz.html' || file === 'clips.html' || file === 'shorts.html' || /\/(vibe|buzz|clips|shorts)/i.test(location.pathname);
-      else on = file === tab + '.html' || location.pathname === '/' + tab;
+      var on = tabMatches(tab, file);
       a.classList.toggle('active', on);
+      if (on) {
+        a.setAttribute('aria-current', 'page');
+        activeLink = a;
+      } else {
+        a.removeAttribute('aria-current');
+      }
     });
-    // Position sliding indicator
-    var indicator = document.querySelector('.mobile-tabbar .nav-indicator');
-    var activeLink = document.querySelector('.mobile-tabbar a.active');
-    if (indicator && activeLink) {
-      var bar = indicator.parentElement;
-      var barRect = bar.getBoundingClientRect();
-      var linkRect = activeLink.getBoundingClientRect();
-      var left = linkRect.left - barRect.left + (linkRect.width / 2) - 2.5;
-      indicator.style.left = left + 'px';
-      indicator.style.opacity = '1';
-    } else if (indicator) {
-      indicator.style.opacity = '0';
-    }
+    if (activeLink) centerActiveTab(activeLink);
     document.querySelectorAll('.navbar .nav-link, .more-grid a').forEach(function (a) {
       var href = (a.getAttribute('href') || '').split('/').pop();
       var on = href === file || ((file === 'index.html' || file === '') && href === 'index.html') || (file === 'contact.html' && href === 'contat.html');
@@ -291,23 +318,34 @@
     home: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.2 3.5 10.2V20a1.2 1.2 0 0 0 1.2 1.2H9.2V14h5.6v7.2h4.5A1.2 1.2 0 0 0 20.5 20V10.2L12 3.2z"/></svg>',
     vibe: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.2" y="8" width="3.2" height="8" rx="1.6" fill="currentColor"/><rect x="11.4" y="5" width="3.2" height="14" rx="1.6" fill="currentColor"/><circle cx="18.6" cy="5.2" r="1.6" fill="currentColor"/></svg>',
     gallery: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4.5 17.5 10 12.5l3.2 3 2.3-2.2 4 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    cloud: '<svg class="tab-cloud" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18.2h10.2a4 4 0 0 0 .35-8 5.4 5.4 0 0 0-10.4 1.5A3.5 3.5 0 0 0 7 18.2z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12 16.2V9.2m0 0-2.3 2.3M12 9.2l2.3 2.3"/></svg>'
+    cloud: '<svg class="tab-cloud" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 18.2h10.2a4 4 0 0 0 .35-8 5.4 5.4 0 0 0-10.4 1.5A3.5 3.5 0 0 0 7 18.2z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12 16.2V9.2m0 0-2.3 2.3M12 9.2l2.3 2.3"/></svg>',
+    profile: '<svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4" fill="currentColor"/><path fill="currentColor" d="M4.5 19.6c.8-3.6 3.7-5.8 7.5-5.8s6.7 2.2 7.5 5.8c.1.5-.3.9-.8.9H5.3c-.5 0-.9-.4-.8-.9z"/></svg>'
   };
+  function tabIconMarkup(item) {
+    if (item.tab === 'home') return TAB_ICO.home;
+    if (item.tab === 'buzz') return TAB_ICO.vibe;
+    if (item.tab === 'gallery') return TAB_ICO.gallery;
+    return '<i class="fas ' + item.icon + ' tab-fa" aria-hidden="true"></i>';
+  }
   function buildBar() {
     if (document.querySelector('.mobile-tabbar')) return;
     document.body.classList.add('has-mobile-shell', 'hshs-nav-slim');
-    var r = routes();
-    var moreActive = r.MORE.some(isActive) || currentFile() === 'profile.html';
+    var file = currentFile();
     var bar = document.createElement('nav');
-    bar.className = 'mobile-tabbar';
-    bar.setAttribute('aria-label', 'Primary');
+    bar.className = 'mobile-tabbar is-swipeable';
+    bar.setAttribute('aria-label', 'Pages');
+    var railHtml = swipeTabs().map(function (item) {
+      var on = tabMatches(item.tab, file);
+      return '<a href="' + item.href + '" class="' + (on ? 'active' : '') + '" data-tab="' + item.tab + '" aria-label="' + item.label + '"' + (on ? ' aria-current="page"' : '') + '>' +
+        tabIconMarkup(item) +
+        '<span class="tab-label">' + item.label + '</span>' +
+        '</a>';
+    }).join('');
     bar.innerHTML =
-      '<a href="' + r.PRIMARY[0].href + '" class="' + (isActive(r.PRIMARY[0]) ? 'active' : '') + '" data-tab="home" aria-label="Home">' + TAB_ICO.home + '<span class="tab-label">Home</span></a>' +
-      '<a href="' + r.PRIMARY[1].href + '" class="' + (isActive(r.PRIMARY[1]) ? 'active' : '') + '" data-tab="buzz" aria-label="Vibe">' + TAB_ICO.vibe + '<span class="tab-label">Vibe</span></a>' +
+      '<div class="tabbar-rail" role="list">' + railHtml + '</div>' +
+      '<div class="tabbar-post-slot">' +
       '<button type="button" class="tab-upload" data-tab="upload" id="openUploadStudio" aria-label="Post"><span class="tab-upload-btn">' + TAB_ICO.cloud + '</span><span class="tab-label">Post</span></button>' +
-      '<a href="' + r.PRIMARY[2].href + '" class="' + (isActive(r.PRIMARY[2]) ? 'active' : '') + '" data-tab="gallery" aria-label="Gallery">' + TAB_ICO.gallery + '<span class="tab-label">Gallery</span></a>' +
-      '<a href="' + sub('profile.html') + '" class="' + (currentFile() === 'profile.html' ? 'active' : '') + '" data-tab="profile" aria-label="Profile"><i class="fas fa-user"></i><span class="tab-label">Profile</span></a>' +
-      '<div class="nav-indicator" aria-hidden="true"></div>';
+      '</div>';
     var backdrop = document.createElement('div');
     backdrop.className = 'more-backdrop';
     backdrop.id = 'moreBackdrop';
@@ -373,38 +411,20 @@
       })
     ]);
   }
-  async function openUpload() {
-    try {
-      if (typeof window.__hshsOpenUploadForPage === 'function') {
-        await withTimeout(window.__hshsOpenUploadForPage(location.pathname), 8000, 'Upload took too long to open.');
-        return;
-      }
-      if (typeof window.__hshsOpenUpload === 'function') {
-        await withTimeout(window.__hshsOpenUpload(), 8000, 'Upload took too long to open.');
-        return;
-      }
-
-      showUploadToast('Opening upload…');
-      if (typeof window.__hshsEnsureStudio !== 'function') {
-        await loadScript(jsBase() + 'hshs-upload.js?v=261203up1', 'hshs-upload');
-      }
-      if (typeof window.__hshsEnsureStudio !== 'function') {
-        throw new Error('Upload loader did not register __hshsEnsureStudio.');
-      }
-      await window.__hshsEnsureStudio();
-      if (typeof window.__hshsOpenUploadForPage === 'function') {
-        await window.__hshsOpenUploadForPage(location.pathname);
-        return;
-      }
-      if (typeof window.__hshsOpenUpload === 'function') {
-        await window.__hshsOpenUpload();
-        return;
-      }
-      throw new Error('Upload Studio loaded without an open handler.');
-    } catch (error) {
-      console.error('[HSHS] Upload could not start:', error);
-      showUploadToast('Upload could not start. Check your connection and tap + again.');
+  function uploadUrlForCurrentPage() {
+    var dest = typeof window.__hshsUploadDestinationFromPath === 'function'
+      ? window.__hshsUploadDestinationFromPath(location.pathname)
+      : null;
+    if (!dest) {
+      var key = pageName(location.href);
+      var map = { gallery: 'gallery', photos: 'photos', videos: 'buzz', buzz: 'vibe', spotlight: 'spotlight', memories: 'memories', trending: 'trending' };
+      dest = map[key] || '';
     }
+    return dest ? '/upload?from=' + encodeURIComponent(dest) : '/upload';
+  }
+
+  function openUpload() {
+    location.assign(uploadUrlForCurrentPage());
   }
 
   function ensurePopCss() {

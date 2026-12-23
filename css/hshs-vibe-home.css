@@ -37,17 +37,17 @@ body.has-mobile-shell .navbar, .navbar.hshs-flat-top, html.hshs-nav-scrolled .na
 .vibe-hero-photos span:nth-child(4) { background-image: none; animation-delay: 15s; }
 @keyframes vibeCross { 0%{opacity:0;} 8%{opacity:.42;} 25%{opacity:.42;} 33%{opacity:0;} 100%{opacity:0;} }
 .vibe-hero-crest {
-  position: absolute; right: -18px; top: 18px; width: 210px; height: 210px;
+  position: absolute; right: -28px; bottom: -20px; width: 196px; height: 196px;
   background: url("https://hawthorne-scribner.ac.ug/wp-content/uploads/2024/12/Hawthorne-Scribner-Badge-png-768x771.png") center/contain no-repeat;
-  opacity: .22; pointer-events: none; filter: brightness(1.4);
+  opacity: .14; pointer-events: none; filter: brightness(1.3);
 }
 .vibe-spark { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fff; animation: none; opacity: .35; }
 .vibe-spark:nth-child(1) { right: 18%; top: 16%; }
 .vibe-spark:nth-child(2) { right: 10%; top: 38%; width: 3px; height: 3px; animation-delay: .8s; }
 .vibe-spark:nth-child(3) { right: 28%; bottom: 22%; animation-delay: 1.6s; }
 @keyframes vibeSpark { 0%,100%{transform:translateY(0);opacity:.2;} 50%{transform:translateY(-8px);opacity:.9;} }
-.vibe-hero-copy { position: relative; z-index: 2; max-width: 26rem; }
-.vibe-pill { display: inline-block; padding: 6px 12px; border-radius: 999px; background: rgba(15,23,42,.35); font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.vibe-hero-copy { position: relative; z-index: 2; max-width: 28rem; padding: 6px 2px; }
+.vibe-pill { display: inline-block; padding: 6px 12px; border-radius: 999px; background: rgba(124,92,255,.22); border: 1px solid rgba(158,134,255,.32); color: #E6DEFF; font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
 .vibe-hero-card h1 { margin: 14px 0 10px; font-size: clamp(2rem,8vw,2.6rem); font-weight: 900; letter-spacing: -.03em; color: #fff !important; font-family: var(--font-display) !important; }
 .vibe-sub { margin: 0 0 10px; font-size: 1.02rem; font-weight: 700; line-height: 1.35; }
 .vibe-desc { margin: 0 0 22px; color: rgba(255,255,255,.78); font-size: .92rem; line-height: 1.55; }
@@ -70,14 +70,14 @@ body.has-mobile-shell .navbar, .navbar.hshs-flat-top, html.hshs-nav-scrolled .na
 .home-empty { border-radius: 18px !important; background: var(--p-surface) !important; color: #fff !important; border: 0 !important; min-height: 140px; display: grid; place-items: center; text-align: center; }
 .home-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .home-stat { display: flex; align-items: center; gap: 12px; background: var(--p-surface) !important; border: 0 !important; border-radius: 18px !important; padding: 14px !important; color: #fff; }
-.home-stat i { width: 44px; height: 44px; border-radius: 14px !important; display: grid; place-items: center; color: #fff !important; }
-.home-stat:nth-child(1) i { background: var(--p-glow) !important; }
-.home-stat:nth-child(2) i { background: var(--p-soft) !important; }
-.home-stat:nth-child(3) i { background: var(--btn) !important; }
-.home-stat:nth-child(4) i { background: var(--p-bg-2) !important; }
+.home-stat > i:first-child { width: 44px; height: 44px; border-radius: 14px !important; display: grid; place-items: center; color: #fff !important; flex-shrink: 0; }
+.home-stat:nth-child(1) > i:first-child { background: var(--p-glow) !important; }
+.home-stat:nth-child(2) > i:first-child { background: var(--p-soft) !important; }
+.home-stat:nth-child(3) > i:first-child { background: var(--btn) !important; }
+.home-stat:nth-child(4) > i:first-child { background: var(--p-bg-2) !important; }
 .home-stat strong { color: #fff; font-size: 1.35rem; font-weight: 800; }
 .home-stat span { color: #94a3b8; }
-.home-stat .fa-chevron-right { margin-left: auto; background: none !important; width: auto !important; height: auto !important; color: #64748b !important; }
+.home-stat .fa-chevron-right { margin-left: auto; background: none !important; width: auto !important; height: auto !important; border-radius: 0 !important; color: #94a3b8 !important; font-size: .85rem; }
 .home-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .home-stack { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .home-split-card { min-height: 148px; border-radius: 18px; padding: 14px; background: var(--surface-container); color: var(--text-primary); display: flex; flex-direction: column; justify-content: center; }

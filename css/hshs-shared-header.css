@@ -29,7 +29,8 @@ body.has-mobile-shell .navbar-container.hshs-topbar {
 }
 
 .navbar .logo .brand-school { color: #e2e8f0 !important; }
-.navbar .logo .brand-mark { color: var(--p-glow, #3b82f6) !important; }
+.navbar .logo .brand-name { color: #fff !important; font-weight: 800; font-size: 1.05rem; line-height: 1.15; white-space: nowrap; }
+.navbar .logo .brand-mark { color: var(--p-glow, #3b82f6) !important; flex-shrink: 0; }
 .navbar .logo i { color: var(--p-glow, #3b82f6) !important; }
 
 .navbar .nav-actions,
@@ -153,8 +154,43 @@ body.has-mobile-shell .navbar-container.hshs-topbar {
   cursor: pointer;
 }
 
+.navbar .profile-icon,
+.navbar .hshs-top-account {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  text-decoration: none !important;
+  background: var(--p-surface, rgba(255,255,255,.1)) !important;
+  border: 1px solid rgba(255,255,255,.2) !important;
+  color: #f4f7ff !important;
+  flex-shrink: 0 !important;
+}
+.navbar .profile-icon img,
+.navbar .hshs-top-account img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.navbar .hshs-top-account-initial {
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+}
+.navbar .profile-icon i,
+.navbar .hshs-top-account i {
+  font-size: 0.95rem;
+  color: #f4f7ff;
+}
+
 @media (max-width: 420px) {
   .hshs-session-chip em { display: none; }
 }
-
-@media (max-width:1024px){ .navbar .profile-icon{display:none!important} }

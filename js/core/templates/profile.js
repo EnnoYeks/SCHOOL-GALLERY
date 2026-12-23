@@ -39,7 +39,7 @@
       </section>
 
       <nav class="pf-tabs" role="tablist" aria-label="Profile content">
-        <button class="on" data-tab="posts" type="button"><i class="fas fa-grid-2"></i><span>Posts</span></button>
+        <button class="on" data-tab="posts" type="button"><i class="fas fa-border-all"></i><span>Posts</span></button>
         <button data-tab="photos" type="button"><i class="fas fa-image"></i><span>Photos</span></button>
         <button data-tab="videos" type="button"><i class="fas fa-play"></i><span>Videos</span></button>
         <button data-tab="likes" type="button"><i class="far fa-heart"></i><span>Likes</span></button>

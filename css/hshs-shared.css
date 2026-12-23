@@ -235,3 +235,164 @@ body.has-mobile-shell .navbar,
 .gallery-head h1 { margin:0; font-size:1.4rem; font-weight:650; }
 .gallery-head .gallery-btn-primary { width:auto; padding:8px 14px; border-radius:999px; }
 .gallery-hero, .gallery-pill, .gallery-hero-actions { display:none; }
+
+/* Swipeable bottom nav bar containing all app pages + pinned Post button */
+@media (max-width: 1024px) {
+  html body .mobile-tabbar.is-swipeable {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0 !important;
+    padding: 4px 8px 4px 6px !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    overflow: hidden !important;
+    justify-content: flex-start !important;
+    border-radius: 24px !important;
+    background: color-mix(in srgb, var(--p-bg, #071433) 90%, transparent) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 10px 30px rgba(2, 6, 18, 0.42) !important;
+    backdrop-filter: blur(18px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-rail {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    padding: 0 8px 0 4px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 20px), transparent 100%);
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-rail::-webkit-scrollbar {
+    display: none;
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a {
+    flex: 0 0 auto !important;
+    min-width: 60px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 4px 10px !important;
+    border-radius: 14px !important;
+    scroll-snap-align: center;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    color: rgba(232, 239, 255, 0.72) !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+    background: transparent !important;
+    transition: background 180ms ease, color 180ms ease, transform 160ms ease !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a:active {
+    transform: scale(0.94) !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a .tab-ico,
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a .tab-fa {
+    width: 19px;
+    height: 19px;
+    font-size: 16px !important;
+    line-height: 19px;
+    display: grid;
+    place-items: center;
+    color: inherit !important;
+    -webkit-text-fill-color: currentColor !important;
+    background: none !important;
+    filter: none !important;
+    opacity: 0.92 !important;
+    transform: none !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a .tab-label {
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+    color: inherit !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a.active {
+    background: var(--secondary-container, rgba(91, 140, 255, 0.22)) !important;
+    color: var(--on-secondary-container, #f5f7ff) !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a.active .tab-ico,
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a.active .tab-fa {
+    opacity: 1 !important;
+    color: var(--on-secondary-container, #f5f7ff) !important;
+    -webkit-text-fill-color: var(--on-secondary-container, #f5f7ff) !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-post-slot {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 2px 0 8px;
+    margin-left: 4px;
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-post-slot button.tab-upload {
+    flex: 0 0 auto !important;
+    width: 56px !important;
+    min-width: 56px !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    max-height: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    color: #f5f7ff !important;
+    overflow: visible !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tab-upload-btn {
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    aspect-ratio: 1 / 1 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    display: grid !important;
+    place-items: center !important;
+    box-sizing: border-box !important;
+    animation: none !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tab-upload-btn::before {
+    display: none !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tab-upload-btn .tab-cloud {
+    width: 20px !important;
+    height: 20px !important;
+    flex-shrink: 0 !important;
+    display: block !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-post-slot .tab-label {
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    line-height: 1.05 !important;
+    letter-spacing: 0.01em !important;
+    white-space: nowrap !important;
+    color: rgba(245, 247, 255, 0.9) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a {
+    transition: none !important;
+  }
+}

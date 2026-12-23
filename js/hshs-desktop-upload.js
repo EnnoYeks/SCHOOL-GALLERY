@@ -12,16 +12,10 @@
   }
 
   function openStudio() {
-    if (typeof window.__hshsOpenUploadForPage === 'function') {
-      window.__hshsOpenUploadForPage(location.pathname);
-      return;
-    }
-    if (typeof window.__hshsOpenUpload === 'function') {
-      window.__hshsOpenUpload();
-      return;
-    }
-    var fallback = document.getElementById('openUploadStudio');
-    if (fallback) fallback.click();
+    var dest = typeof window.__hshsUploadDestinationFromPath === 'function'
+      ? window.__hshsUploadDestinationFromPath(location.pathname)
+      : null;
+    location.assign(dest ? '/upload?from=' + encodeURIComponent(dest) : '/upload');
   }
 
   function mountNavButton() {

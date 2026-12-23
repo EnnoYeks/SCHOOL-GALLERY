@@ -14,7 +14,7 @@
     var b = basePath();
     return R().el('nav', { className: 'navbar' }, [
       R().el('div', { className: 'navbar-container' }, [
-        R().el('div', { className: 'logo' }, [R().el('span', { className: 'brand-mark' }, [R().el('img', { src: 'https://hawthorne-scribner.ac.ug/wp-content/uploads/2024/12/Hawthorne-Scribner-Badge-png-768x771.png', alt: 'Hawthorne Scribner High School badge', width: 44, height: 44 })]), R().el('div', { className: 'brand-lockup' }, [R().el('span', { className: 'brand-school', text: 'Hawthorne Scribner High School' }), R().el('span', { className: 'brand-mark', text: 'HSHS World' })])]),
+        R().el('div', { className: 'logo' }, [R().el('span', { className: 'brand-mark' }, [R().el('img', { src: 'https://hawthorne-scribner.ac.ug/wp-content/uploads/2024/12/Hawthorne-Scribner-Badge-png-768x771.png', alt: 'Hawthorne Scribner High School badge', width: 44, height: 44 })]), R().el('div', { className: 'brand-lockup' }, [R().el('span', { className: 'brand-school', text: 'Hawthorne Scribner High School' }), R().el('span', { className: 'brand-name', text: 'HSHS World' })])]),
         R().el('div', { className: 'search-container' }, [
           R().icon('fa-search'),
           R().el('input', { type: 'text', className: 'search-input', id: 'searchInput', placeholder: 'Search' }),
@@ -30,6 +30,7 @@
         ]),
         R().el('div', { className: 'nav-actions' }, [
           R().el('div', { className: 'notification-icon' }, [R().icon('fa-bell'), R().el('span', { className: 'notification-badge', id: 'notificationBadge', text: '0' })]),
+          R().el('a', { href: '/profile', className: 'profile-icon hshs-top-account', id: 'topAccountBtn', 'aria-label': 'Account', title: 'Account' }, [R().icon('fa-user')]),
           R().el('a', { href: '/settings', className: 'hshs-settings-btn theme-toggle', id: 'hshsSettingsBtn', title: 'Settings' }, [R().icon('fa-gear')]),
           R().el('button', { className: 'mobile-menu-toggle', id: 'mobileMenuToggle', type: 'button' }, [R().icon('fa-bars')])
         ])

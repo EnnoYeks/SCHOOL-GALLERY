@@ -102,15 +102,13 @@
       tab.setAttribute('aria-selected', active ? 'true' : 'false');
     });
     if (!state.items.length) {
+      feed.hidden = false;
       if (state.feed !== 'following' && !state.all.length) {
-        feed.hidden = true;
-        feed.innerHTML = '';
+        feed.innerHTML = '<div class="buzz-state buzz-empty"><i class="fas fa-film" aria-hidden="true"></i><strong>No Vibe clips yet</strong><small>Short campus videos shared by students will show up here.</small><button type="button" data-buzz-action="retry">Refresh feed</button></div>';
         attachObserver();
         return;
       }
-      feed.hidden = false;
-      var following = state.feed === 'following';
-      feed.innerHTML = '<div class="buzz-state buzz-empty"><strong>Your Following feed is quiet</strong><small>Follow creators to see their new campus moments here.</small><button type="button" data-buzz-action="feed" data-feed="discover">Explore Discover</button></div>';
+      feed.innerHTML = '<div class="buzz-state buzz-empty"><i class="fas fa-user-group" aria-hidden="true"></i><strong>Your Following feed is quiet</strong><small>Follow creators to see their new campus moments here.</small><button type="button" data-buzz-action="feed" data-feed="discover">Explore Discover</button></div>';
       attachObserver();
       return;
     }

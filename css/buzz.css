@@ -6,8 +6,8 @@
   --hshs-vibe-line: rgba(148, 163, 184, 0.22);
   --hshs-vibe-text: #f8fafc;
   --hshs-vibe-muted: #94a3b8;
-  --hshs-vibe-accent: #7c3aed;
-  --hshs-vibe-accent-2: #eab308;
+  --hshs-vibe-accent: var(--primary, #7C5CFF);
+  --hshs-vibe-accent-2: #5B3FE8;
   --hshs-vibe-rail: rgba(15, 23, 42, 0.74);
   --hshs-vibe-glass: rgba(15, 23, 42, 0.44);
 }
@@ -76,9 +76,9 @@ html, body {
 }
 
 .vibe-switch.is-on {
-  background: linear-gradient(135deg, var(--hshs-vibe-accent), var(--hshs-vibe-accent-2));
+  background: var(--primary, #6342EB);
   color: #fff;
-  box-shadow: 0 10px 24px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 8px 20px rgba(99, 66, 235, 0.36);
 }
 
 .vibe-switch:active {
@@ -87,17 +87,21 @@ html, body {
 
 .buzz-studio {
   position: relative;
-  width: 42px;
-  height: 42px;
-  border: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(158, 134, 255, 0.35);
   border-radius: 14px;
   display: grid;
   place-items: center;
-  color: #0b1220 !important;
-  background: linear-gradient(145deg, #fff, #e8eefc) !important;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  color: #fff !important;
+  background: var(--primary, #6342EB) !important;
+  box-shadow: 0 8px 22px rgba(99, 66, 235, 0.32);
+  font-size: 1rem;
   cursor: pointer;
+  transition: transform 150ms ease, filter 150ms ease;
 }
+.buzz-studio:hover { filter: brightness(1.08); }
+.buzz-studio:active { transform: scale(0.96); }
 
 .buzz-feed {
   display: flex;
@@ -234,42 +238,44 @@ html, body {
   display: grid;
   place-items: center;
   text-align: center;
-  gap: 8px;
-  min-height: 220px;
-  padding: 24px 20px;
+  gap: 10px;
+  min-height: 240px;
+  padding: 28px 22px;
   border-radius: 24px;
-  background: linear-gradient(135deg, rgba(17, 24, 39, 0.85), rgba(30, 64, 175, 0.65));
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  color: #e2e8f0;
+  background: linear-gradient(155deg, rgba(124, 92, 255, 0.14), rgba(26, 32, 51, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #F3F4F8;
 }
 
 .buzz-state i {
   font-size: 2rem;
-  opacity: 0.9;
+  color: #B6A3FF;
+  opacity: 0.95;
 }
 
 .buzz-state strong {
-  display: block;
-  font-size: 1.05rem;
-  color: #fff;
+  font-size: 1.12rem;
+  font-weight: 800;
 }
 
 .buzz-state small {
-  display: block;
-  font-size: 0.76rem;
-  line-height: 1.55;
-  color: rgba(226, 232, 240, 0.8);
+  max-width: 290px;
+  color: #A6ADC8;
+  font-size: 0.88rem;
+  line-height: 1.45;
 }
 
 .buzz-state button {
-  margin-top: 4px;
+  margin-top: 6px;
+  min-height: 42px;
+  padding: 0 20px;
   border: 0;
-  border-radius: 999px;
-  padding: 10px 14px;
-  font: inherit;
-  font-weight: 800;
-  background: rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: var(--primary, #6342EB);
   color: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
   cursor: pointer;
 }
 

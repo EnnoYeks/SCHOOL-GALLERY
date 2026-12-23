@@ -42,9 +42,9 @@
   }
 
   function redirectAfterAuth() {
-    var next = new URLSearchParams(location.search).get('next');
-    var dest = next || '/';
-    location.assign(dest);
+    var next = new URLSearchParams(location.search).get('next') || '';
+    var safe = next && next.charAt(0) === '/' && next.charAt(1) !== '/' && !/^\/\\/.test(next) ? next : '/';
+    location.assign(safe);
   }
 
   function showPanel(name) {
@@ -116,6 +116,14 @@
     }
   }
 
+  function setBusy(btn, busy) {
+    if (!btn) return;
+    btn.disabled = !!busy;
+    btn.classList.toggle('is-loading', !!busy);
+    if (busy) btn.setAttribute('aria-busy', 'true');
+    else btn.removeAttribute('aria-busy');
+  }
+
   async function handleLogin(e) {
     e.preventDefault();
     var form = e.target;
@@ -124,8 +132,7 @@
     var identifier = ($('#loginId') || {}).value || '';
     var password = ($('#loginPassword') || {}).value || '';
     if (!password || password.length < 6) return msg(box, 'Password must be at least 6 characters.');
-    if (submit) submit.disabled = true;
-    var inline = window.HshsLoading && HshsLoading.inline ? HshsLoading.inline(submit.parentNode || form, 'sm') : null;
+    setBusy(submit, true);
     msg(box, '', true);
     try {
       var email = await resolveEmail(identifier);
@@ -137,8 +144,7 @@
     } catch (err) {
       msg(box, friendlyError(err));
     } finally {
-      if (inline) inline.hide();
-      if (submit) submit.disabled = false;
+      setBusy(submit, false);
     }
   }
 
@@ -156,8 +162,7 @@
     if (!email || email.indexOf('@') === -1) return msg(box, 'Enter a valid email.');
     if (password.length < 6) return msg(box, 'Password must be at least 6 characters.');
     if (password !== confirm) return msg(box, 'Passwords do not match.');
-    if (submit) submit.disabled = true;
-    var inline = window.HshsLoading && HshsLoading.inline ? HshsLoading.inline(submit.parentNode || e.target, 'sm') : null;
+    setBusy(submit, true);
     msg(box, '', true);
     window.__hshsSigningUp = true;
     try {
@@ -173,9 +178,8 @@
     } catch (err) {
       msg(box, friendlyError(err));
     } finally {
-      if (inline) inline.hide();
       window.__hshsSigningUp = false;
-      if (submit) submit.disabled = false;
+      setBusy(submit, false);
     }
   }
 
@@ -185,8 +189,7 @@
     var submit = e.target.querySelector('[type="submit"]');
     var email = (($('#resetEmail') || {}).value || '').trim().toLowerCase();
     if (!email || email.indexOf('@') === -1) return msg(box, 'Enter the email on your account.');
-    if (submit) submit.disabled = true;
-    var inline = window.HshsLoading && HshsLoading.inline ? HshsLoading.inline(submit.parentNode || e.target, 'sm') : null;
+    setBusy(submit, true);
     msg(box, '', true);
     try {
       var api = await ensureApi();
@@ -195,8 +198,7 @@
     } catch (err) {
       msg(box, friendlyError(err));
     } finally {
-      if (inline) inline.hide();
-      if (submit) submit.disabled = false;
+      setBusy(submit, false);
     }
   }
 

@@ -311,7 +311,13 @@
     document.addEventListener('click', function (e) {
       var t = e.target.closest('#openUploadStudio, #galleryShareBtn, #uploadVideoBtn, .tab-upload, .vibe-upload, [data-open-studio], .js-open-studio, a[href="#upload"]');
       if (!t) return;
-      gateUploadClick(e);
+      var dest = typeof window.__hshsUploadDestinationFromPath === 'function'
+        ? window.__hshsUploadDestinationFromPath(location.pathname)
+        : null;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+      location.assign(dest ? '/upload?from=' + encodeURIComponent(dest) : '/upload');
     }, true);
   }
 

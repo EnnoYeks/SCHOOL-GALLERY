@@ -1,7 +1,6 @@
 /**
- * Replace bottom "More" grip with account/profile icon.
- * Top navbar profile avatar is hidden via CSS on mobile.
- * Tapping still opens the More sheet (profile sits at top of that sheet).
+ * Sync the top bar account/profile icon beside notifications with the active user avatar.
+ * Bottom bar now holds all app pages in a swipeable rail.
  */
 (function () {
   if (window.__hshsNavAccountTab) return;
@@ -10,17 +9,21 @@
   function guestPic() {
     return 'data:image/svg+xml,' + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
-      '<circle cx="32" cy="32" r="32" fill="#1d4ed8"/>' +
-      '<circle cx="32" cy="24" r="10" fill="white"/>' +
-      '<path d="M14 54c4-12 14-18 18-18s14 6 18 18" fill="white"/></svg>'
+      '<circle cx="32" cy="32" r="32" fill="#1e293b"/>' +
+      '<circle cx="32" cy="24" r="10" fill="#e2e8f0"/>' +
+      '<path d="M14 54c4-12 14-18 18-18s14 6 18 18" fill="#e2e8f0"/></svg>'
     );
   }
 
   function avatarUrl() {
     try {
-      if (window.auth && window.auth.currentUser) {
-        var u = window.auth.currentUser;
-        if (u.photoURL) return u.photoURL;
+      if (window.auth && window.auth.currentUser && !window.auth.currentUser.isAnonymous && window.auth.currentUser.photoURL) {
+        return window.auth.currentUser.photoURL;
+      }
+    } catch (e) {}
+    try {
+      if (window.hshsAuthUser && !window.hshsAuthUser.isAnonymous && window.hshsAuthUser.photoURL) {
+        return window.hshsAuthUser.photoURL;
       }
     } catch (e) {}
     try {
@@ -29,63 +32,32 @@
         if (p.profilePhoto || p.photoURL || p.avatar) return p.profilePhoto || p.photoURL || p.avatar;
       }
     } catch (e) {}
-    return guestPic();
+    return '';
   }
 
-  function styleAccountTab(a) {
-    if (!a) return;
+  function syncTopAccount() {
+    var btn = document.querySelector('.navbar #topAccountBtn, .navbar a.profile-icon, .navbar .hshs-top-account');
+    if (!btn) return;
     var pic = avatarUrl();
-    // Already styled with this picture? Do nothing (this stops the loop).
-    if (a.dataset.accountTab === '1' && a.dataset.accountPic === pic) return;
-    a.dataset.accountTab = '1';
-    a.dataset.accountPic = pic;
-    a.setAttribute('aria-label', 'Account');
-    a.setAttribute('title', 'Account');
-    a.textContent = '';
-    var wrap = document.createElement('span');
-    wrap.className = 'tab-account-pic';
-    wrap.setAttribute('aria-hidden', 'true');
+    if (!pic) return;
+    if (btn.dataset.accountTabPic === pic) return;
+    btn.dataset.accountTabPic = pic;
+    btn.textContent = '';
     var img = document.createElement('img');
     img.src = pic;
     img.alt = '';
-    wrap.appendChild(img);
-    a.appendChild(wrap);
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('error', function () { img.src = guestPic(); }, { once: true });
+    btn.appendChild(img);
   }
 
-  function ensureCss() {
-    if (document.getElementById('hshs-account-tab-css')) return;
-    var s = document.createElement('style');
-    s.id = 'hshs-account-tab-css';
-    s.textContent =
-      '.mobile-tabbar a[data-tab="more"] .tab-account-pic{' +
-      'display:grid;place-items:center;width:28px;height:28px;border-radius:50%;' +
-      'overflow:hidden;border:1.5px solid rgba(255,255,255,.35);background:#1d4ed8}' +
-      '.mobile-tabbar a[data-tab="more"] .tab-account-pic img{' +
-      'width:100%;height:100%;object-fit:cover;display:block}' +
-      '.mobile-tabbar a[data-tab="more"].active .tab-account-pic{' +
-      'border-color:#7dd3fc;box-shadow:0 0 0 2px rgba(56,189,248,.25)}';
-    document.head.appendChild(s);
-  }
-
-  function tick() {
-    ensureCss();
-    var more = document.querySelector('.mobile-tabbar a[data-tab="more"], .mobile-tabbar #openMoreSheet');
-    if (more) styleAccountTab(more);
-  }
-
-  var queued = false;
-  var obs = new MutationObserver(function () {
-    if (queued) return;
-    queued = true;
-    setTimeout(function () { queued = false; tick(); }, 150);
-  });
   function watch() {
-    tick();
-    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+    syncTopAccount();
+    document.addEventListener('hshs:auth', syncTopAccount);
+    document.addEventListener('hshs:profile', syncTopAccount);
+    document.addEventListener('hshs:page', syncTopAccount);
+    setTimeout(syncTopAccount, 600);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch, { once: true });
   else watch();
-  document.addEventListener('hshs:auth', tick);
-  document.addEventListener('hshs:profile', tick);
-  setInterval(tick, 1500);
 })();

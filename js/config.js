@@ -3,7 +3,7 @@
 // ============================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
-import { getFirestore } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+import { initializeFirestore, getFirestore } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 import {
   getAuth,
   onAuthStateChanged,
@@ -24,7 +24,16 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-export const firestore = getFirestore(app);
+let firestore;
+try {
+  firestore = initializeFirestore(app, {
+    experimentalAutoDetectLongPolling: true,
+    useFetchStreams: false
+  });
+} catch (e) {
+  firestore = getFirestore(app);
+}
+export { firestore };
 export const auth = getAuth(app);
 
 // Supabase — database only (auth stays on Firebase, media stays on R2)

@@ -52,10 +52,11 @@ html.hshs-nav-scrolled .brand-school { color: var(--p-glow) !important; }
 .home-empty i { font-size: 1.6rem; color: var(--p-glow); }
 .home-stat { transition: transform 180ms ease, box-shadow 180ms ease; }
 .home-stat:hover { transform: translateY(-2px); }
-.home-stat i { background: color-mix(in srgb, var(--p-glow) 22%, transparent) !important; color: var(--p-mist) !important; }
-.home-stat:nth-child(2) i { background: color-mix(in srgb, var(--p-soft) 28%, transparent) !important; color: var(--p-mist) !important; }
-.home-stat:nth-child(3) i { background: color-mix(in srgb, var(--btn) 28%, transparent) !important; color: var(--btn-ink) !important; }
-.home-stat:nth-child(4) i { background: color-mix(in srgb, var(--p-bg-2) 55%, transparent) !important; color: var(--p-mist) !important; }
+.home-stat > i:first-child { background: color-mix(in srgb, var(--p-glow) 22%, transparent) !important; color: var(--p-mist) !important; }
+.home-stat:nth-child(2) > i:first-child { background: color-mix(in srgb, var(--p-soft) 28%, transparent) !important; color: var(--p-mist) !important; }
+.home-stat:nth-child(3) > i:first-child { background: color-mix(in srgb, var(--btn) 28%, transparent) !important; color: var(--btn-ink) !important; }
+.home-stat:nth-child(4) > i:first-child { background: color-mix(in srgb, var(--p-bg-2) 55%, transparent) !important; color: var(--p-mist) !important; }
+.home-stat .fa-chevron-right { background: none !important; width: auto !important; height: auto !important; margin-left: auto; color: #94a3b8 !important; font-size: 0.85rem; }
 .home-trend-item { display: grid !important; grid-template-columns: 56px 42px 1fr; gap: 10px; align-items: center; text-decoration: none; color: inherit; padding: 12px !important; }
 .home-trend-thumb { width: 56px; height: 56px; border-radius: 8px; background: var(--p-bg-2) center/cover no-repeat; }
 .home-trend-rank { width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center; background: color-mix(in srgb,var(--p-glow) 16%,transparent); color: var(--p-glow) !important; font-size: .72rem; font-weight: 800; }

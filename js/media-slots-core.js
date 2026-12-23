@@ -263,7 +263,7 @@ export function renderSlot(key, container, suppliedSlot, options = {}) {
   container.dataset.mediaSlotKey = key;
   container.dataset.mediaSlotLayout = slot.layout || "grid";
   container.style.setProperty("--hshs-slot-aspect", slot.aspect_ratio || slot.aspectRatio || "16/9");
-  if (key !== "home_hero") container.style.aspectRatio = slot.aspect_ratio || slot.aspectRatio || "16/9";
+  if (key !== "home_hero" && key !== "home_featured") container.style.aspectRatio = slot.aspect_ratio || slot.aspectRatio || "16/9";
   container.setAttribute("aria-busy", "false");
   if (key === "home_hero" && container.classList.contains("vibe-hero-photos")) return renderHomeHero(container, items);
   if (key === "home_featured" && container.id === "featuredGrid") return renderHomeFeatured(container, slot, items);

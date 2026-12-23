@@ -537,4 +537,7 @@ class Database {
 }
 
 export const db = new Database();
+if (typeof window !== "undefined") {
+    window.db = db;
+}
 export default db;

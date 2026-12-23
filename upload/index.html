@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en" class="hshs-ready">
+<head>
+<script>
+(function(){try{var raw=sessionStorage.getItem('hshs.palette.v1');var id=raw&&JSON.parse(raw).id;document.documentElement.setAttribute('data-palette',id||'royal-sapphire');}catch(e){document.documentElement.setAttribute('data-palette','royal-sapphire');}})();
+</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5">
+  <meta name="theme-color" content="#0B0E17">
+  <meta name="description" content="Share photos and videos on HSHS World.">
+  <title>Create · HSHS World</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Outfit:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/hshs-palettes.css?v=261203ui2">
+  <link rel="stylesheet" href="/css/hshs-upload-page.css?v=261223mod1">
+</head>
+<body class="up-body">
+  <!-- Dedicated polite screen-reader milestone announcer (never placed on progressbar) -->
+  <div id="upAnnouncer" class="up-sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Minimal native-feeling app bar + razor-thin progress rail -->
+  <header class="up-header">
+    <div class="up-header-inner">
+      <a href="/gallery" class="up-back-link" id="upBackLink">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i>
+        <span>Back</span>
+      </a>
+      <span class="up-step-heading" id="upTopTitle">New post</span>
+      <div class="up-account" id="upAccount" hidden></div>
+    </div>
+    <div class="up-rail" id="upStepper" aria-label="Upload progress">
+      <div class="up-rail-fill" id="upRailFill" style="width:25%"></div>
+    </div>
+  </header>
+
+  <main class="up-main" id="uploadPageRoot">
+    <!-- Restorable draft notice -->
+    <div class="up-notice" id="upDraftBar" hidden role="region" aria-label="Saved draft">
+      <span>Resume your unfinished caption?</span>
+      <div class="up-notice-actions">
+        <button type="button" class="up-text-btn" id="upRestoreDraft">Restore</button>
+        <button type="button" class="up-text-btn is-muted" id="upDiscardDraft">Discard</button>
+      </div>
+    </div>
+
+    <!-- Guest sign-in notice (non-blocking until final publish) -->
+    <div class="up-notice" id="upAuthBanner" hidden role="region" aria-label="Sign in to publish">
+      <div class="up-notice-copy">
+        <strong>Sign in when you're ready to post</strong>
+        <span>Edit and write now, then sign in to share.</span>
+      </div>
+      <a class="up-btn-soft" id="upSignInBtn" href="/login?next=%2Fupload">Sign in</a>
+    </div>
+
+    <!-- Error / status alert -->
+    <div class="up-alert" id="upAlert" hidden role="alert"></div>
+
+    <!-- Hidden inputs (library + native device camera fallback) -->
+    <input id="upFileInput" class="up-sr-only" type="file" accept="image/*,video/*" multiple>
+    <input id="upNativeCamInput" class="up-sr-only" type="file" accept="image/*" capture="environment">
+
+    <form id="upForm" novalidate>
+      <!-- ══ STEP 1: MEDIA ══ -->
+      <section class="up-panel is-active" id="upStep1" data-step="1" aria-labelledby="upHeading1">
+        <div
+          class="up-dropzone"
+          id="upDropzone"
+          role="button"
+          tabindex="0"
+          aria-label="Choose photos or a video to share, or drag and drop here"
+        >
+          <div class="up-drop-glow" aria-hidden="true"></div>
+          <div class="up-drop-icon" aria-hidden="true">
+            <i class="fas fa-plus"></i>
+          </div>
+          <h1 id="upHeading1">Share a moment</h1>
+          <p class="up-subtitle">Pick photos or a video, or capture one live.</p>
+          <div class="up-drop-actions">
+            <button type="button" class="up-btn-primary" id="upBrowseBtn">
+              <i class="fas fa-images" aria-hidden="true"></i>
+              <span>Choose media</span>
+            </button>
+            <button type="button" class="up-btn-secondary" id="upCameraBtn">
+              <i class="fas fa-camera" aria-hidden="true"></i>
+              <span>Camera</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ STEP 2: PREVIEW & VISUAL EDIT ══ -->
+      <section class="up-panel" id="upStep2" data-step="2" hidden aria-labelledby="upHeading2">
+        <h1 id="upHeading2" class="up-sr-only">Preview and edit</h1>
+
+        <div class="up-stage" id="upStage">
+          <img id="upPreviewImg" alt="" hidden>
+          <video id="upPreviewVideo" playsinline controls preload="metadata" hidden></video>
+          <button
+            type="button"
+            class="up-stage-remove"
+            id="upRemoveActiveBtn"
+            aria-label="Remove item"
+            title="Remove item"
+          >
+            <i class="fas fa-trash-can" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <!-- Photo editor: visual filter thumbnails + clean crop rail -->
+        <div class="up-edit-rails" id="upPhotoEditor" hidden>
+          <div class="up-rail-row" role="group" aria-label="Crop">
+            <button type="button" data-crop="original" class="up-chip is-on">Original</button>
+            <button type="button" data-crop="1:1" class="up-chip">1:1</button>
+            <button type="button" data-crop="4:5" class="up-chip">4:5</button>
+            <button type="button" data-crop="16:9" class="up-chip">16:9</button>
+            <button type="button" data-crop="9:16" class="up-chip">9:16</button>
+          </div>
+
+          <div class="up-filter-strip" id="upFilterStrip" role="group" aria-label="Tone presets">
+            <button type="button" data-filter="none" class="up-f-tile is-on">
+              <span class="up-f-thumb"><img alt="" class="up-filter-none"></span>
+              <span>Natural</span>
+            </button>
+            <button type="button" data-filter="warm" class="up-f-tile">
+              <span class="up-f-thumb"><img alt="" class="up-filter-warm"></span>
+              <span>Warm</span>
+            </button>
+            <button type="button" data-filter="crisp" class="up-f-tile">
+              <span class="up-f-thumb"><img alt="" class="up-filter-crisp"></span>
+              <span>Crisp</span>
+            </button>
+            <button type="button" data-filter="mono" class="up-f-tile">
+              <span class="up-f-thumb"><img alt="" class="up-filter-mono"></span>
+              <span>Mono</span>
+            </button>
+            <button type="button" data-filter="cool" class="up-f-tile">
+              <span class="up-f-thumb"><img alt="" class="up-filter-cool"></span>
+              <span>Cool</span>
+            </button>
+            <button type="button" data-filter="sunset" class="up-f-tile">
+              <span class="up-f-thumb"><img alt="" class="up-filter-sunset"></span>
+              <span>Sunset</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Video cover frame rail -->
+        <div class="up-cover-rail" id="upVideoEditor" hidden>
+          <div class="up-cover-thumb-wrap">
+            <img id="upCoverThumb" alt="Selected cover frame" hidden>
+            <span id="upCoverPlaceholder" class="up-cover-empty">Cover</span>
+          </div>
+          <div class="up-cover-controls">
+            <label class="up-cover-label" for="upCoverSlider">
+              <span>Cover frame</span>
+              <span id="upCoverTime">0.0s</span>
+            </label>
+            <input id="upCoverSlider" type="range" min="0" max="1" step="0.1" value="0">
+            <button type="button" class="up-text-btn" id="upCaptureCoverBtn">Use current frame</button>
+          </div>
+        </div>
+
+        <!-- Multi-photo strip (clean hairline separated) -->
+        <div class="up-queue-wrap" id="upQueueWrap">
+          <div class="up-queue-head">
+            <span class="up-queue-title" id="upQueueTitle">1 item</span>
+            <div class="up-queue-actions">
+              <button type="button" class="up-text-btn" id="upAddMoreBtn">Add more</button>
+              <button type="button" class="up-text-btn" id="upQueueCameraBtn">Camera</button>
+              <button type="button" class="up-text-btn is-muted" id="upClearAllBtn">Start over</button>
+            </div>
+          </div>
+          <div class="up-queue" id="upQueue" role="list" aria-label="Selected items"></div>
+        </div>
+
+        <div class="up-step-nav">
+          <button type="button" class="up-btn-secondary" data-step-back="1">Back</button>
+          <button type="button" class="up-btn-primary" id="upToCaptionBtn">
+            <span>Next</span>
+            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- ══ STEP 3: CAPTION (airy editorial layout, zero box-soup) ══ -->
+      <section class="up-panel" id="upStep3" data-step="3" hidden aria-labelledby="upHeading3">
+        <h1 id="upHeading3" class="up-sr-only">Write a caption</h1>
+
+        <div class="up-compose-layout">
+          <div class="up-summary-strip" id="upCaptionPreviewStrip"></div>
+
+          <div class="up-compose-fields">
+            <div class="up-inline-field">
+              <label for="upTitle" class="up-sr-only">Title</label>
+              <input
+                id="upTitle"
+                name="title"
+                type="text"
+                maxlength="120"
+                class="up-title-input"
+                placeholder="Add a title…"
+                autocomplete="off"
+              >
+              <span class="up-counter" id="upTitleCount">0/120</span>
+            </div>
+
+            <div class="up-inline-field is-tall">
+              <label for="upCaption" class="up-sr-only">Caption</label>
+              <textarea
+                id="upCaption"
+                name="caption"
+                rows="6"
+                maxlength="2000"
+                class="up-caption-input"
+                placeholder="Write a caption… use #hashtags or @mentions"
+              ></textarea>
+              <span class="up-counter" id="upCaptionCount">0/2000</span>
+            </div>
+
+            <details class="up-alt-disclosure">
+              <summary>Add accessibility description</summary>
+              <div class="up-alt-inner">
+                <label for="upAltText" class="up-sr-only">Accessibility description</label>
+                <input
+                  id="upAltText"
+                  name="altText"
+                  type="text"
+                  maxlength="150"
+                  placeholder="Briefly describe what's in this photo or video"
+                  autocomplete="off"
+                >
+                <span class="up-counter" id="upAltCount">0/150</span>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="up-step-nav">
+          <button type="button" class="up-btn-secondary" data-step-back="2">Back</button>
+          <button type="button" class="up-btn-primary" id="upToPostBtn">
+            <span>Next</span>
+            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- ══ STEP 4: WHERE TO POST & PUBLISH ══ -->
+      <section class="up-panel" id="upStep4" data-step="4" hidden aria-labelledby="upHeading4">
+        <div class="up-summary-strip" id="upPostPreviewStrip"></div>
+
+        <div class="up-section">
+          <h1 id="upHeading4" class="up-section-title">Where should this appear?</h1>
+          <div class="up-dest-grid" id="upDestGrid" role="group" aria-labelledby="upHeading4"></div>
+          <p class="up-hint" id="upDestHint">Choose one or more spaces.</p>
+        </div>
+
+        <div class="up-row-2 up-section-hairline">
+          <div class="up-select-field">
+            <label for="upCategory">Category</label>
+            <select id="upCategory" name="category">
+              <option value="events">Events</option>
+              <option value="campus">Campus life</option>
+              <option value="sports">Sports</option>
+              <option value="academics">Academics</option>
+              <option value="arts">Arts &amp; music</option>
+              <option value="clubs">Clubs &amp; houses</option>
+              <option value="celebrations">Celebrations</option>
+            </select>
+          </div>
+          <div class="up-select-field">
+            <label for="upEvent">Event</label>
+            <select id="upEvent" name="eventId">
+              <option value="">None</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Upload progress panel -->
+        <div class="up-progress-card" id="upProgressCard" hidden>
+          <div class="up-progress-top">
+            <strong id="upProgressTitle">Sharing your post</strong>
+            <span class="up-progress-pct" id="upProgressPct">0%</span>
+          </div>
+          <div
+            class="up-progress-track"
+            role="progressbar"
+            aria-labelledby="upProgressTitle"
+            aria-describedby="upProgressDetail"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            id="upProgressBar"
+          >
+            <div class="up-progress-fill" id="upProgressFill"></div>
+          </div>
+          <div class="up-progress-foot">
+            <span id="upProgressDetail">Getting ready…</span>
+            <button type="button" class="up-text-btn is-danger" id="upCancelBtn">Cancel</button>
+          </div>
+        </div>
+
+        <div class="up-step-nav">
+          <button type="button" class="up-btn-secondary" data-step-back="3" id="upStep4BackBtn">Back</button>
+          <button type="submit" class="up-btn-primary up-btn-publish" id="upPublishBtn" disabled>
+            <i class="fas fa-paper-plane" aria-hidden="true"></i>
+            <span id="upPublishLabel">Publish</span>
+          </button>
+        </div>
+      </section>
+    </form>
+
+    <!-- ══ SUCCESS VIEW ══ -->
+    <section class="up-success" id="upSuccess" hidden role="status">
+      <div class="up-success-icon" aria-hidden="true">
+        <i class="fas fa-check"></i>
+      </div>
+      <h2 id="upSuccessTitle">Published to HSHS World</h2>
+      <p id="upSuccessCopy">Your moment is live for campus.</p>
+      <div class="up-success-actions">
+        <a href="/gallery" class="up-btn-primary" id="upViewPostLink">View in Gallery</a>
+        <button type="button" class="up-btn-secondary" id="upUploadAnotherBtn">Share another</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Live camera modal -->
+  <div class="up-cam-overlay" id="upCamOverlay" hidden role="dialog" aria-modal="true" aria-label="Camera">
+    <div class="up-cam-sheet">
+      <div class="up-cam-top">
+        <button type="button" class="up-cam-icon-btn" id="upCamCloseBtn" aria-label="Close camera">
+          <i class="fas fa-xmark" aria-hidden="true"></i>
+        </button>
+        <div class="up-cam-modes" role="group" aria-label="Camera mode">
+          <button type="button" data-cam-mode="photo" class="is-on">Photo</button>
+          <button type="button" data-cam-mode="video">Video</button>
+        </div>
+        <button type="button" class="up-cam-icon-btn" id="upCamFlipBtn" aria-label="Switch camera">
+          <i class="fas fa-camera-rotate" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="up-cam-stage" id="upCamStage">
+        <video id="upCamVideo" playsinline muted autoplay></video>
+        <div class="up-cam-flash" id="upCamFlash" aria-hidden="true"></div>
+        <div class="up-cam-focus" id="upCamFocus" hidden aria-hidden="true"></div>
+        <div class="up-cam-timer" id="upCamTimer" hidden>00:00</div>
+        <div class="up-cam-note" id="upCamNote" hidden></div>
+
+        <div class="up-cam-loading" id="upCamLoading" hidden>
+          <span class="up-spinner" aria-hidden="true"></span>
+          <span>Starting camera…</span>
+        </div>
+
+        <div class="up-cam-error" id="upCamError" hidden>
+          <i class="fas fa-video-slash" aria-hidden="true"></i>
+          <strong id="upCamErrorTitle">Camera unavailable</strong>
+          <p id="upCamErrorCopy">Open your device camera directly or choose from your library.</p>
+          <div class="up-cam-error-actions">
+            <button type="button" class="up-btn-primary" id="upCamNativeBtn">
+              <i class="fas fa-camera" aria-hidden="true"></i>
+              <span>Open device camera</span>
+            </button>
+            <button type="button" class="up-btn-secondary" id="upCamFallbackBtn">Choose from device</button>
+            <button type="button" class="up-text-btn" id="upCamRetryBtn">Try live camera again</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="up-cam-controls">
+        <button type="button" class="up-cam-pill-btn" id="upCamPickBtn">
+          <i class="fas fa-images" aria-hidden="true"></i>
+          <span>Library</span>
+        </button>
+        <button type="button" class="up-shutter" id="upCamShutterBtn" aria-label="Take photo" disabled></button>
+        <button type="button" class="up-cam-pill-btn" id="upCamDeviceBtn" aria-label="Use device camera">
+          <i class="fas fa-mobile-screen" aria-hidden="true"></i>
+          <span>Native</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Real HSHS World backend wiring -->
+  <script type="module" src="/js/config.js?v=261202ui2"></script>
+  <script type="module" src="/js/db.js?v=261223up2"></script>
+  <script defer src="/js/storage.js?v=261202ui2"></script>
+  <script defer src="/js/hshs-palettes.js?v=261203ui2"></script>
+  <script defer src="/js/pages/upload.js?v=261223mod1"></script>
+</body>
+</html>
