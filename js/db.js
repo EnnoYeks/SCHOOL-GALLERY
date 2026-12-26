@@ -5,7 +5,7 @@
 // ============================================
 
 import { supabase, supabaseSocial, auth, firestore } from "./config.js";
-import { collection, doc, getDoc, setDoc, addDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+import { collection, doc, getDoc, setDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 
 const HSHS_R2_PUBLIC_BASE = "https://pub-cf880c90c5ff4ca697baac59284a6024.r2.dev";
 
@@ -777,24 +777,31 @@ class Database {
         const chat = snapshot.data() || {};
         const members = Array.isArray(chat.memberIds) ? chat.memberIds : (Array.isArray(chat.members) ? chat.members : []);
         if (!members.includes(user.uid)) throw new Error("You are not a member of this conversation.");
-        const message = {
-            text,
-            senderId: user.uid,
-            senderName: String(payload.senderName || user.displayName || "HSHS Student").slice(0, 80),
-            status: "sent",
-            kind: "text",
-            clientId: String(payload.clientId || ("c" + Date.now())).slice(0, 100),
-            createdAt: serverTimestamp()
-        };
-        await addDoc(collection(firestore, "chats", id, "messages"), message);
+        const clientId = String(payload && payload.clientId || ("c" + Date.now())).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 100);
+        if (!clientId) throw new Error("Message ID is invalid.");
+        const messageRef = doc(firestore, "chats", id, "messages", clientId);
+        const existingMessage = await getDoc(messageRef);
+        if (!existingMessage.exists()) {
+            await setDoc(messageRef, {
+                text,
+                senderId: user.uid,
+                senderName: String(payload.senderName || user.displayName || "HSHS Student").slice(0, 80),
+                status: "sent",
+                kind: "text",
+                clientId,
+                createdAt: serverTimestamp()
+            });
+        }
         const update = {
             lastMessage: text.slice(0, 120),
             lastSenderId: user.uid,
             updatedAt: serverTimestamp()
         };
-        members.filter(member => member && member !== user.uid).forEach(member => {
-            update["unread." + member] = increment(1);
-        });
+        if (!existingMessage.exists()) {
+            members.filter(member => member && member !== user.uid).forEach(member => {
+                update["unread." + member] = increment(1);
+            });
+        }
         await updateDoc(chatRef, update);
         return true;
     }
