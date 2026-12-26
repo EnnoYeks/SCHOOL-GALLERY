@@ -6,6 +6,7 @@ const worker = fs.readFileSync("worker/hshs-r2-sign.js", "utf8");
 const db = fs.readFileSync("js/db.js", "utf8");
 const migration = fs.readFileSync("supabase/migrations/20261210000000_security_hardening_rls_and_public_profiles.sql", "utf8");
 const commentsMigration = fs.readFileSync("supabase/migrations/20261210010000_unified_comments_security.sql", "utf8");
+const firestoreRules = fs.readFileSync("firestore.rules", "utf8");
 
 test("student publishing is authenticated and server-owned", () => {
   assert.match(worker, /url\.pathname === "\/content" && request\.method === "POST"/);
@@ -44,6 +45,21 @@ test("search binds user text through ilike instead of interpolating into or filt
   assert.match(db, /endAt\(lower \+ "\\uf8ff"\)/);
   assert.match(db, /doc\(firestore, "userIndex", "username_" \+ handle\)/);
   assert.doesNotMatch(db, /\.or\(\x60title\.ilike\.\$\{pattern\}/);
+});
+
+test("likes, saves and follows use authenticated Firebase identity", () => {
+  assert.match(db, /async hasLiked\(itemId, itemType = "post"\)/);
+  assert.match(db, /async toggleLike\(itemId, itemType = "post"\)/);
+  assert.match(db, /async toggleSave\(itemId\)/);
+  assert.match(db, /async listSaved\(\)/);
+  assert.match(db, /async listLikes\(\)/);
+  assert.match(db, /async toggleFollow\(targetId\)/);
+  assert.match(db, /async followCounts\(uid\)/);
+  assert.match(firestoreRules, /match \/saves\/\{id\}/);
+  assert.match(firestoreRules, /request\.resource\.data\.userId == request\.auth\.uid/);
+  assert.match(firestoreRules, /request\.resource\.data\.type in \['post', 'photo', 'video'\]/);
+  assert.match(firestoreRules, /allow delete: if signedIn\(\) && resource\.data\.userId == request\.auth\.uid/);
+  assert.ok(firestoreRules.trimEnd().endsWith("}"));
 });
 
 test("RLS migration protects profiles and removes browser writes", () => {
