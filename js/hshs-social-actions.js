@@ -23,7 +23,9 @@
             if (card.getAttribute('data-post-id')) return card.getAttribute('data-post-id');
             var canonicalVideoId = card.getAttribute('data-video-id');
             if (canonicalVideoId) { card.setAttribute('data-post-id', canonicalVideoId); return canonicalVideoId; }
-            var raw = card.getAttribute('data-photo-id') || (card.querySelector('.post-title,.photo-title,.vibe-feat .meta b,.vibe-row .copy b,h1,h2,h3,h4') && card.querySelector('.post-title,.photo-title,.vibe-feat .meta b,.vibe-row .copy b,h1,h2,h3,h4').textContent) || '';
+            var canonicalPhotoId = card.getAttribute('data-photo-id');
+            if (canonicalPhotoId) { card.setAttribute('data-post-id', canonicalPhotoId); return canonicalPhotoId; }
+            var raw = (card.querySelector('.post-title,.photo-title,.vibe-feat .meta b,.vibe-row .copy b,h1,h2,h3,h4') && card.querySelector('.post-title,.photo-title,.vibe-feat .meta b,.vibe-row .copy b,h1,h2,h3,h4').textContent) || '';
             raw = String(raw).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
             if (!raw) return null;
             var prefix = card.classList.contains('vibe-feat') || card.classList.contains('vibe-row') ? 'legacy-video-' : 'legacy-post-';
