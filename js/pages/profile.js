@@ -245,6 +245,10 @@
     var u = await resolveViewed();
     viewCache = u;
     mediaCache = [];
+    savedIdsCache = [];
+    likedIdsCache = [];
+    savedMediaCache = [];
+    likedMediaCache = [];
     followingThem = false;
     paintHeader(u);
     if (!u) return;
