@@ -5,7 +5,7 @@
 // ============================================
 
 import { supabase, supabaseSocial, auth, firestore } from "./config.js";
-import { collection, doc, getDoc, setDoc, updateDoc, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 
 const HSHS_R2_PUBLIC_BASE = "https://pub-cf880c90c5ff4ca697baac59284a6024.r2.dev";
 
@@ -555,11 +555,15 @@ class Database {
         }
     }
 
-    requireChatUser() {
+    requireSignedInUser() {
         const user = auth?.currentUser;
-        if (!user || user.isAnonymous) throw new Error("Sign in with your HSHS account to use chat.");
-        if (!firestore) throw new Error("Chat service is not configured.");
+        if (!user || user.isAnonymous) throw new Error("Sign in with your HSHS account to continue.");
+        if (!firestore) throw new Error("Firebase service is not configured.");
         return user;
+    }
+
+    requireChatUser() {
+        return this.requireSignedInUser();
     }
 
     mapPublicProfile(row) {
@@ -868,6 +872,156 @@ class Database {
             },
             error => callback({}, error)
         );
+    }
+
+    socialItemType(value) {
+        const type = String(value || "post").toLowerCase();
+        if (type === "posts") return "post";
+        if (type === "photos") return "photo";
+        if (type === "videos") return "video";
+        if (!["post", "photo", "video"].includes(type)) throw new Error("Invalid content type.");
+        return type;
+    }
+
+    socialDocId(uid, type, itemId) {
+        return String(uid) + "__" + String(type) + "__" + encodeURIComponent(String(itemId));
+    }
+
+    async hasLiked(itemId, itemType = "post") {
+        const user = this.requireSignedInUser();
+        const id = String(itemId || "").trim();
+        if (!id) return false;
+        const type = this.socialItemType(itemType);
+        const snap = await getDoc(doc(firestore, "likes", this.socialDocId(user.uid, type, id)));
+        return snap.exists() && snap.data().userId === user.uid;
+    }
+
+    async isLiked(itemId, itemType = "post") {
+        return this.hasLiked(itemId, itemType);
+    }
+
+    async addLike(itemId, itemType = "post") {
+        const user = this.requireSignedInUser();
+        const id = String(itemId || "").trim();
+        if (!id || id.length > 180) throw new Error("Invalid content item.");
+        const type = this.socialItemType(itemType);
+        await setDoc(doc(firestore, "likes", this.socialDocId(user.uid, type, id)), {
+            userId: user.uid,
+            itemId: id,
+            type,
+            createdAt: serverTimestamp()
+        });
+        return true;
+    }
+
+    async removeLike(itemId, itemType = "post") {
+        const user = this.requireSignedInUser();
+        const id = String(itemId || "").trim();
+        if (!id) return false;
+        const type = this.socialItemType(itemType);
+        const ref = doc(firestore, "likes", this.socialDocId(user.uid, type, id));
+        const snap = await getDoc(ref);
+        if (!snap.exists() || snap.data().userId !== user.uid) return false;
+        await deleteDoc(ref);
+        return true;
+    }
+
+    async toggleLike(itemId, itemType = "post") {
+        const liked = await this.hasLiked(itemId, itemType);
+        if (liked) await this.removeLike(itemId, itemType);
+        else await this.addLike(itemId, itemType);
+        const id = String(itemId || "").trim();
+        const type = this.socialItemType(itemType);
+        const snap = await getDocs(query(collection(firestore, "likes"), where("itemId", "==", id)));
+        const likes = snap.docs.filter(item => (item.data() || {}).type === type).length;
+        return { ok: true, liked: !liked, likes };
+    }
+
+    async isSaved(itemId) {
+        const user = this.requireSignedInUser();
+        const id = String(itemId || "").trim();
+        if (!id) return false;
+        const ref = doc(firestore, "saves", this.socialDocId(user.uid, "item", id));
+        const snap = await getDoc(ref);
+        return snap.exists() && snap.data().userId === user.uid;
+    }
+
+    async toggleSave(itemId) {
+        const user = this.requireSignedInUser();
+        const id = String(itemId || "").trim();
+        if (!id || id.length > 180) throw new Error("Invalid content item.");
+        const ref = doc(firestore, "saves", this.socialDocId(user.uid, "item", id));
+        const snap = await getDoc(ref);
+        if (snap.exists() && snap.data().userId === user.uid) {
+            await deleteDoc(ref);
+            return { ok: true, saved: false };
+        }
+        await setDoc(ref, { userId: user.uid, itemId: id, createdAt: serverTimestamp() });
+        return { ok: true, saved: true };
+    }
+
+    async listSaved() {
+        const user = this.requireSignedInUser();
+        const snap = await getDocs(query(collection(firestore, "saves"), where("userId", "==", user.uid)));
+        return snap.docs.map(item => item.data().itemId).filter(Boolean);
+    }
+
+    async listLikes() {
+        const user = this.requireSignedInUser();
+        const snap = await getDocs(query(collection(firestore, "likes"), where("userId", "==", user.uid)));
+        return snap.docs.map(item => item.data().itemId).filter(Boolean);
+    }
+
+    async isFollowing(targetId) {
+        const user = this.requireSignedInUser();
+        const target = String(targetId || "").trim();
+        if (!target || target === user.uid) return false;
+        const ref = doc(firestore, "follows", user.uid + "_" + target);
+        const snap = await getDoc(ref);
+        return snap.exists() && snap.data().followerId === user.uid;
+    }
+
+    async toggleFollow(targetId) {
+        const user = this.requireSignedInUser();
+        const target = String(targetId || "").trim();
+        if (!target || target === user.uid) return { ok: false, error: "Choose another HSHS account.", following: false };
+        const ref = doc(firestore, "follows", user.uid + "_" + target);
+        const snap = await getDoc(ref);
+        if (snap.exists() && snap.data().followerId === user.uid) {
+            await deleteDoc(ref);
+            return { ok: true, following: false };
+        }
+        await setDoc(ref, { followerId: user.uid, followingId: target, createdAt: serverTimestamp() });
+        return { ok: true, following: true };
+    }
+
+    async followCounts(uid) {
+        const target = String(uid || "").trim();
+        if (!target) return { followers: 0, following: 0 };
+        this.requireSignedInUser();
+        const [followers, following] = await Promise.all([
+            getDocs(query(collection(firestore, "follows"), where("followingId", "==", target))),
+            getDocs(query(collection(firestore, "follows"), where("followerId", "==", target)))
+        ]);
+        return { followers: followers.size, following: following.size };
+    }
+
+    async listFollowers(uid) {
+        const target = String(uid || "").trim();
+        if (!target) return [];
+        this.requireSignedInUser();
+        const snap = await getDocs(query(collection(firestore, "follows"), where("followingId", "==", target)));
+        const ids = snap.docs.map(item => item.data().followerId).filter(Boolean);
+        return (await Promise.all(ids.map(id => this.getUser(id)))).filter(Boolean);
+    }
+
+    async listFollowing(uid) {
+        const target = String(uid || "").trim();
+        if (!target) return [];
+        this.requireSignedInUser();
+        const snap = await getDocs(query(collection(firestore, "follows"), where("followerId", "==", target)));
+        const ids = snap.docs.map(item => item.data().followingId).filter(Boolean);
+        return (await Promise.all(ids.map(id => this.getUser(id)))).filter(Boolean);
     }
 
     async getAuthenticatedUid() {
