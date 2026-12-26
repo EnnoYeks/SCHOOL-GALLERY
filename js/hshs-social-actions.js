@@ -20,14 +20,11 @@
     }
     function stableLegacyId(card) {
         try {
-            if (card.getAttribute('data-post-id')) return card.getAttribute('data-post-id');
-            var canonicalId = card.getAttribute('data-id');
-            if (canonicalId) { card.setAttribute('data-post-id', canonicalId); return canonicalId; }
-            var canonicalVideoId = card.getAttribute('data-video-id');
-            if (canonicalVideoId) { card.setAttribute('data-post-id', canonicalVideoId); return canonicalVideoId; }
-            var canonicalPhotoId = card.getAttribute('data-photo-id');
-            if (canonicalPhotoId) { card.setAttribute('data-post-id', canonicalPhotoId); return canonicalPhotoId; }
-            return null;
+            var id = card.getAttribute('data-post-id') || card.getAttribute('data-id') ||
+                card.getAttribute('data-video-id') || card.getAttribute('data-photo-id') || '';
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return null;
+            card.setAttribute('data-post-id', id);
+            return id;
         } catch (e) { return null; }
     }
     function socialType(post) {
