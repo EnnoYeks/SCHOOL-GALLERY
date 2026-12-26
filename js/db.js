@@ -744,12 +744,12 @@ class Database {
             callback([], error);
         };
         const stopPrimary = onSnapshot(
-            query(collection(firestore, "chats"), where("memberIds", "array-contains", user.uid), limit(100)),
+            query(collection(firestore, "chats"), where("memberIds", "array-contains", user.uid), orderBy("updatedAt", "desc"), limit(100)),
             snap => { primary.clear(); snap.docs.forEach(item => primary.set(item.id, { id: item.id, data: item.data() || {} })); publish(); },
             onError
         );
         const stopLegacy = onSnapshot(
-            query(collection(firestore, "chats"), where("members", "array-contains", user.uid), limit(100)),
+            query(collection(firestore, "chats"), where("members", "array-contains", user.uid), orderBy("updatedAt", "desc"), limit(100)),
             snap => { legacy.clear(); snap.docs.forEach(item => legacy.set(item.id, { id: item.id, data: item.data() || {} })); publish(); },
             onError
         );
@@ -761,8 +761,8 @@ class Database {
         const id = String(chatId || "");
         if (!id) throw new Error("Choose a conversation first.");
         return onSnapshot(
-            query(collection(firestore, "chats", id, "messages"), orderBy("createdAt", "asc"), limit(150)),
-            snap => callback(snap.docs.map(item => ({ id: item.id, ...(item.data() || {}) }))),
+            query(collection(firestore, "chats", id, "messages"), orderBy("createdAt", "desc"), limit(150)),
+            snap => callback(snap.docs.slice().reverse().map(item => ({ id: item.id, ...(item.data() || {}) }))),
             error => callback([], error)
         );
     }
