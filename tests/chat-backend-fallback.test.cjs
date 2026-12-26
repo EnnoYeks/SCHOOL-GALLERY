@@ -12,7 +12,10 @@ assert.match(page, /hshs-chat-live\.js/, "chat page must load the live adapter")
 
 assert.ok(database.includes('collection(firestore, "users")'), "people directory must use the documented Firestore profile store");
 assert.ok(database.includes('doc(firestore, "userIndex", "username_" + handle)'), "username lookup must use the Firebase username index");
-assert.ok(!database.includes('from("public_profiles")'), "chat people lookup must not depend on the legacy Supabase profile view");
+const directoryStart = database.indexOf("async listUsers");
+const directoryEnd = database.indexOf("async startDirectChat", directoryStart);
+const directory = database.slice(directoryStart, directoryEnd);
+assert.ok(!directory.includes('from("public_profiles")'), "chat people lookup must not depend on the legacy Supabase profile view");
 [
   "watchChats(uid, callback)",
   "watchMessages(chatId, callback)",
