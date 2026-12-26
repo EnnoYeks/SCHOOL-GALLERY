@@ -15,7 +15,8 @@ def test_admin_ui_requires_worker_verified_admin():
     assert "var me = await g.adminApi.me()" in source
     assert "me && me.admin === true" in source  # deny unless the Worker explicitly confirms admin=true
     assert "Sign in required" in source
-    assert "You do not have permission" in source
+    assert "Administrator access required" in source
+    assert "Could not verify admin access" in source
 
 
 def test_admin_browser_has_no_direct_supabase_writes():
