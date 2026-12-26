@@ -2,7 +2,7 @@
   'use strict';
   if (g.__hshsProfilePageModule) return;
   g.__hshsProfilePageModule = true;
-  var PAGE = 'profile', tab = 'posts', viewCache = null, mediaCache = [], followingThem = false, savedIdsCache = [], likedIdsCache = [];
+  var PAGE = 'profile', tab = 'posts', viewCache = null, mediaCache = [], followingThem = false, savedIdsCache = [], likedIdsCache = [], savedMediaCache = [], likedMediaCache = [];
 
   function isPage() {
     try {
@@ -169,11 +169,8 @@
     var list = mediaCache.slice();
     if (tab === 'photos') list = list.filter(function (p) { return !isVideo(p); });
     if (tab === 'videos') list = list.filter(isVideo);
-    if (tab === 'likes') list = list.filter(function (p) { return likedIdsCache.indexOf(p.id) !== -1; });
-    if (tab === 'saved') {
-      var ids = savedIds();
-      list = list.filter(function (p) { return ids.indexOf(p.id) !== -1; });
-    }
+    if (tab === 'likes') list = likedMediaCache.slice();
+    if (tab === 'saved') list = savedMediaCache.slice();
     if (!list.length) {
       var empty = tab === 'saved' ? 'Nothing saved yet' : (tab === 'likes' ? 'No liked moments yet' : (tab === 'videos' ? 'No videos yet' : 'No posts yet'));
       var share = '';
@@ -258,13 +255,23 @@
         var socialLists = await Promise.all([g.db.listSaved(), g.db.listLikes()]);
         savedIdsCache = socialLists[0] || [];
         likedIdsCache = socialLists[1] || [];
+        var socialMedia = await Promise.all([
+          g.db.getMediaByIds(savedIdsCache),
+          g.db.getMediaByIds(likedIdsCache)
+        ]);
+        savedMediaCache = socialMedia[0] || [];
+        likedMediaCache = socialMedia[1] || [];
       } else {
         savedIdsCache = [];
         likedIdsCache = [];
+        savedMediaCache = [];
+        likedMediaCache = [];
       }
     } catch (e) {
       savedIdsCache = [];
       likedIdsCache = [];
+      savedMediaCache = [];
+      likedMediaCache = [];
     }
     var counts = { followers: 0, following: 0 };
     try { if (api && api.followCounts) counts = await api.followCounts(u.uid); } catch (e) {}
