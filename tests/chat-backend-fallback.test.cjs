@@ -9,6 +9,10 @@ const config = fs.readFileSync("js/config.js", "utf8");
 
 assert.match(config, /initializeFirestore|\bgetFirestore\b/, "Firebase Firestore must be initialized");
 assert.match(page, /hshs-chat-live\.js/, "chat page must load the live adapter");
+
+assert.ok(database.includes('collection(firestore, "users")'), "people directory must use the documented Firestore profile store");
+assert.ok(database.includes('doc(firestore, "userIndex", "username_" + handle)'), "username lookup must use the Firebase username index");
+assert.ok(!database.includes('from("public_profiles")'), "chat people lookup must not depend on the legacy Supabase profile view");
 [
   "watchChats(uid, callback)",
   "watchMessages(chatId, callback)",
@@ -34,5 +38,8 @@ assert.ok(rules.includes("'lastSenderId'"), "chat rules must allow last-message 
 assert.ok(rules.includes("request.resource.data.status == 'sent'"), "chat rules must allow the active send contract");
 assert.ok(rules.includes("request.resource.data.status == 'read'"), "chat rules must allow read receipts");
 assert.ok(rules.includes("request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'updatedAt'])"), "campus room joins must only add membership fields");
+
+assert.ok(!rules.includes("matches("), "Firestore rules must not contain malformed multiline media match patterns");
+assert.ok(rules.trimEnd().endsWith("}"), "Firestore rules must end with a valid root block");
 
 console.log("Active Firestore chat contract and rules checks passed.");
