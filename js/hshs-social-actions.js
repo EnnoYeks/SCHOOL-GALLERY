@@ -21,6 +21,8 @@
     function stableLegacyId(card) {
         try {
             if (card.getAttribute('data-post-id')) return card.getAttribute('data-post-id');
+            var canonicalVideoId = card.getAttribute('data-video-id');
+            if (canonicalVideoId) { card.setAttribute('data-post-id', canonicalVideoId); return canonicalVideoId; }
             var raw = card.getAttribute('data-photo-id') || (card.querySelector('.post-title,.photo-title,.vibe-feat .meta b,.vibe-row .copy b,h1,h2,h3,h4') && card.querySelector('.post-title,.photo-title,.vibe-feat .meta b,.vibe-row .copy b,h1,h2,h3,h4').textContent) || '';
             raw = String(raw).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
             if (!raw) return null;
@@ -194,7 +196,8 @@
                 report.className = 'action-btn report-action';
                 report.textContent = 'Report';
                 report.setAttribute('data-hshs-report', '1');
-                report.setAttribute('data-report-table', post._table || post.table || (post.type === 'video' ? 'videos' : 'posts'));
+                var reportTable = post._table || post.table || (card.getAttribute('data-video-id') ? 'videos' : (card.getAttribute('data-photo-id') || post.type === 'photo' ? 'photos' : (post.type === 'video' ? 'videos' : 'posts')));
+                report.setAttribute('data-report-table', reportTable);
                 report.setAttribute('data-report-id', reportId);
                 report.setAttribute('data-report-author', ownerId);
                 actions.appendChild(report);
