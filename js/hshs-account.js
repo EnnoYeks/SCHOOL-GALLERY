@@ -254,16 +254,17 @@
         function wrapped(url, fromHistory) {
             try {
                 var next = new URL(url, location.href);
-                var file = window.HshsPaths ? HshsPaths.key(next.pathname) : (next.pathname.split('/').pop() || '').toLowerCase();
-                var extra = ['more.html', 'saved.html', 'notifications.html'];
+                var file = window.HshsPaths ? HshsPaths.key(next.pathname) : (next.pathname.split('/').pop() || '').toLowerCase().replace(/\.html$/, '');
+                var extra = ['more', 'saved', 'notifications'];
                 if (extra.indexOf(file) !== -1) {
-                    next.pathname = window.HshsPaths ? new URL(HshsPaths.href(file), location.origin).pathname : ('/' + file.replace(/\.html$/, '') + '/');
+                    next.pathname = window.HshsPaths ? new URL(HshsPaths.href(file), location.origin).pathname : ('/' + file + '/');
                     url = next.href;
                 }
             } catch (e) {}
             return orig(url, fromHistory);
         }
         wrapped.__accountWrapped = true;
+        if (orig.__authHard) wrapped.__authHard = true;
         window.__hshsNavigate = wrapped;
     }
     function retargetMore() {

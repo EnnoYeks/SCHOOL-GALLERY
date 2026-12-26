@@ -1,7 +1,16 @@
 (function (global) {
   'use strict';
   if (global.HshsRender) return;
-  function fadeSkeleton(root) { var sk = root && root.querySelector('.hshs-load-skel'); if (!sk || !sk.parentNode) return; sk.classList.add('is-leaving'); setTimeout(function(){ if(sk && sk.parentNode) sk.parentNode.removeChild(sk); }, 150); }
+  function fadeSkeleton(root) {
+    if (!root) return;
+    root.classList.remove('hshs-skeleton-active');
+    root.removeAttribute('aria-busy');
+    var sk = root.querySelector('.hshs-load-skel');
+    if (!sk || !sk.parentNode) return;
+    sk.classList.add('is-leaving');
+    sk.setAttribute('aria-hidden', 'true');
+    setTimeout(function () { if (sk && sk.parentNode) sk.parentNode.removeChild(sk); }, 160);
+  }
   function el(tag, attrs, children) {
     var node = document.createElement(tag);
     if (attrs) {

@@ -242,8 +242,8 @@ class NotificationManager {
     sendPushNotification(title, options = {}) {
         if ('Notification' in window && Notification.permission === 'granted') {
             new Notification(title, {
-                icon: 'https://via.placeholder.com/128',
-                badge: 'https://via.placeholder.com/128',
+                icon: '/favicon.svg',
+                badge: '/favicon.svg',
                 ...options
             });
         }

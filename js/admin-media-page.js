@@ -23,6 +23,24 @@ const pageLabel = value => String(value || "other").replace(/[_-]/g, " ").replac
 const slotItems = () => state.items.filter(item => item.slot_key === selectedKey).sort((a,b) => Number(a.position)-Number(b.position));
 const getSlot = () => state.slots.find(slot => slot.key === selectedKey);
 
+let noticeTimer = 0;
+function showNotice(message, isError = true) {
+  let el = document.getElementById("mm-notice");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "mm-notice";
+    el.setAttribute("role", isError ? "alert" : "status");
+    el.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:2000;max-width:min(360px,calc(100vw - 32px));padding:12px 16px;border-radius:12px;font:600 0.88rem/1.4 'Nunito',system-ui,sans-serif;color:#fff;border:1px solid rgba(255,255,255,0.14);box-shadow:0 12px 32px rgba(0,0,0,0.45);transition:opacity 180ms ease";
+    document.body.appendChild(el);
+  }
+  el.textContent = String(message || "");
+  el.style.background = isError ? "#991b1b" : "#1e293b";
+  el.style.opacity = "1";
+  el.hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { el.style.opacity = "0"; setTimeout(() => { el.hidden = true; }, 200); }, 4200);
+}
+
 async function request(method, body, query = "") {
   if (!currentUser) throw new Error("Sign in required");
   const token = await currentUser.getIdToken();
@@ -204,7 +222,7 @@ function wireItems() {
     const focal_y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
     request("POST", { action: "update-item", id: box.dataset.focal, focal_x, focal_y })
       .then(result => { state.items = state.items.map(item => item.id === result.data.id ? { ...item, ...result.data } : item); renderEditor(); })
-      .catch(error => alert(error.message));
+      .catch(error => showNotice(error.message));
   }));
   list.querySelectorAll(".mm-item").forEach(card => {
     card.addEventListener("dragstart", () => { draggedId = card.dataset.itemId; card.classList.add("is-dragging"); });
@@ -253,7 +271,7 @@ async function persistOrder(ordered, index) {
     renderEditor(); renderNavigation();
   } catch (error) {
     if (button) { button.disabled = false; button.textContent = "Retry"; }
-    alert("Reorder failed: " + error.message);
+    showNotice("Reorder failed: " + error.message);
   }
 }
 
@@ -404,7 +422,7 @@ function renderLibrary() {
     } catch (error) {
       button.disabled = false;
       button.title = error.message;
-      alert("Could not add media: " + error.message);
+      showNotice("Could not add media: " + error.message);
     }
   }));
 }

@@ -10,6 +10,9 @@
   };
   function hshsKey(path) {
     var p = String(path == null ? (location.pathname || "/") : path);
+    if (/^(?:https?:)?\/\//i.test(p)) {
+      try { p = new URL(p, location.origin).pathname; } catch (e) {}
+    }
     p = p.split("?")[0].split("#")[0];
     p = p.replace(/\\/g, "/");
     p = p.replace(/\/index\.html$/i, "/");
@@ -26,6 +29,12 @@
   }
   function hshsHref(name) {
     var raw = String(name || "");
+    if (/^(?:https?:)?\/\//i.test(raw)) {
+      try {
+        var u = new URL(raw, location.origin);
+        raw = u.pathname + u.search + u.hash;
+      } catch (e) {}
+    }
     var hash = "";
     var hi = raw.indexOf("#");
     if (hi !== -1) { hash = raw.slice(hi); raw = raw.slice(0, hi); }

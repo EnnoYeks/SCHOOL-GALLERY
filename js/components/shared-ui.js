@@ -25,11 +25,29 @@
     if (typeof global.__hshsMarkActive === 'function') {
       try { global.__hshsMarkActive(); return; } catch (e) {}
     }
-    var file = (window.HshsPaths ? (HshsPaths.key() === 'home' ? 'index.html' : HshsPaths.key() + '.html') : (location.pathname.split('/').pop() || 'index.html')).toLowerCase();
+    function keyOf(raw) {
+      if (!raw || raw.charAt(0) === '#') return '';
+      try {
+        var u = new URL(raw, location.href);
+        if (u.origin !== location.origin) return '';
+        raw = u.pathname;
+      } catch (e) {}
+      if (global.HshsPaths && typeof global.HshsPaths.key === 'function') return global.HshsPaths.key(raw);
+      var s = String(raw).split('?')[0].split('#')[0].replace(/\/+$/, '').split('/').pop() || 'home';
+      s = s.toLowerCase().replace(/\.html$/, '');
+      if (s === 'index') return 'home';
+      if (s === 'contat') return 'contact';
+      if (s === 'vibe' || s === 'clips' || s === 'shorts') return 'buzz';
+      if (s === 'studio') return 'videos';
+      return s;
+    }
+    var currentKey = keyOf(location.pathname || '/');
     document.querySelectorAll('.navbar .nav-link, .mobile-tabbar a').forEach(function (a) {
-      var href = (a.getAttribute('href') || '').split('/').pop().toLowerCase();
-      var on = href === file || ((file === 'index.html' || file === '') && (href === 'index.html' || href === ''));
+      var k = keyOf(a.getAttribute('href') || '');
+      var on = !!(k && k === currentKey);
       a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
     });
   }
   function closeMore() {

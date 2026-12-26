@@ -24,12 +24,18 @@
     if (!root) { root = document.createElement('div'); root.id = 'hshs-page'; document.body.appendChild(root); }
     document.documentElement.setAttribute('data-hshs-page', PAGE);
     var tpl = global.HshsTemplates && global.HshsTemplates[PAGE];
-    if (tpl) { if (global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl); else root.innerHTML = tpl; }
-    loadCss('css/trending.css'); loadCss('css/hshs-hub.css');
-    loadOnce(base() + 'js/trending.js?v=261002route1', 'hshs-leg-trending').then(function () {
+    if (tpl && !document.getElementById('trendingGrid')) { if (global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl); else root.innerHTML = tpl; }
+    loadCss('css/trending.css'); loadCss('css/hshs-hub.css'); loadCss('css/hshs-media-cards.css');
+    import(base() + 'js/trending.js?v=261225sw4').then(function () {
       if (typeof global.startTrending === 'function') global.startTrending();
       return loadOnce(base() + 'js/hshs-discover-ui.js?v=261002route1', 'hshs-discover');
-    }).then(function () { if (global.HshsDiscoverUi) global.HshsDiscoverUi.boot(); if (global.HshsRoute) global.HshsRoute.reveal(); });
+    }).then(function () {
+      if (global.HshsDiscoverUi) global.HshsDiscoverUi.boot();
+      if (global.HshsRoute) global.HshsRoute.reveal();
+    }).catch(function (err) {
+      console.error('[HSHS] Trending failed to load:', err);
+      if (global.HshsRoute) global.HshsRoute.reveal();
+    });
   }
   function boot() {
     function go() { if (!isPage()) return; if (!global.HshsRender) return; mount(); }

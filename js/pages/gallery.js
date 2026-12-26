@@ -548,7 +548,7 @@
     document.body.style.overflow = 'hidden';
     stage.innerHTML = item.type === 'video' && item._video
       ? '<video src="' + esc(item._video) + '" poster="' + esc(item._media) + '" controls autoplay playsinline></video>'
-      : '<img src="' + esc(item._media) + '" alt="' + esc(item.title) + '">';
+      : '<img src="' + esc(item._media) + '" alt="' + esc(item.title) + '" onerror="this.hidden=true;this.parentNode.classList.add(\'hshs-media-error\')">';
     var reportBtn = box.querySelector('[data-gv-act="report"]');
     var viewerUid = (window.hshsAuthUser && window.hshsAuthUser.uid) || '';
     var ownerId = String(item.authorId || item.author_id || '');

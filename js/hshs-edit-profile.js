@@ -316,10 +316,45 @@
       });
     }
 
+    function confirmSignOut() {
+      return new Promise(function (resolve) {
+        var old = document.getElementById('epConfirmSheet');
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        var wrap = document.createElement('div');
+        wrap.id = 'epConfirmSheet';
+        wrap.setAttribute('role', 'dialog');
+        wrap.setAttribute('aria-modal', 'true');
+        wrap.setAttribute('aria-labelledby', 'epConfirmTitle');
+        wrap.style.cssText = 'position:fixed;inset:0;z-index:2200;display:grid;place-items:center;padding:20px;background:rgba(4,7,15,0.72);backdrop-filter:blur(6px)';
+        wrap.innerHTML =
+          '<div style="width:min(360px,100%);padding:22px;border-radius:18px;background:var(--surface-container,#1A2033);border:1px solid rgba(255,255,255,0.1);color:var(--text-primary,#F3F4F8);box-shadow:0 20px 50px rgba(0,0,0,0.45)">' +
+            '<h3 id="epConfirmTitle" style="margin:0 0 8px;font-size:1.1rem;font-weight:800">Sign out?</h3>' +
+            '<p style="margin:0 0 18px;color:var(--text-secondary,#A6ADC8);font-size:0.92rem;line-height:1.5">You will need to sign back in to manage your profile on this device.</p>' +
+            '<div style="display:flex;justify-content:flex-end;gap:10px">' +
+              '<button type="button" data-ep-no style="min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,0.14);background:transparent;color:var(--text-primary,#F3F4F8);font-weight:700;cursor:pointer">Cancel</button>' +
+              '<button type="button" data-ep-yes style="min-height:40px;padding:0 18px;border-radius:999px;border:0;background:#dc2626;color:#fff;font-weight:700;cursor:pointer">Sign out</button>' +
+            '</div>' +
+          '</div>';
+        function done(ok) {
+          document.removeEventListener('keydown', onKey);
+          if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+          resolve(ok);
+        }
+        function onKey(e) { if (e.key === 'Escape') done(false); }
+        wrap.addEventListener('click', function (e) { if (e.target === wrap) done(false); });
+        wrap.querySelector('[data-ep-no]').addEventListener('click', function () { done(false); });
+        wrap.querySelector('[data-ep-yes]').addEventListener('click', function () { done(true); });
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(wrap);
+        wrap.querySelector('[data-ep-no]').focus();
+      });
+    }
+
     var signOutBtn = $('epSignOut');
     if (signOutBtn) {
       signOutBtn.addEventListener('click', async function () {
-        if (!confirm('Sign out of HSHS World on this device?')) return;
+        var ok = await confirmSignOut();
+        if (!ok) return;
         try {
           if (window.HshsAuthApi && window.HshsAuthApi.signOutUser) await window.HshsAuthApi.signOutUser();
           else if (window.auth && window.auth.signOut) await window.auth.signOut();

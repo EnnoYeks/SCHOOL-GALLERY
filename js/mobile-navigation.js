@@ -24,15 +24,6 @@
         var style = document.createElement('style');
         style.id = document.getElementById('hshs-page-swipe-css') ? 'hshs-page-swipe-inline' : 'hshs-page-swipe-css';
         style.textContent = `
-            #hshs-page,
-            body > main,
-            body > .page-content,
-            body > .content {
-                will-change: transform;
-                backface-visibility: hidden;
-                -webkit-backface-visibility: hidden;
-            }
-
             .hshs-swipe-dragging {
                 user-select: none !important;
                 -webkit-user-select: none !important;
@@ -64,7 +55,7 @@
 
         var script = document.createElement('script');
         script.id = 'hshs-page-swipe-script';
-        script.src = '/js/page-swipe.js';
+        script.src = '/js/page-swipe.js?v=261225sw4';
         script.onload = function () {
             document.documentElement.classList.add('hshs-page-swipe-ready');
         };

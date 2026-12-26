@@ -188,7 +188,7 @@
     grid.innerHTML = list.map(function (p, i) {
       var title = p.title || p.caption || '';
       return '<button class="pf-cell" type="button" data-open="' + i + '"><img src="' +
-        esc(mediaOf(p)) + '" alt="' + esc(title || 'Moment') + '" loading="lazy">' +
+        esc(mediaOf(p)) + '" alt="' + esc(title || 'Moment') + '" loading="lazy" onerror="this.hidden=true;this.parentNode.classList.add(\'hshs-media-error\')">' +
         (isVideo(p) ? '<i class="fas fa-play mark"></i>' : '') +
         (title ? '<span class="pf-card-title">' + esc(title) + '</span>' : '') +
         '<span class="likes">' + abbr(p.likes || 0) + '</span>' +
@@ -273,7 +273,7 @@
     var u = viewCache || me();
     if (!u) { goLogin(); return; }
     if (title) title.textContent = kind === 'followers' ? 'Followers' : 'Following';
-    list.innerHTML = '<div class="pf-empty">Loading...</div>';
+    list.innerHTML = '<div class="pf-empty" role="status" aria-label="Loading"><span class="hshs-inline-spin" aria-hidden="true"></span></div>';
     sheet.hidden = false;
     var rows = [];
     try {
@@ -303,7 +303,7 @@
         var cap = document.getElementById('pfModalCap');
         if (box && stage && post) {
           box.hidden = false;
-          stage.innerHTML = '<img src="' + esc(mediaOf(post)) + '" alt="">';
+          stage.innerHTML = '<img src="' + esc(mediaOf(post)) + '" alt="' + esc(post.title || post.caption || 'Moment') + '" onerror="this.hidden=true;this.parentNode.classList.add(\'hshs-media-error\')">';
           if (cap) cap.textContent = post.title || '';
         }
         return;

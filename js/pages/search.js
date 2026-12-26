@@ -70,9 +70,10 @@
     var user = String(u.username || '').replace(/^@/, '');
     var photo = u.photoURL || u.avatar || '';
     if (/^(blob:|data:)/i.test(String(photo || ''))) photo = '';
+    var ini = esc(name.charAt(0).toUpperCase() || 'S');
     var av = photo
-      ? '<img src="' + esc(photo) + '" alt="">'
-      : esc(name.charAt(0).toUpperCase());
+      ? '<img loading="lazy" src="' + esc(photo) + '" alt="" data-ini="' + ini + '" onerror="this.replaceWith(document.createTextNode(this.dataset.ini||\'S\'))">'
+      : ini;
     var line = '@' + user;
     if (u.classYear && u.classYear !== 'Campus') line += ' · ' + u.classYear;
     else if (u.house) line += ' · ' + u.house;
@@ -89,7 +90,7 @@
     var baseHref = window.HshsPaths ? HshsPaths.href(route) : (isVideo(p) ? '/videos/' : '/photos/');
     var href = baseHref + (p.id != null && p.id !== '' ? '?id=' + encodeURIComponent(p.id) : '?q=' + encodeURIComponent(p.title || ''));
     return '<a class="hs-cell" href="' + href + '" title="' + esc(p.title || 'Moment') + '">' +
-      (mediaOf(p) ? '<img src="' + esc(mediaOf(p)) + '" alt="" loading="lazy">' : '') +
+      (mediaOf(p) ? '<img src="' + esc(mediaOf(p)) + '" alt="' + esc(p.title || 'Moment') + '" loading="lazy" onerror="this.hidden=true;this.parentNode.classList.add(\'hshs-media-error\')">' : '') +
       (isVideo(p) ? '<i class="fas fa-play mark"></i>' : '') +
       '</a>';
   }

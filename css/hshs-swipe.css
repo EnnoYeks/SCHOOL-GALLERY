@@ -1,52 +1,67 @@
-/* Fixed-size slide deck — same width/height on every page */
+/* Smooth mobile page swipe deck + fixed incoming preview layer */
 @media (max-width: 1024px) {
   #hshs-swipe-stage {
     position: relative;
     width: 100%;
-    min-height: calc(100svh - 148px);
-    overflow: hidden;
+    min-height: 100%;
+    overflow-x: clip;
     touch-action: pan-y;
-    background: var(--bg-primary, #071433);
-  }
-  #hshs-page,
-  #hshs-swipe-next {
-    position: relative;
-    width: 100%;
-    min-height: calc(100svh - 148px);
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
     background: transparent;
   }
-  #hshs-swipe-next {
-    display: none;
-    pointer-events: none;
+  #hshs-page {
+    position: relative;
+    width: 100%;
+    min-height: calc(100svh - 72px);
+    background: transparent;
+    transform-origin: center top;
   }
   #hshs-swipe-stage.is-swiping #hshs-page,
-  #hshs-swipe-stage.is-swiping #hshs-swipe-next {
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: 100%;
-    overflow: hidden;
+  #hshs-swipe-stage.is-settling #hshs-page {
+    will-change: transform;
   }
-  #hshs-swipe-stage.is-swiping #hshs-swipe-next {
+  #hshs-swipe-stage.is-settling #hshs-page {
+    transition: transform 210ms cubic-bezier(0.22, 0.85, 0.36, 1);
+  }
+  #hshs-swipe-next {
+    position: fixed;
+    inset: 0;
+    z-index: 880;
+    display: none;
+    pointer-events: none;
+    overflow: hidden;
+    background: var(--bg-base, #0B0E17);
+    opacity: 0;
+    will-change: transform, opacity;
+    box-shadow: -16px 0 40px rgba(0, 0, 0, 0.35), 16px 0 40px rgba(0, 0, 0, 0.35);
+    padding-top: 56px;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+  #hshs-swipe-next.is-visible {
     display: block;
-    box-shadow: -12px 0 32px rgba(0,0,0,.18);
+  }
+  #hshs-swipe-next.is-settling {
+    transition: transform 210ms cubic-bezier(0.22, 0.85, 0.36, 1), opacity 210ms ease;
+  }
+  #hshs-swipe-next .hshs-load-skel {
+    position: relative !important;
+    inset: auto !important;
+    opacity: 1 !important;
+    pointer-events: none !important;
   }
   .mobile-tabbar,
   .navbar {
     transform: none !important;
   }
-  .mobile-tabbar a.active {
-    color: #eab308;
-  }
 }
 @media (min-width: 1025px) {
-  #hshs-swipe-next { display: none !important; }
+  #hshs-swipe-next {
+    display: none !important;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   #hshs-page,
   #hshs-swipe-next {
     transition: none !important;
+    will-change: auto !important;
   }
 }

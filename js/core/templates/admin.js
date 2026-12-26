@@ -355,40 +355,109 @@
 
     <!-- EVENTS / CALENDAR -->
     <section class="admin-workspace" data-admin-pane="events" hidden>
-      <div class="admin-work-grid">
+      <div class="admin-work-grid admin-events-grid">
         <section class="admin-panel">
           <div class="admin-panel-head">
             <div>
               <p class="admin-eyebrow">SCHOOL CALENDAR</p>
               <h2 id="evFormTitle">Add upcoming event</h2>
-              <p class="admin-muted">Create or edit campus events shown on Home and Events.</p>
+              <p class="admin-muted">Design events with cover art, date, time, venue, and notes. Changes show live on Home and Events.</p>
             </div>
+            <span class="admin-pill-state" id="evModeBadge" hidden>Editing</span>
           </div>
+
+          <div class="admin-ev-preview-wrap" aria-live="polite">
+            <span class="admin-ev-preview-label">Live card preview</span>
+            <article class="admin-ev-preview-card" id="evLiveCard">
+              <div class="admin-ev-preview-media" id="evPreviewMedia">
+                <span class="admin-ev-preview-date" id="evPreviewDate"><b>TBD</b><strong>&bull;</strong></span>
+                <span class="admin-ev-preview-cat" id="evPreviewCat">Campus</span>
+                <span class="admin-ev-preview-countdown" id="evPreviewCountdown" hidden></span>
+              </div>
+              <div class="admin-ev-preview-body">
+                <h3 id="evPreviewTitle">Event title</h3>
+                <p class="admin-ev-preview-meta" id="evPreviewMeta">Pick a date and location</p>
+                <p class="admin-ev-preview-desc" id="evPreviewDesc">Add a short description so students know what to expect.</p>
+              </div>
+            </article>
+          </div>
+
           <form class="admin-event-form" id="adminEventForm">
             <input type="hidden" id="evEditId">
-            <label>Event name<input id="evTitle" maxlength="160" placeholder="Event title" required></label>
-            <div class="admin-form-row">
+            <label>Event title<input id="evTitle" maxlength="160" placeholder="e.g. Annual Sports Day" required></label>
+
+            <div class="admin-form-row three">
               <label>Date<input id="evDate" type="date" required></label>
-              <label>Location<input id="evPlace" maxlength="160" placeholder="Campus"></label>
+              <label>Start time<input id="evTimeStart" type="time"></label>
+              <label>End time<input id="evTimeEnd" type="time"></label>
             </div>
-            <label>Cover image URL (optional)<input id="evCover" maxlength="600" placeholder="https://... or /assets/..."></label>
-            <div id="evCoverPreview" class="admin-event-cover-preview"></div>
-            <label>Description<textarea id="evDesc" rows="3" maxlength="2000" placeholder="Event schedule, dress code, or notes…"></textarea></label>
+
+            <div class="admin-form-row">
+              <label>Location / Venue<input id="evPlace" maxlength="160" placeholder="e.g. Main Playground, Campus"></label>
+              <label>Category
+                <select id="evCategory">
+                  <option value="Campus">Campus</option>
+                  <option value="Sports">Sports</option>
+                  <option value="Academics">Academics</option>
+                  <option value="Arts &amp; Music">Arts &amp; Music</option>
+                  <option value="Assembly">Assembly</option>
+                  <option value="Celebration">Celebration</option>
+                  <option value="Clubs">Clubs</option>
+                  <option value="Deadline">Deadline</option>
+                </select>
+              </label>
+            </div>
+
+            <label>Who can attend / dress code (optional)
+              <input id="evAudience" maxlength="140" placeholder="e.g. All classes (S1–S6) · House jerseys">
+            </label>
+
+            <div class="admin-ev-cover-box">
+              <div class="admin-ev-cover-head">
+                <span>Cover image (optional)</span>
+                <div class="admin-ev-cover-btns">
+                  <label class="admin-btn admin-btn-quiet admin-ev-upload-btn"><i class="fa-solid fa-cloud-arrow-up"></i> Upload cover<input id="evCoverFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>
+                  <button type="button" class="admin-btn admin-btn-quiet" id="evCoverClear" hidden>Remove</button>
+                </div>
+              </div>
+              <input id="evCover" maxlength="600" placeholder="Paste cover image URL (https://... or /assets/...)">
+              <div id="evCoverPreview" class="admin-event-cover-preview"></div>
+              <small class="admin-muted" id="evCoverNote">Upload JPG, PNG, or WebP directly to Cloudflare R2, or paste an image URL.</small>
+            </div>
+
+            <label>
+              <span class="admin-ev-desc-head"><span>Description &amp; schedule</span><small id="evDescCount">0 / 2000</small></span>
+              <textarea id="evDesc" rows="4" maxlength="1800" placeholder="Share highlights, schedule, what to bring, or special instructions…"></textarea>
+            </label>
+
             <div class="admin-inline-actions">
-              <button id="addEventBtn" class="admin-btn admin-btn-primary" type="submit">Add event</button>
+              <button id="addEventBtn" class="admin-btn admin-btn-primary" type="submit"><i class="fa-solid fa-calendar-plus"></i> Add event</button>
               <button id="cancelEventEdit" class="admin-btn admin-btn-quiet" type="button" hidden>Cancel edit</button>
             </div>
-            <p id="adminFeedback" class="admin-feedback" role="status"></p>
+            <p id="adminFeedback" class="admin-feedback" role="status" aria-live="polite"></p>
           </form>
         </section>
+
         <section class="admin-panel">
           <div class="admin-panel-head">
             <div>
               <p class="admin-eyebrow">SCHEDULE</p>
               <h2>All events</h2>
+              <p class="admin-muted">Tap Edit to update details, Duplicate to reuse a template, or Open to preview live.</p>
+            </div>
+            <span class="admin-pill-state" id="evListCount">0</span>
+          </div>
+
+          <div class="admin-ev-toolbar">
+            <div class="admin-search"><i class="fa-solid fa-magnifying-glass"></i><input id="evSearch" type="search" placeholder="Search events…"></div>
+            <div class="admin-ev-filters" role="tablist" aria-label="Filter events">
+              <button type="button" class="is-active" data-ev-filter="all">All</button>
+              <button type="button" data-ev-filter="upcoming">Upcoming</button>
+              <button type="button" data-ev-filter="past">Past</button>
             </div>
           </div>
-          <div id="eventsList" class="admin-event-list"><div class="admin-empty">Loading&hellip;</div></div>
+
+          <div id="eventsList" class="admin-event-list admin-ev-cards"><div class="admin-empty">Loading&hellip;</div></div>
         </section>
       </div>
     </section>

@@ -27,16 +27,25 @@
     if (!root) { root = document.createElement('div'); root.id = 'hshs-page'; document.body.appendChild(root); }
     document.documentElement.setAttribute('data-hshs-page', PAGE);
     var tpl = global.HshsTemplates && global.HshsTemplates[PAGE];
-    if (!tpl) return;
-    if (global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl); else root.innerHTML = tpl;
+    if (!tpl && !document.getElementById('videosContainer')) return;
+    if (tpl && !document.getElementById('videosContainer')) {
+      if (global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl); else root.innerHTML = tpl;
+    }
     loadCss('css/videos.css'); loadCss('css/vibe.css'); loadCss('css/hshs-hub.css'); loadCss('css/hshs-media-cards.css');
     loadOnce('/js/hshs-media-cards.js?v=261129media2', 'hshs-media-cards').then(function () {
       return loadOnce('/js/vibe-skel.js?v=261129media2', 'hshs-vibe-skel');
     }).then(function () {
       return import('/js/videos.js?v=261129media2');
     }).then(function () {
+      if (typeof global.startVideos === 'function') global.startVideos();
       return loadOnce('/js/hshs-discover-ui.js?v=261129media2', 'hshs-discover-ui');
-    }).then(function () { if (global.HshsDiscoverUi) global.HshsDiscoverUi.boot(); if (global.HshsRoute) global.HshsRoute.reveal(); });
+    }).then(function () {
+      if (global.HshsDiscoverUi) global.HshsDiscoverUi.boot();
+      if (global.HshsRoute) global.HshsRoute.reveal();
+    }).catch(function (err) {
+      console.error('[HSHS] Videos page failed to load:', err);
+      if (global.HshsRoute) global.HshsRoute.reveal();
+    });
   }
   function boot() {
     function go() { if (!isPage()) return; if (!global.HshsRender) return; mount(); }

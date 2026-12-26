@@ -1,162 +1,200 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>
-(function(){try{var raw=sessionStorage.getItem('hshs.palette.v1');var id=raw&&JSON.parse(raw).id;document.documentElement.setAttribute('data-palette',id||'royal-sapphire');}catch(e){document.documentElement.setAttribute('data-palette','royal-sapphire');}})();
-</script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5">
+  <meta name="theme-color" content="#0B0E17">
+  <meta name="description" content="The page you asked for could not be found on HSHS World.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script>(function(){try{var raw=sessionStorage.getItem('hshs.palette.v1');var id=raw&&JSON.parse(raw).id;document.documentElement.setAttribute('data-palette',id||'amethyst');}catch(e){document.documentElement.setAttribute('data-palette','amethyst');}})();</script>
   <title>Page not found · HSHS World</title>
-  <script>
-    (function () { window.__hshsBase = "/"; })();
-  </script>
-  <link id="hshs-page-css" rel="stylesheet">
-  <link id="hshs-glass-css" rel="stylesheet">
-  <script>
-    document.getElementById("hshs-page-css").href = window.__hshsBase + "css/foundation.css?v=260926allpages2";
-    document.getElementById("hshs-glass-css").href = window.__hshsBase + "css/hshs-glass.css?v=261106glass1";
-  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Outfit:wght@700;800&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/hshs-palettes.css?v=261212m3flat">
   <style>
-    html, body { background: #071433; margin: 0; }
-    #hshs-page { min-height: 100vh; background: #071433; opacity: 1 !important; visibility: visible !important; }
-    html:not(.hshs-ready) #hshs-page > :not(.hshs-load-skel) {
-      opacity: 0 !important;
-      visibility: hidden !important;
-    }
-    html.hshs-ready #hshs-page > :not(.hshs-load-skel) {
-      animation: hshs-pop-in 220ms ease;
-    }
-    @keyframes hshs-pop-in {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    .hshs-load-skel {
-      position: fixed;
-      inset: 0;
-      z-index: 5000;
-      min-height: 100vh;
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
       background:
-        radial-gradient(520px 280px at 50% 18%, rgba(212, 175, 55, 0.16), transparent 62%),
-        #071433;
-      overflow: hidden;
-      opacity: 1 !important;
-      visibility: visible !important;
+        radial-gradient(640px 360px at 50% -10%, color-mix(in srgb, var(--primary, #7C5CFF) 22%, transparent), transparent 65%),
+        var(--bg-base, #0B0E17);
+      color: var(--text-primary, #F3F4F8);
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
-    body:has(.hshs-load-skel) #hshs-boot { display: none !important; }
-    .hshs-load-skel::before,
-    .hshs-load-skel::after {
-      content: "";
-      position: absolute;
-      left: 16px;
-      right: 16px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.04);
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: max(28px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
     }
-    .hshs-load-skel::before { top: 88px; height: 148px; }
-    .hshs-load-skel::after {
-      top: 252px;
-      height: 72px;
-      box-shadow: 0 88px 0 rgba(255, 255, 255, 0.04), 0 176px 0 rgba(255, 255, 255, 0.04);
+    .nf-card {
+      width: min(680px, 100%);
+      padding: clamp(24px, 5vw, 44px);
+      border-radius: 22px;
+      background: var(--surface-container, #1A2033);
+      border: 1px solid var(--border-subtle, rgba(255,255,255,0.09));
     }
-    .hshs-load-skel-shine {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(100deg, transparent 18%, rgba(251, 191, 36, 0.16) 48%, transparent 78%);
-      transform: translateX(-120%);
-      animation: hshs-skel-shimmer 1.35s ease-in-out infinite;
-      pointer-events: none;
+    .nf-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary, #F3F4F8);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
     }
-    @keyframes hshs-skel-shimmer {
-      0% { transform: translateX(-120%); }
-      100% { transform: translateX(120%); }
+    .nf-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: var(--primary, #7C5CFF);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1rem;
+    }
+    .nf-code {
+      margin: 26px 0 6px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--on-secondary-container, #E6DEFF);
+      font-variant-numeric: tabular-nums;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(1.75rem, 4.5vw, 2.5rem);
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
+    .nf-lead {
+      margin: 0 0 24px;
+      color: var(--text-secondary, #A6ADC8);
+      font-size: 1rem;
+      line-height: 1.6;
+      max-width: 52ch;
+    }
+    .nf-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .nf-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 20px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      text-decoration: none;
+      transition: transform 150ms ease, background 150ms ease;
+    }
+    .nf-btn-primary {
+      background: var(--primary, #7C5CFF);
+      color: #fff;
+    }
+    .nf-btn-primary:hover { filter: brightness(1.06); }
+    .nf-btn-secondary {
+      background: var(--surface-container-high, #232A42);
+      color: var(--text-primary, #F3F4F8);
+      border: 1px solid var(--border-subtle, rgba(255,255,255,0.1));
+    }
+    .nf-btn-secondary:hover { background: color-mix(in srgb, var(--surface-container-high, #232A42) 85%, #fff); }
+    .nf-btn:focus-visible, .nf-grid a:focus-visible {
+      outline: 2px solid var(--primary, #7C5CFF);
+      outline-offset: 2px;
+    }
+    .nf-label {
+      margin: 0 0 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary, #A6ADC8);
+    }
+    .nf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: 8px;
+    }
+    .nf-grid a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: var(--surface-container-low, #131826);
+      border: 1px solid var(--border-subtle, rgba(255,255,255,0.06));
+      color: var(--text-primary, #F3F4F8);
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+    .nf-grid a i {
+      width: 16px;
+      text-align: center;
+      color: var(--text-secondary, #A6ADC8);
+      font-size: 0.86rem;
+    }
+    .nf-grid a:hover {
+      background: var(--surface-container-high, #232A42);
+      border-color: color-mix(in srgb, var(--primary, #7C5CFF) 45%, transparent);
+    }
+    .nf-grid a:hover i { color: var(--on-secondary-container, #E6DEFF); }
+    @media (max-width: 480px) {
+      .nf-actions .nf-btn { flex: 1 1 100%; }
+      .nf-grid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hshs-load-skel-shine { animation: none; opacity: 0.35; }
+      .nf-btn, .nf-grid a { transition: none; }
     }
   </style>
-  <style>
-    body.hshs-classic-404 { position: relative; z-index: 1; }
-    body.hshs-classic-404 { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 32px 20px; background: #071433; color: #f7f2e8; font-family: Nunito, system-ui, sans-serif; }
-    .panel { width: min(640px, 100%); padding: 36px 28px; }
-    .crest { width: 48px; height: 48px; border-radius: 50%; border: 1px solid #c9a227; display: grid; place-items: center; color: #c9a227; font-weight: 800; }
-    h1 { margin: 14px 0 10px; font-size: 1.8rem; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
-    p { color: #e2e8f0; line-height: 1.7; }
-    a { color: #eab308; }
-    ul { line-height: 1.9; }
-  </style>
-  <link rel="stylesheet" href="/css/hshs-skeleton.css?v=261202fix1">
-<link rel="stylesheet" href="/css/hshs-palettes.css?v=261203ui2">
-<link rel="stylesheet" href="/css/hshs-shared.css?v=261218lock">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>(function(){var r=document.documentElement;function lock(){var m=window.matchMedia('(max-width:1024px)').matches;r.classList.add('hshs-js-first');r.classList.toggle('hshs-device-mobile',m);r.classList.toggle('hshs-device-desktop',!m);var w=window.innerWidth||r.clientWidth||(m?390:1280);r.style.setProperty('--hshs-vw',w+'px');r.setAttribute('data-hshs-vp',m?'mobile':'desktop');}lock();var mq=window.matchMedia('(max-width:1024px)');if(mq.addEventListener)mq.addEventListener('change',lock);else if(mq.addListener)mq.addListener(lock);})();</script>
 </head>
-<body class="hshs-classic-404 dark-mode">
-    <div class="hshs-load-skel skel-account" data-skel-page="404" role="status" aria-label="Loading"><span class="sk skel-about-block" style="min-height:220px"></span></div>
-  <div class="panel hshs-glass">
-    <div class="crest" aria-hidden="true">H</div>
+<body>
+  <main class="nf-card" role="main">
+    <a class="nf-brand" href="/">
+      <span class="nf-mark" aria-hidden="true">H</span>
+      <span>HSHS World</span>
+    </a>
+    <p class="nf-code">Error 404</p>
     <h1>This path is not on campus</h1>
-    <p>The page you asked for is not part of HSHS World. Return home, or choose a campus hall below.</p>
-    <p><a data-hshs-path="/" href="/">Back to HSHS World home</a></p>
-    <ul>
-      <li><a data-hshs-path="/gallery/" href="/gallery/">Gallery</a></li>
-      <li><a data-hshs-path="/photos/" href="/photos/">Photos</a></li>
-      <li><a data-hshs-path="/videos/" href="/videos/">Buzz</a></li>
-      <li><a data-hshs-path="/buzz/" href="/buzz/">Vibe</a></li>
-      <li><a data-hshs-path="/trending/" href="/trending/">Trending</a></li>
-      <li><a data-hshs-path="/spotlight/" href="/spotlight/">Spotlight</a></li>
-      <li><a data-hshs-path="/polls/" href="/polls/">Polls</a></li>
-      <li><a data-hshs-path="/memories/" href="/memories/">Memories</a></li>
-      <li><a data-hshs-path="/chat/" href="/chat/">Chat</a></li>
-      <li><a data-hshs-path="/more/" href="/more/">More</a></li>
-      <li><a data-hshs-path="/profile/" href="/profile/">Profile</a></li>
-      <li><a data-hshs-path="/settings/" href="/settings/">Settings</a></li>
-      <li><a data-hshs-path="/notifications/" href="/notifications/">Notifications</a></li>
-      <li><a data-hshs-path="/saved/" href="/saved/">Saved</a></li>
-      <li><a data-hshs-path="/about/" href="/about/">About</a></li>
-      <li><a data-hshs-path="/contact/" href="/contact/">Contact</a></li>
-      <li><a data-hshs-path="/login/" href="/login/">Sign in</a></li>
-    </ul>
-    <script>
-      (function () {
-        document.querySelectorAll("[data-hshs-path]").forEach(function (a) {
-          var path = a.getAttribute("data-hshs-path") || "/";
-          if (path.charAt(0) !== "/") path = "/" + path;
-          a.setAttribute("href", path);
-        });
-      })();
-    </script>
-  </div>
-  <script>
-    (function () {
-      function reveal() {
-        var sk = document.querySelector('.hshs-load-skel');
-        if (sk && sk.parentNode) sk.parentNode.removeChild(sk);
-        var r = document.documentElement;
-        r.classList.remove('hshs-booting');
-        r.classList.add('hshs-ready');
-        window.__hshsBootDone = true;
-        var boot = document.getElementById('hshs-boot');
-        if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
-      }
-      window.__hshsRevealPage = reveal;
-      var done = false;
-      function go() {
-        if (done) return;
-        done = true;
-        requestAnimationFrame(function () { requestAnimationFrame(reveal); });
-      }
-      var link = document.getElementById('hshs-page-css');
-      function cssReady() {
-        if (!link) return true;
-        try { return !!(link.sheet && link.sheet.cssRules); } catch (e) { return !!link.sheet; }
-      }
-      function tryGo() { if (cssReady()) go(); }
-      if (link) link.addEventListener('load', go);
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryGo);
-      else tryGo();
-      setTimeout(go, 3000);
-    })();
-  </script>
-<script defer src="/js/hshs-palettes.js?v=261203ui2"></script>
+    <p class="nf-lead">The page you asked for may have moved or no longer exists. Head back home or jump into one of the halls below.</p>
+    <div class="nf-actions">
+      <a class="nf-btn nf-btn-primary" href="/"><i class="fas fa-house" aria-hidden="true"></i> Back to home</a>
+      <a class="nf-btn nf-btn-secondary" href="/search/"><i class="fas fa-magnifying-glass" aria-hidden="true"></i> Search site</a>
+    </div>
+    <p class="nf-label">Popular destinations</p>
+    <nav class="nf-grid" aria-label="Campus halls">
+      <a href="/gallery/"><i class="fas fa-layer-group" aria-hidden="true"></i> Gallery</a>
+      <a href="/photos/"><i class="fas fa-image" aria-hidden="true"></i> Photos</a>
+      <a href="/videos/"><i class="fas fa-clapperboard" aria-hidden="true"></i> Studio</a>
+      <a href="/buzz/"><i class="fas fa-bolt" aria-hidden="true"></i> Vibe</a>
+      <a href="/trending/"><i class="fas fa-arrow-trend-up" aria-hidden="true"></i> Trending</a>
+      <a href="/spotlight/"><i class="fas fa-star" aria-hidden="true"></i> Spotlight</a>
+      <a href="/events/"><i class="fas fa-calendar-days" aria-hidden="true"></i> Events</a>
+      <a href="/memories/"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Memories</a>
+      <a href="/polls/"><i class="fas fa-square-poll-vertical" aria-hidden="true"></i> Polls</a>
+      <a href="/chat/"><i class="fas fa-comment-dots" aria-hidden="true"></i> Messages</a>
+      <a href="/about/"><i class="fas fa-circle-info" aria-hidden="true"></i> About</a>
+      <a href="/contact/"><i class="fas fa-envelope" aria-hidden="true"></i> Contact</a>
+    </nav>
+  </main>
+  <script defer src="/js/hshs-palettes.js?v=261203ui2"></script>
 </body>
 </html>

@@ -30,7 +30,7 @@ class CommentManager {
         const comment = await db.createComment(this.postId, {
             text,
             author: authorName,
-            authorAvatar: 'https://via.placeholder.com/40',
+            authorAvatar: '/favicon.svg',
             userId: await db.getCurrentUserId(),
             likes: 0,
             replies: []
@@ -87,7 +87,7 @@ class CommentManager {
                 id: Utils.generateId(),
                 text: replyText,
                 author: authorName,
-                authorAvatar: 'https://via.placeholder.com/32',
+                authorAvatar: '/favicon.svg',
                 createdAt: new Date().toISOString(),
                 likes: 0
             };

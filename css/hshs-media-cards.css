@@ -1,14 +1,14 @@
 /* HSHS World · Modern editorial media display cards */
 :root {
-  --mc-ink: #070d1c;
-  --mc-surface: #0d162c;
-  --mc-surface-2: #14203d;
-  --mc-line: rgba(255, 255, 255, 0.08);
+  --mc-ink: var(--bg-base, #070d1c);
+  --mc-surface: var(--surface-container, #0d162c);
+  --mc-surface-2: var(--surface-container-high, #14203d);
+  --mc-line: var(--border-subtle, rgba(255, 255, 255, 0.08));
   --mc-line-hover: rgba(255, 255, 255, 0.18);
-  --mc-text: #f5f7ff;
-  --mc-muted: rgba(235, 241, 255, 0.72);
-  --mc-accent: #5b8cff;
-  --mc-accent-soft: rgba(91, 140, 255, 0.16);
+  --mc-text: var(--text-primary, #f5f7ff);
+  --mc-muted: var(--text-secondary, rgba(235, 241, 255, 0.72));
+  --mc-accent: var(--primary, #5b8cff);
+  --mc-accent-soft: color-mix(in srgb, var(--primary, #5b8cff) 16%, transparent);
   --mc-gold: var(--primary, #f5b942);
   --mc-radius: 18px;
   --mc-radius-sm: 12px;
@@ -546,15 +546,101 @@
 }
 .hshs-media-loading img,
 .hshs-media-loading video { opacity: 0; }
+.hshs-media-error {
+  position: relative;
+  overflow: hidden;
+  background: var(--mc-surface-2);
+}
 .hshs-media-error::after {
   content: "Media unavailable";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
   display: grid;
   place-items: center;
+  padding: 0.75rem;
   color: var(--mc-muted);
-  background: linear-gradient(160deg, #101a34, #0a1226);
+  background: linear-gradient(160deg, var(--mc-surface-2), var(--mc-ink));
   font-size: 0.78rem;
+  font-weight: 600;
   text-align: center;
   animation: none;
+}
+
+/* Unified cross-page media card surface, radius & palette harmonization */
+html body #hshs-page :is(
+  .trend-feed-card,
+  .hero-trending-card,
+  .mini-trending-card,
+  .sp-card,
+  .sp-feature-body,
+  .sp-hof-card,
+  .events-card,
+  .events-media-item,
+  .memories-card,
+  .memories-feature-card,
+  .memories-reel-card,
+  .hs-cell,
+  .pf-cell
+) {
+  border-radius: var(--mc-radius);
+  background: var(--mc-surface);
+  border: 1px solid var(--mc-line);
+  transition: transform 200ms var(--mc-ease), border-color 200ms var(--mc-ease), box-shadow 200ms var(--mc-ease);
+}
+html body #hshs-page :is(.hs-cell, .pf-cell, .events-media-item) {
+  border-radius: var(--mc-radius-sm);
+  background: var(--mc-surface-2);
+}
+html body #hshs-page .sp-pill {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--on-secondary-container, var(--mc-accent)) !important;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+html body #hshs-page :is(.sp-card-media, .sp-feature-media, .sp-hof-photo, .events-card-cover, .feed-media) {
+  background: var(--mc-surface-2);
+}
+html body #hshs-page :is(.trend-stats, .feed-bottom, .sp-metrics, .events-card-meta, .memories-card-meta) {
+  font-variant-numeric: tabular-nums;
+}
+html body #hshs-page :is(.trend-stats, .feed-bottom) i {
+  font-size: 0.85em;
+  opacity: 0.85;
+  margin-right: 3px;
+}
+html body #hshs-page .empty-state i {
+  font-size: 1.5rem;
+  color: var(--mc-accent);
+  opacity: 0.9;
+}
+@media (hover: hover) and (pointer: fine) {
+  html body #hshs-page :is(
+    .trend-feed-card,
+    .hero-trending-card,
+    .mini-trending-card,
+    .sp-card,
+    .sp-hof-card,
+    .events-card,
+    .events-media-item,
+    .memories-card,
+    .memories-feature-card,
+    .memories-reel-card
+  ):hover {
+    transform: translateY(-2px);
+    border-color: var(--mc-line-hover);
+    box-shadow: var(--mc-shadow-hover);
+  }
+}
+html body #hshs-page :is(.sp-card, .events-card, .hs-cell, .pf-cell, .events-media-item):focus-visible {
+  outline: 2px solid var(--mc-accent);
+  outline-offset: 2px;
 }
 
 @media (max-width: 639px) {
@@ -577,7 +663,22 @@
   .vibe-row .play i,
   .photo-card .like-btn,
   .hshs-slot-card__media img,
-  .hshs-slot-card__media video { transition: none; }
+  .hshs-slot-card__media video,
+  html body #hshs-page :is(
+    .trend-feed-card,
+    .hero-trending-card,
+    .mini-trending-card,
+    .sp-card,
+    .sp-feature-body,
+    .sp-hof-card,
+    .events-card,
+    .events-media-item,
+    .memories-card,
+    .memories-feature-card,
+    .memories-reel-card,
+    .hs-cell,
+    .pf-cell
+  ) { transition: none; }
   .vibe-feat:hover,
   .vibe-row:hover,
   .photo-card:hover,
@@ -586,7 +687,19 @@
   .photo-card:hover .photo-image,
   .home-feature-card:hover .home-feature-media,
   .vibe-feat:hover img,
-  .vibe-row:hover .shot img { transform: none; }
+  .vibe-row:hover .shot img,
+  html body #hshs-page :is(
+    .trend-feed-card,
+    .hero-trending-card,
+    .mini-trending-card,
+    .sp-card,
+    .sp-hof-card,
+    .events-card,
+    .events-media-item,
+    .memories-card,
+    .memories-feature-card,
+    .memories-reel-card
+  ):hover { transform: none; }
   .hshs-slot-skeleton,
   .hshs-slot-media-skeleton,
   .hshs-media-loading::after,

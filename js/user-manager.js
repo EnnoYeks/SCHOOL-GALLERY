@@ -27,7 +27,7 @@ class UserSettingsManager {
                 email: "guest@hshs.edu",
                 className: "N/A",
                 bio: "",
-                profilePhoto: "https://via.placeholder.com/120"
+                profilePhoto: "/favicon.svg"
             },
             privacy: {
                 publicProfile: true,
@@ -183,7 +183,7 @@ class UserProfileManager {
             className: "N/A",
             role: "student",
             bio: "",
-            profilePhoto: "https://via.placeholder.com/120",
+            profilePhoto: "/favicon.svg",
             stats: {
                 posts: 0,
                 followers: 0,

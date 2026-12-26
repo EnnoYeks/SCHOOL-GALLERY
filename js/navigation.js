@@ -132,7 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
         var s = document.createElement('script');
         s.id = id;
         s.async = false;
-        var pinned = { 'hshs-upload.js': '261203up1', 'hshs-auth-bridge.js': '261203up1', 'hshs-school.js': '261203up1', 'mobile-shell.js': '261203up1' };
+        var pinned = { 'hshs-upload.js': '261203up1', 'hshs-auth-bridge.js': '261203up1', 'hshs-school.js': '261203up1', 'core/paint.js': '261225sw4', 'hshs-account.js': '261225sw4', 'mobile-shell.js': '261225sw4', 'hshs-swipe.js': '261225sw4', 'page-swipe.js': '261225sw4' };
         s.src = current.replace(/navigation\.js(\?.*)?$/, file).replace(/(\?.*)?$/, '?v=' + (pinned[file] || HSHS_ASSET_VER));
         document.head.appendChild(s);
     }
@@ -141,7 +141,9 @@ document.addEventListener('DOMContentLoaded', () => {
         var link = document.createElement('link');
         link.id = id;
         link.rel = 'stylesheet';
-        link.href = bust(current.replace(/js\/navigation\.js(\?.*)?$/, 'css/' + file));
+        var cssPinned = { 'page-swipe.css': '261225sw4' };
+        var raw = current.replace(/js\/navigation\.js(\?.*)?$/, 'css/' + file);
+        link.href = cssPinned[file] ? raw.replace(/(\?.*)?$/, '?v=' + cssPinned[file]) : bust(raw);
         document.head.appendChild(link);
     }
     add('hshs-glass-capability-js', 'core/glass-capability.js');

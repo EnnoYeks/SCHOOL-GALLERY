@@ -70,7 +70,7 @@
     if (tpl) { if (global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl); else root.innerHTML = tpl; }
     loadCss('css/admin.css', '261129reports1');
     loadCss('css/admin-media-manager.css', '261029live2');
-    loadCss('css/admin-modern.css', '261223adm1');
+    loadCss('css/admin-modern.css', '261225tab1');
     loadCss('css/admin-intelligence.css', '261129intel2');
     loadCss('css/admin-home-hero.css', '261130hero1');
     try {
@@ -78,7 +78,7 @@
     } catch (err) {
       window.__hshsAdminApiLoadError = (err && err.message) || 'admin-api.js failed to load';
     }
-    await loadOnce(base() + 'js/admin.js?v=261223adm1', 'hshs-leg-admin');
+    await loadOnce(base() + 'js/admin.js?v=261225tab1', 'hshs-leg-admin');
     await loadOnce(base() + 'js/spotlight-admin.js?v=261223adm1', 'hshs-spotlight-admin');
     await loadOnce(base() + 'js/admin-media-manager.js?v=261223adm1', 'hshs-admin-media-manager');
     await loadOnce(base() + 'js/admin-modernize.js?v=261223adm1', 'hshs-admin-modernize');

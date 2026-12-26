@@ -35,11 +35,13 @@
   function featureHtml(p) {
     if (!p) return '<div class="sp-empty"><i class="fas fa-star"></i><strong>The week is still open</strong><p>When a school post is shared, the most active moment becomes the featured spotlight.</p></div>';
     var img = media(p);
-    return '<article class="sp-feature-body"><div class="sp-feature-media">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<span>' + initial(author(p)) + '</span>') + '</div><div><span class="sp-pill">' + esc(hallLabel(hallOf(p))) + '</span><h3>' + esc(author(p)) + '</h3><p class="sp-title">' + esc(p.title || p.description || '') + '</p><p>' + esc(p.description || 'Recognized from HSHS campus activity.') + '</p><div class="sp-metrics"><span><i class="fas fa-heart"></i> ' + Number(p.likes || 0) + '</span><span><i class="fas fa-eye"></i> ' + Number(p.views || 0) + '</span><span><i class="fas fa-comment"></i> ' + Number(p.comments || 0) + '</span></div><button type="button" class="sp-open" data-spotlight-id="' + esc(p.id) + '">Open spotlight</button></div></article>';
+    var ini = initial(author(p));
+    return '<article class="sp-feature-body"><div class="sp-feature-media">' + (img ? '<img loading="lazy" src="' + esc(img) + '" alt="' + esc(p.title || author(p)) + '" data-ini="' + ini + '" onerror="var s=document.createElement(\'span\');s.textContent=this.dataset.ini||\'H\';this.replaceWith(s)">' : '<span>' + ini + '</span>') + '</div><div><span class="sp-pill">' + esc(hallLabel(hallOf(p))) + '</span><h3>' + esc(author(p)) + '</h3><p class="sp-title">' + esc(p.title || p.description || '') + '</p><p>' + esc(p.description || 'Recognized from HSHS campus activity.') + '</p><div class="sp-metrics"><span><i class="fas fa-heart"></i> ' + Number(p.likes || 0) + '</span><span><i class="fas fa-eye"></i> ' + Number(p.views || 0) + '</span><span><i class="fas fa-comment"></i> ' + Number(p.comments || 0) + '</span></div><button type="button" class="sp-open" data-spotlight-id="' + esc(p.id) + '">Open spotlight</button></div></article>';
   }
   function cardHtml(p) {
     var img = media(p);
-    return '<button type="button" class="sp-card" data-spotlight-id="' + esc(p.id) + '"><div class="sp-card-media">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<span>' + initial(author(p)) + '</span>') + '</div><div><span>' + esc(hallLabel(hallOf(p))) + '</span><strong>' + esc(author(p)) + '</strong><small>' + esc(p.title || '') + '</small></div></button>';
+    var ini = initial(author(p));
+    return '<button type="button" class="sp-card" data-spotlight-id="' + esc(p.id) + '"><div class="sp-card-media">' + (img ? '<img loading="lazy" src="' + esc(img) + '" alt="' + esc(p.title || author(p)) + '" data-ini="' + ini + '" onerror="var s=document.createElement(\'span\');s.textContent=this.dataset.ini||\'H\';this.replaceWith(s)">' : '<span>' + ini + '</span>') + '</div><div><span>' + esc(hallLabel(hallOf(p))) + '</span><strong>' + esc(author(p)) + '</strong><small>' + esc(p.title || '') + '</small></div></button>';
   }
   function visible() { return state.posts.filter(function (p) { return state.filter === 'all' || hallOf(p) === state.filter; }); }
   function renderStats() {
@@ -74,7 +76,8 @@
     if (state.hallLoading) { box.innerHTML = global.HshsPaint && global.HshsPaint.markup ? global.HshsPaint.markup.memory(3) : '<div role="status">Loading recognitions…</div>'; return; }
     if (state.hallError) { box.innerHTML = '<div class="sp-empty"><strong>Recognitions could not load</strong><button type="button" data-spotlight-retry>Retry</button></div>'; }
     else box.innerHTML = state.hall.length ? state.hall.map(function (p) {
-      var img = safeImage(p.portrait_url) ? '<img src="' + esc(p.portrait_url) + '" alt="Portrait of ' + esc(p.name) + '">' : '<span class="sp-hof-initial">' + initial(p.name) + '</span>';
+      var ini = initial(p.name);
+      var img = safeImage(p.portrait_url) ? '<img loading="lazy" src="' + esc(p.portrait_url) + '" alt="Portrait of ' + esc(p.name) + '" data-ini="' + ini + '" onerror="var s=document.createElement(\'span\');s.className=\'sp-hof-initial\';s.textContent=this.dataset.ini||\'H\';this.replaceWith(s)">' : '<span class="sp-hof-initial">' + ini + '</span>';
       return '<article class="sp-hof-card"><div class="sp-hof-photo">' + img + '</div><div class="sp-hof-copy"><span class="sp-pill">' + esc(hallLabel(p.category)) + '</span><h3>' + esc(p.name) + '</h3><strong>' + esc(p.title) + '</strong><p>' + esc(p.editorial || p.achievement || '') + '</p><button type="button" class="sp-hof-more" data-hof-id="' + esc(p.id) + '">Read their story <i class="fas fa-arrow-right"></i></button></div></article>';
     }).join('') : '<div class="sp-empty compact"><strong>Hall of Fame is being prepared</strong><p>Recognitions will appear here once published by the school.</p></div>';
     box.onclick = function (e) { var btn = e.target.closest('[data-hof-id]'); if (!btn) return; var person = state.hall.find(function (x) { return String(x.id) === btn.dataset.hofId; }); if (person) openHall(person); };
@@ -90,7 +93,7 @@
   }
   function openContent(title, subtitle, image, detail) {
     var modal = document.getElementById('studentModal'), body = document.getElementById('modalBody'); if (!modal || !body) return;
-    body.innerHTML = (image ? '<img src="' + esc(image) + '" alt="">' : '') + '<span class="sp-pill">' + esc(subtitle) + '</span><h2 id="spSheetTitle">' + esc(title) + '</h2><p>' + esc(detail || '') + '</p>';
+    body.innerHTML = (image ? '<img src="' + esc(image) + '" alt="' + esc(title) + '" onerror="this.hidden=true">' : '') + '<span class="sp-pill">' + esc(subtitle) + '</span><h2 id="spSheetTitle">' + esc(title) + '</h2><p>' + esc(detail || '') + '</p>';
     modal.hidden = false;
   }
   function openHall(person) { openContent(person.name, person.title + ' · ' + hallLabel(person.category), safeImage(person.portrait_url) ? person.portrait_url : '', person.achievement || person.editorial); }

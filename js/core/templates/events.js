@@ -12,7 +12,11 @@
     <button type="button" data-events-filter="past">Past events</button>
     <button type="button" data-events-filter="all">All</button>
   </div>
-  <section id="eventsList" class="events-grid" aria-live="polite"><div class="events-state"><i class="fas fa-calendar-days"></i><strong>Loading events…</strong></div></section>
+  <section id="eventsList" class="events-grid" aria-live="polite" aria-busy="true">
+    <article class="skel-ev-card" aria-hidden="true"><div class="skel-ev-cover"><span class="sk skel-ev-date-chip"></span></div><div class="skel-ev-body"><span class="sk sk-line" style="width:46%;height:9px"></span><span class="sk sk-line" style="width:78%;height:15px"></span><span class="sk sk-line" style="width:92%;height:10px"></span><span class="sk sk-line" style="width:62%;height:10px"></span></div></article>
+    <article class="skel-ev-card" aria-hidden="true"><div class="skel-ev-cover"><span class="sk skel-ev-date-chip"></span></div><div class="skel-ev-body"><span class="sk sk-line" style="width:46%;height:9px"></span><span class="sk sk-line" style="width:74%;height:15px"></span><span class="sk sk-line" style="width:88%;height:10px"></span><span class="sk sk-line" style="width:58%;height:10px"></span></div></article>
+    <article class="skel-ev-card" aria-hidden="true"><div class="skel-ev-cover"><span class="sk skel-ev-date-chip"></span></div><div class="skel-ev-body"><span class="sk sk-line" style="width:46%;height:9px"></span><span class="sk sk-line" style="width:80%;height:15px"></span><span class="sk sk-line" style="width:90%;height:10px"></span><span class="sk sk-line" style="width:64%;height:10px"></span></div></article>
+  </section>
   <section id="eventDetail" class="events-detail" hidden></section>
 </main>`;
 })(typeof window !== 'undefined' ? window : this);

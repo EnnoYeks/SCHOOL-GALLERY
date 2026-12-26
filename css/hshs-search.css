@@ -86,3 +86,7 @@ body:has(.hs-search) {
 .hs-short b { display: block; font-size: .86rem; }
 .hs-short small { display: block; color: #94a3b8; font-size: .7rem; }
 @media (min-width: 1025px) { .hs-search { margin-top: 84px; } }
+.hs-search { overflow-x: clip; box-sizing: border-box; }
+.hs-bar input { font-size: 16px; }
+.hs-tab, .hs-chip, .hs-follow { min-height: 40px; }
+@media (max-width: 390px) { .hs-shortcuts { grid-template-columns: 1fr; } }

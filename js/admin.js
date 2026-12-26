@@ -258,9 +258,24 @@
     this.activeTab = tabId;
     panels.dataset.workspace = tabId;
     if (nav) {
+      var activeBtn = null;
       nav.querySelectorAll('[data-admin-tab]').forEach(function (btn) {
-        btn.setAttribute('aria-selected', String(btn.dataset.adminTab === tabId));
+        var on = btn.dataset.adminTab === tabId;
+        btn.setAttribute('aria-selected', String(on));
+        btn.classList.toggle('is-active', on);
+        if (on) {
+          btn.setAttribute('aria-current', 'page');
+          activeBtn = btn;
+        } else {
+          btn.removeAttribute('aria-current');
+        }
       });
+      if (activeBtn && nav.scrollWidth > nav.clientWidth + 1) {
+        var nr = nav.getBoundingClientRect();
+        var br = activeBtn.getBoundingClientRect();
+        var left = Math.max(0, Math.min(nav.scrollWidth - nav.clientWidth, nav.scrollLeft + (br.left - nr.left) - ((nr.width - br.width) / 2)));
+        try { nav.scrollTo({ left: left, behavior: 'smooth' }); } catch (e) { nav.scrollLeft = left; }
+      }
     }
     panels.querySelectorAll('[data-admin-pane]').forEach(function (pane) {
       pane.hidden = pane.dataset.adminPane !== tabId;
@@ -1021,6 +1036,138 @@
   };
 
   /* ---------------- EVENTS ---------------- */
+  function parseLocalDate(raw) {
+    if (!raw) return null;
+    var s = String(raw).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      var p = s.split('-');
+      var local = new Date(+p[0], +p[1] - 1, +p[2]);
+      return isNaN(local) ? null : local;
+    }
+    var d = new Date(s);
+    return isNaN(d) ? null : d;
+  }
+
+  function eventCountdown(d) {
+    if (!d) return { label: '', kind: 'none', isPast: false };
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var target = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var diff = Math.round((target - today) / 86400000);
+    if (diff < 0) return { label: 'Past', kind: 'past', isPast: true };
+    if (diff === 0) return { label: 'Today', kind: 'today', isPast: false };
+    if (diff === 1) return { label: 'Tomorrow', kind: 'soon', isPast: false };
+    if (diff <= 7) return { label: 'In ' + diff + ' days', kind: 'soon', isPast: false };
+    return { label: 'In ' + diff + ' days', kind: 'upcoming', isPast: false };
+  }
+
+  function formatEventMetaDate(raw) {
+    var d = parseLocalDate(raw);
+    if (!d) return 'Date to be announced';
+    return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function parseEventDetails(rawDesc) {
+    var lines = String(rawDesc || '').replace(/\r\n/g, '\n').split('\n');
+    var meta = { timeStart: '', timeEnd: '', category: 'Campus', audience: '' };
+    var body = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var tm = line.match(/^\s*Time:\s*(\d{2}:\d{2})(?:\s*[–-]\s*(\d{2}:\d{2}))?\s*$/i);
+      if (tm) { meta.timeStart = tm[1] || ''; meta.timeEnd = tm[2] || ''; continue; }
+      var cm = line.match(/^\s*Category:\s*(.+?)\s*$/i);
+      if (cm) { meta.category = cm[1].slice(0, 40); continue; }
+      var am = line.match(/^\s*Audience:\s*(.+?)\s*$/i);
+      if (am) { meta.audience = am[1].slice(0, 140); continue; }
+      body.push(line);
+    }
+    return {
+      body: body.join('\n').trim(),
+      timeStart: meta.timeStart,
+      timeEnd: meta.timeEnd,
+      category: meta.category,
+      audience: meta.audience
+    };
+  }
+
+  function composeEventDescription(body, meta) {
+    var parts = [];
+    var cleanBody = String(body || '').trim();
+    if (cleanBody) parts.push(cleanBody);
+    var extra = [];
+    if (meta.timeStart) extra.push('Time: ' + meta.timeStart + (meta.timeEnd ? ' – ' + meta.timeEnd : ''));
+    if (meta.category && meta.category !== 'Campus') extra.push('Category: ' + meta.category);
+    if (meta.audience) extra.push('Audience: ' + meta.audience);
+    if (extra.length) parts.push(extra.join('\n'));
+    return parts.join('\n\n').slice(0, 2000);
+  }
+
+  AdminDashboard.prototype.updateEventPreview = function () {
+    var titleEl = $('evTitle'), dateEl = $('evDate'), placeEl = $('evPlace');
+    var catEl = $('evCategory'), startEl = $('evTimeStart'), endEl = $('evTimeEnd');
+    var audEl = $('evAudience'), descEl = $('evDesc'), coverEl = $('evCover');
+
+    var title = String(titleEl && titleEl.value || '').trim() || 'Event title';
+    var dateVal = dateEl && dateEl.value || '';
+    var d = parseLocalDate(dateVal);
+    var cd = eventCountdown(d);
+    var place = String(placeEl && placeEl.value || '').trim();
+    var cat = String(catEl && catEl.value || 'Campus').trim();
+    var tStart = startEl && startEl.value || '';
+    var tEnd = endEl && endEl.value || '';
+    var aud = String(audEl && audEl.value || '').trim();
+    var desc = String(descEl && descEl.value || '').trim();
+    var coverUrl = safeUrl(coverEl && coverEl.value || '');
+
+    var composed = composeEventDescription(desc, { timeStart: tStart, timeEnd: tEnd, category: cat, audience: aud });
+    var countEl = $('evDescCount');
+    if (countEl) {
+      countEl.textContent = composed.length + ' / 2000';
+      countEl.classList.toggle('is-near-limit', composed.length > 1800);
+    }
+
+    var pMedia = $('evPreviewMedia');
+    if (pMedia) {
+      var existingImg = pMedia.querySelector('img');
+      if (coverUrl) {
+        if (!existingImg) {
+          existingImg = document.createElement('img');
+          existingImg.alt = 'Event cover preview';
+          pMedia.insertBefore(existingImg, pMedia.firstChild);
+        }
+        if (existingImg.getAttribute('src') !== coverUrl) existingImg.setAttribute('src', coverUrl);
+      } else if (existingImg) {
+        existingImg.remove();
+      }
+    }
+
+    var pDate = $('evPreviewDate');
+    if (pDate) {
+      pDate.innerHTML = d
+        ? '<b>' + esc(d.toLocaleString('en-US', { month: 'short' }).toUpperCase()) + '</b><strong>' + d.getDate() + '</strong>'
+        : '<b>TBD</b><strong>&bull;</strong>';
+    }
+    if ($('evPreviewCat')) $('evPreviewCat').textContent = cat || 'Campus';
+    var pCd = $('evPreviewCountdown');
+    if (pCd) {
+      pCd.hidden = !cd.label;
+      pCd.textContent = cd.label;
+      pCd.className = 'admin-ev-preview-countdown is-' + cd.kind;
+    }
+    if ($('evPreviewTitle')) $('evPreviewTitle').textContent = title;
+    var metaBits = [formatEventMetaDate(dateVal)];
+    if (tStart) metaBits.push(tStart + (tEnd ? ' – ' + tEnd : ''));
+    if (place) metaBits.push(place);
+    if ($('evPreviewMeta')) $('evPreviewMeta').textContent = metaBits.join(' · ');
+    if ($('evPreviewDesc')) {
+      $('evPreviewDesc').textContent = desc || aud || 'Add a short description so students know what to expect.';
+    }
+
+    var coverPreview = $('evCoverPreview');
+    var clearBtn = $('evCoverClear');
+    if (coverPreview) coverPreview.innerHTML = coverUrl ? '<img src="' + esc(coverUrl) + '" alt="Selected cover">' : '';
+    if (clearBtn) clearBtn.hidden = !coverUrl;
+  };
+
   AdminDashboard.prototype.renderEvents = function () {
     var sel = $('upEventId');
     if (sel) {
@@ -1028,38 +1175,168 @@
         return '<option value="' + esc(ev.id) + '">' + esc(ev.title) + (ev.date ? ' · ' + esc(ev.date) : '') + '</option>';
       }).join('');
     }
-    var rowHtml = function (ev, full) {
-      return '<div class="admin-event-row">' +
-        '<span class="admin-type-icon"><i class="fa-solid fa-calendar-day"></i></span>' +
-        '<div class="admin-event-copy"><strong>' + esc(ev.title) + '</strong><small>' + esc(ev.date || '') + (ev.location ? ' · ' + esc(ev.location) : '') + '</small>' + (full && ev.description ? '<p>' + esc(ev.description) + '</p>' : '') + '</div>' +
-        (full ? '<div class="admin-event-actions"><button type="button" class="admin-btn admin-btn-quiet" data-ev-edit="' + esc(ev.id) + '">Edit</button><button type="button" class="admin-icon-btn" data-ev-del="' + esc(ev.id) + '" aria-label="Delete event"><i class="fa-solid fa-trash"></i></button></div>' : '') +
-      '</div>';
+    var filter = this.evFilter || 'all';
+    var q = String($('evSearch') && $('evSearch').value || '').trim().toLowerCase();
+    var editingId = $('evEditId') ? String($('evEditId').value || '') : '';
+
+    var filtered = this.events.filter(function (ev) {
+      var d = parseLocalDate(ev.date);
+      var cd = eventCountdown(d);
+      if (filter === 'upcoming' && cd.isPast) return false;
+      if (filter === 'past' && !cd.isPast) return false;
+      if (!q) return true;
+      return [ev.title, ev.location, ev.description, ev.date].join(' ').toLowerCase().indexOf(q) !== -1;
+    });
+
+    if ($('evListCount')) $('evListCount').textContent = String(filtered.length) + (filtered.length !== this.events.length ? ' / ' + this.events.length : '');
+
+    var renderCard = function (ev, full) {
+      var d = parseLocalDate(ev.date);
+      var cd = eventCountdown(d);
+      var parsed = parseEventDetails(ev.description);
+      var cover = safeUrl(ev.cover_url);
+      var isEditing = full && editingId && String(ev.id) === editingId;
+      var dateChip = d
+        ? '<span class="admin-ev-chip-date"><b>' + esc(d.toLocaleString('en-US', { month: 'short' }).toUpperCase()) + '</b><strong>' + d.getDate() + '</strong></span>'
+        : '<span class="admin-ev-chip-date"><b>TBD</b><strong>&bull;</strong></span>';
+      if (!full) {
+        return '<div class="admin-event-row">' +
+          dateChip +
+          '<div class="admin-event-copy"><strong>' + esc(ev.title) + '</strong><small>' + esc(formatEventMetaDate(ev.date)) + (ev.location ? ' · ' + esc(ev.location) : '') + '</small></div>' +
+          (cd.label ? '<span class="admin-ev-status is-' + esc(cd.kind) + '">' + esc(cd.label) + '</span>' : '') +
+        '</div>';
+      }
+      var metaLine = [formatEventMetaDate(ev.date)];
+      if (parsed.timeStart) metaLine.push(parsed.timeStart + (parsed.timeEnd ? '–' + parsed.timeEnd : ''));
+      if (ev.location) metaLine.push(ev.location);
+      return '<article class="admin-ev-item-card' + (isEditing ? ' is-editing' : '') + '">' +
+        '<div class="admin-ev-item-thumb">' +
+          (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy">' : '') +
+          dateChip +
+        '</div>' +
+        '<div class="admin-ev-item-body">' +
+          '<div class="admin-ev-item-top">' +
+            '<span class="admin-ev-cat-tag">' + esc(parsed.category || 'Campus') + '</span>' +
+            (cd.label ? '<span class="admin-ev-status is-' + esc(cd.kind) + '">' + esc(cd.label) + '</span>' : '') +
+          '</div>' +
+          '<strong>' + esc(ev.title) + '</strong>' +
+          '<small>' + esc(metaLine.join(' · ')) + '</small>' +
+          (parsed.body ? '<p>' + esc(parsed.body) + '</p>' : '') +
+          '<div class="admin-ev-item-actions">' +
+            '<button type="button" class="admin-btn admin-btn-primary admin-ev-btn-sm" data-ev-edit="' + esc(ev.id) + '"><i class="fa-solid fa-pen"></i> Edit</button>' +
+            '<button type="button" class="admin-btn admin-btn-quiet admin-ev-btn-sm" data-ev-dup="' + esc(ev.id) + '"><i class="fa-regular fa-copy"></i> Copy</button>' +
+            '<a class="admin-btn admin-btn-quiet admin-ev-btn-sm" href="/events/?id=' + encodeURIComponent(ev.id) + '" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>' +
+            '<button type="button" class="admin-icon-btn" data-ev-del="' + esc(ev.id) + '" aria-label="Delete event"><i class="fa-solid fa-trash"></i></button>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
     };
-    if ($('eventsList')) $('eventsList').innerHTML = this.events.length ? this.events.map(function (ev) { return rowHtml(ev, true); }).join('') : '<div class="admin-empty">No events scheduled yet.</div>';
-    if ($('overviewEventsList')) $('overviewEventsList').innerHTML = this.events.length ? this.events.slice(0, 4).map(function (ev) { return rowHtml(ev, false); }).join('') : '<div class="admin-empty">No upcoming events.</div>';
+
+    if ($('eventsList')) {
+      $('eventsList').innerHTML = filtered.length
+        ? filtered.map(function (ev) { return renderCard(ev, true); }).join('')
+        : '<div class="admin-empty">' + (this.events.length ? 'No events match this filter.' : 'No events scheduled yet. Use the editor to create your first event.') + '</div>';
+    }
+    if ($('overviewEventsList')) {
+      var upcoming = this.events.filter(function (ev) { return !eventCountdown(parseLocalDate(ev.date)).isPast; });
+      var previewList = upcoming.length ? upcoming.slice(0, 4) : this.events.slice(0, 4);
+      $('overviewEventsList').innerHTML = previewList.length
+        ? previewList.map(function (ev) { return renderCard(ev, false); }).join('')
+        : '<div class="admin-empty">No upcoming events.</div>';
+    }
   };
 
   AdminDashboard.prototype.bindEventForm = function () {
     var self = this;
     var form = $('adminEventForm');
     if (!form) return;
-    var cover = $('evCover');
-    var coverPreview = $('evCoverPreview');
-    if (cover && coverPreview) {
-      cover.addEventListener('input', function () {
-        var u = safeUrl(cover.value);
-        coverPreview.innerHTML = u ? '<img src="' + esc(u) + '" alt="Event cover preview">' : '';
+    this.evFilter = 'all';
+
+    ['evTitle', 'evDate', 'evTimeStart', 'evTimeEnd', 'evPlace', 'evCategory', 'evAudience', 'evCover', 'evDesc'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('input', function () { self.updateEventPreview(); });
+      el.addEventListener('change', function () { self.updateEventPreview(); });
+    });
+
+    if ($('evCoverClear')) {
+      $('evCoverClear').addEventListener('click', function () {
+        if ($('evCover')) $('evCover').value = '';
+        if ($('evCoverFile')) $('evCoverFile').value = '';
+        self.updateEventPreview();
       });
     }
+
+    if ($('evCoverFile')) {
+      $('evCoverFile').addEventListener('change', async function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+          setFeedback('adminFeedback', 'Choose a JPG, PNG, or WebP cover image.', true);
+          return;
+        }
+        if (!g.HshsStorage || !g.HshsStorage.uploadAdmin) {
+          setFeedback('adminFeedback', 'Cover upload requires the Admin Worker. You can still paste an image URL.', true);
+          e.target.value = '';
+          return;
+        }
+        var note = $('evCoverNote');
+        if (note) note.textContent = 'Uploading cover image to Cloudflare R2…';
+        try {
+          var uploaded = await g.HshsStorage.uploadAdmin(file);
+          if ($('evCover')) $('evCover').value = uploaded.url || '';
+          self.updateEventPreview();
+          if (note) note.textContent = 'Cover uploaded! Save the event to apply.';
+          toast('Cover image uploaded', 'success');
+        } catch (err) {
+          if (note) note.textContent = 'Upload failed — try pasting an image URL instead.';
+          setFeedback('adminFeedback', err && err.message || 'Cover upload failed.', true);
+        } finally {
+          e.target.value = '';
+        }
+      });
+    }
+
     var resetEdit = function () {
       form.reset();
       $('evEditId').value = '';
+      if ($('evCategory')) $('evCategory').value = 'Campus';
       if ($('evFormTitle')) $('evFormTitle').textContent = 'Add upcoming event';
-      if ($('addEventBtn')) $('addEventBtn').textContent = 'Add event';
+      if ($('addEventBtn')) $('addEventBtn').innerHTML = '<i class="fa-solid fa-calendar-plus"></i> Add event';
       if ($('cancelEventEdit')) $('cancelEventEdit').hidden = true;
-      if (coverPreview) coverPreview.replaceChildren();
+      if ($('evModeBadge')) $('evModeBadge').hidden = true;
+      self.updateEventPreview();
+      self.renderEvents();
     };
     if ($('cancelEventEdit')) $('cancelEventEdit').addEventListener('click', resetEdit);
+
+    var populateForm = function (ev, asEdit) {
+      var parsed = parseEventDetails(ev.description);
+      $('evEditId').value = asEdit ? ev.id : '';
+      $('evTitle').value = asEdit ? (ev.title || '') : ((ev.title || 'Event') + ' (Copy)');
+      $('evDate').value = ev.date || '';
+      $('evTimeStart').value = parsed.timeStart || '';
+      $('evTimeEnd').value = parsed.timeEnd || '';
+      $('evPlace').value = ev.location || '';
+      if ($('evCategory')) {
+        var matched = Array.prototype.some.call($('evCategory').options, function (o) { return o.value === parsed.category; });
+        $('evCategory').value = matched ? parsed.category : 'Campus';
+      }
+      $('evAudience').value = parsed.audience || '';
+      $('evCover').value = ev.cover_url || '';
+      $('evDesc').value = parsed.body || '';
+      if ($('evFormTitle')) $('evFormTitle').textContent = asEdit ? 'Edit event' : 'Duplicate event';
+      if ($('addEventBtn')) $('addEventBtn').innerHTML = asEdit ? '<i class="fa-solid fa-floppy-disk"></i> Save changes' : '<i class="fa-solid fa-calendar-plus"></i> Add event';
+      if ($('cancelEventEdit')) $('cancelEventEdit').hidden = !asEdit;
+      if ($('evModeBadge')) {
+        $('evModeBadge').hidden = !asEdit;
+        $('evModeBadge').textContent = 'Editing';
+        $('evModeBadge').className = 'admin-pill-state is-preview';
+      }
+      self.updateEventPreview();
+      self.renderEvents();
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
 
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -1070,19 +1347,37 @@
         date: $('evDate').value,
         location: String($('evPlace').value || '').trim(),
         cover_url: safeUrl($('evCover').value),
-        description: String($('evDesc').value || '').trim()
+        description: composeEventDescription($('evDesc').value, {
+          timeStart: $('evTimeStart') ? $('evTimeStart').value : '',
+          timeEnd: $('evTimeEnd') ? $('evTimeEnd').value : '',
+          category: $('evCategory') ? $('evCategory').value : 'Campus',
+          audience: $('evAudience') ? String($('evAudience').value || '').trim() : ''
+        })
       };
+      var submit = $('addEventBtn');
+      if (submit) submit.disabled = true;
       try {
         if (id) await g.adminApi.updateEvent(id, payload);
         else await g.adminApi.createEvent(payload);
         resetEdit();
-        setFeedback('adminFeedback', id ? 'Event updated.' : 'Event added.', false);
+        setFeedback('adminFeedback', id ? 'Event updated successfully.' : 'Event added to the school calendar.', false);
         toast(id ? 'Event updated' : 'Event added', 'success');
         await self.loadEvents();
         self.updateStats();
       } catch (err) {
         setFeedback('adminFeedback', err && err.message || 'Could not save event.', true);
+      } finally {
+        if (submit) submit.disabled = false;
       }
+    });
+
+    if ($('evSearch')) $('evSearch').addEventListener('input', function () { self.renderEvents(); });
+    document.querySelectorAll('[data-ev-filter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        self.evFilter = btn.dataset.evFilter;
+        document.querySelectorAll('[data-ev-filter]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+        self.renderEvents();
+      });
     });
 
     if ($('eventsList')) {
@@ -1090,21 +1385,13 @@
         var ed = e.target.closest('[data-ev-edit]');
         if (ed) {
           var ev = self.events.find(function (x) { return String(x.id) === ed.dataset.evEdit; });
-          if (!ev) return;
-          $('evEditId').value = ev.id;
-          $('evTitle').value = ev.title || '';
-          $('evDate').value = ev.date || '';
-          $('evPlace').value = ev.location || '';
-          $('evCover').value = ev.cover_url || '';
-          $('evDesc').value = ev.description || '';
-          if (coverPreview) {
-            var u = safeUrl(ev.cover_url);
-            coverPreview.innerHTML = u ? '<img src="' + esc(u) + '" alt="Event cover preview">' : '';
-          }
-          if ($('evFormTitle')) $('evFormTitle').textContent = 'Edit event';
-          if ($('addEventBtn')) $('addEventBtn').textContent = 'Save changes';
-          if ($('cancelEventEdit')) $('cancelEventEdit').hidden = false;
-          form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (ev) populateForm(ev, true);
+          return;
+        }
+        var dup = e.target.closest('[data-ev-dup]');
+        if (dup) {
+          var src = self.events.find(function (x) { return String(x.id) === dup.dataset.evDup; });
+          if (src) populateForm(src, false);
           return;
         }
         var dl = e.target.closest('[data-ev-del]');
@@ -1113,6 +1400,7 @@
           if (!ok) return;
           try {
             await g.adminApi.deleteEvent(dl.dataset.evDel);
+            if ($('evEditId') && $('evEditId').value === dl.dataset.evDel) resetEdit();
             toast('Event deleted', 'success');
             await self.loadEvents();
             self.updateStats();
@@ -1122,6 +1410,8 @@
         }
       });
     }
+
+    this.updateEventPreview();
   };
 
   /* ---------------- OFFICIAL POSTS ---------------- */

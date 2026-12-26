@@ -172,6 +172,27 @@ body.has-mobile-shell .navbar,
   background: color-mix(in srgb, var(--bg-base) 92%, transparent) !important;
   box-shadow: none !important;
 }
+html body .navbar .nav-link.active,
+html body .navbar .nav-link[aria-current="page"] {
+  position: relative;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: color-mix(in srgb, var(--primary, #7C5CFF) 24%, rgba(255, 255, 255, 0.06)) !important;
+  border-radius: 999px !important;
+  font-weight: 800 !important;
+}
+html body .navbar .nav-link.active::after,
+html body .navbar .nav-link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--primary, #7C5CFF);
+}
 
 /* Phone: chips wrap, nothing clips sideways. */
 @media (max-width: 420px) {
@@ -317,15 +338,41 @@ body.has-mobile-shell .navbar,
     white-space: nowrap !important;
     color: inherit !important;
   }
-  html body .mobile-tabbar.is-swipeable .tabbar-rail > a.active {
-    background: var(--secondary-container, rgba(91, 140, 255, 0.22)) !important;
-    color: var(--on-secondary-container, #f5f7ff) !important;
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a {
+    position: relative !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a.active,
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a[aria-current="page"] {
+    background: color-mix(in srgb, var(--primary, #7C5CFF) 28%, rgba(255, 255, 255, 0.08)) !important;
+    border: 1px solid color-mix(in srgb, var(--primary, #7C5CFF) 62%, rgba(255, 255, 255, 0.25)) !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a.active .tab-label,
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a[aria-current="page"] .tab-label {
+    font-weight: 800 !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a.active::after,
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a[aria-current="page"]::after {
+    content: "" !important;
+    position: absolute !important;
+    left: 50% !important;
+    bottom: 3px !important;
+    transform: translateX(-50%) !important;
+    width: 18px !important;
+    height: 3px !important;
+    border-radius: 999px !important;
+    background: var(--primary, #7C5CFF) !important;
   }
   html body .mobile-tabbar.is-swipeable .tabbar-rail > a.active .tab-ico,
-  html body .mobile-tabbar.is-swipeable .tabbar-rail > a.active .tab-fa {
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a.active .tab-fa,
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a[aria-current="page"] .tab-ico,
+  html body .mobile-tabbar.is-swipeable .tabbar-rail > a[aria-current="page"] .tab-fa {
     opacity: 1 !important;
-    color: var(--on-secondary-container, #f5f7ff) !important;
-    -webkit-text-fill-color: var(--on-secondary-container, #f5f7ff) !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
   }
   html body .mobile-tabbar.is-swipeable .tabbar-post-slot {
     flex: 0 0 auto;
@@ -692,5 +739,73 @@ html body :is(#hmmSearch, #mm-library-search, #hshsPeoplePickerSearch):focus {
   cursor: pointer;
 }
 .hshs-site-banner-close:hover { background: rgba(255, 255, 255, 0.24); }
+
+/* Universal device-safety guards across all routes */
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+#hshs-page {
+  max-width: 100%;
+  overflow-x: clip;
+}
+#hshs-page :is(img, video, iframe, canvas, svg) {
+  max-width: 100%;
+}
+@media (max-width: 1024px) {
+  html body #hshs-page :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+    select,
+    textarea
+  ) {
+    font-size: 16px;
+  }
+  html body :is(
+    .navbar .search-container input,
+    #hshs-page .hs-bar input,
+    #hshs-page .gallery-search input,
+    #hshs-page .photos-search input,
+    #hshs-page .search-box input,
+    #hshs-page .chat-compose-search input
+  ) {
+    font-size: 16px !important;
+  }
+}
+
+/* Global craft & typography polish */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+::selection {
+  background: color-mix(in srgb, var(--primary, #7C5CFF) 38%, transparent);
+  color: #fff;
+}
+#hshs-page :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+#hshs-page :is(
+  .home-stat strong, .home-stat b, .sp-stats strong, .sp-stats b,
+  .pf-stats strong, .pf-stats b, .leaderboard-list, [data-count],
+  .count, .stat-num, .metric-value, .adm-kpi-val, .badge-count
+) {
+  font-variant-numeric: tabular-nums;
+}
+.hshs-inline-spin {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.16);
+  border-top-color: var(--primary, #7C5CFF);
+  animation: hshs-spin 700ms linear infinite;
+}
+@keyframes hshs-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hshs-inline-spin { animation-duration: 1800ms; }
+}
 
 

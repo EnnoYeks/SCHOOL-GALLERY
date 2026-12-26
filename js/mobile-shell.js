@@ -9,7 +9,7 @@
   window.__hshsMobileShell = true;
   window.__hshsMobileShellBoot = true;
 
-  var VER = '261203ui2';
+  var VER = '261225sw4';
   var ALIAS = {
     '': 'home',
     index: 'home',
@@ -43,25 +43,25 @@
     chat: 'Chat'
   };
   var PAGE_CSS = {
-    home: ['home.css', 'hshs-home-polish.css', 'hshs-vibe-home.css'],
-    gallery: ['gallery.css', 'hshs-wave.css'],
-    photos: ['photos.css', 'photos-campus.css'],
-    videos: ['videos.css', 'vibe.css', 'hshs-hub.css'],
-    buzz: ['buzz.css', 'hshs-wave.css'],
+    home: ['home.css', 'hshs-home-polish.css', 'hshs-vibe-home.css', 'hshs-media-cards.css'],
+    gallery: ['gallery.css', 'hshs-wave.css', 'hshs-media-cards.css'],
+    photos: ['photos.css', 'photos-campus.css', 'hshs-media-cards.css'],
+    videos: ['videos.css', 'vibe.css', 'hshs-hub.css', 'hshs-media-cards.css'],
+    buzz: ['buzz.css', 'hshs-wave.css', 'hshs-media-cards.css'],
     chat: ['hshs-chat-ui.css', 'hshs-chat-desktop.css', 'hshs-chat-blueprint.css'],
     about: ['hshs-about.css'],
     contact: ['hshs-contact.css'],
-    trending: ['trending.css', 'hshs-hub.css'],
+    trending: ['trending.css', 'hshs-hub.css', 'hshs-media-cards.css'],
     polls: ['polls.css', 'hshs-hub.css'],
-    memories: ['memories.css'],
-    events: ['hshs-events.css'],
+    memories: ['memories.css', 'hshs-media-cards.css'],
+    events: ['hshs-events.css', 'hshs-media-cards.css'],
     more: ['hshs-more.css', 'hshs-hub.css'],
-    search: ['hshs-search.css', 'hshs-account.css'],
-    spotlight: ['spotlight.css'],
+    search: ['hshs-search.css', 'hshs-account.css', 'hshs-media-cards.css'],
+    spotlight: ['spotlight.css', 'hshs-media-cards.css'],
     settings: ['hshs-settings.css'],
-    profile: ['hshs-profile.css', 'hshs-profile-photo.css'],
+    profile: ['hshs-profile.css', 'hshs-profile-photo.css', 'hshs-media-cards.css'],
     notifications: ['hshs-account.css', 'hshs-hub.css'],
-    saved: ['hshs-account.css']
+    saved: ['hshs-account.css', 'hshs-media-cards.css']
   };
   var HARD = { admin: 1, login: 1, 'edit-profile': 1, upload: 1 };
   var GUEST_PIC = 'data:image/svg+xml,' + encodeURIComponent(
@@ -117,7 +117,11 @@
   function cssBase() { return '/css/'; }
   function pageName(url) {
     if (window.HshsPaths) {
-      var key = url ? HshsPaths.key(url) : HshsPaths.key();
+      var target = url;
+      if (target) {
+        try { target = new URL(target, location.href).pathname; } catch (e) {}
+      }
+      var key = target ? HshsPaths.key(target) : HshsPaths.key();
       return ALIAS[key] || ALIAS[key + '.html'] || key || 'home';
     }
     var file = currentFile();
@@ -278,20 +282,48 @@
     return file === tab + '.html' || p.toLowerCase() === '/' + tab;
   }
   function centerActiveTab(activeLink) {
-    if (!activeLink || !activeLink.scrollIntoView) return;
+    if (!activeLink) return;
+    var rail = activeLink.closest && activeLink.closest('.tabbar-rail');
+    if (!rail) rail = activeLink.parentElement;
+    if (!rail || rail.scrollWidth <= rail.clientWidth + 1) return;
     var reduced = false;
     try { reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
     try {
-      activeLink.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+      var railRect = rail.getBoundingClientRect();
+      var linkRect = activeLink.getBoundingClientRect();
+      var targetLeft = rail.scrollLeft + (linkRect.left - railRect.left) - ((railRect.width - linkRect.width) / 2);
+      var maxLeft = Math.max(0, rail.scrollWidth - rail.clientWidth);
+      targetLeft = Math.max(0, Math.min(maxLeft, targetLeft));
+      if (typeof rail.scrollTo === 'function') {
+        rail.scrollTo({ left: targetLeft, behavior: reduced ? 'auto' : 'smooth' });
+      } else {
+        rail.scrollLeft = targetLeft;
+      }
     } catch (e) {}
+  }
+  function routeKeyFromHref(href) {
+    var raw = String(href || '').trim();
+    if (!raw || raw.charAt(0) === '#') return '';
+    try {
+      var u = new URL(raw, location.href);
+      if (u.origin !== location.origin) return '';
+      raw = u.pathname;
+    } catch (e) {}
+    if (window.HshsPaths && typeof window.HshsPaths.key === 'function') {
+      return window.HshsPaths.key(raw);
+    }
+    var seg = raw.split('?')[0].split('#')[0].replace(/\/+$/, '').split('/').pop() || 'home';
+    seg = seg.toLowerCase().replace(/\.html$/, '');
+    return ALIAS[seg] || seg || 'home';
   }
   function markActive() {
     var file = currentFile();
+    var currentKey = routeKeyFromHref(location.pathname || '/');
     var activeLink = null;
     document.querySelectorAll('.mobile-tabbar a[data-tab]').forEach(function (a) {
       var tab = a.getAttribute('data-tab');
       if (!tab || tab === 'upload') return;
-      var on = tabMatches(tab, file);
+      var on = tabMatches(tab, file) || (routeKeyFromHref(a.getAttribute('href')) === currentKey && currentKey !== '');
       a.classList.toggle('active', on);
       if (on) {
         a.setAttribute('aria-current', 'page');
@@ -302,11 +334,14 @@
     });
     if (activeLink) centerActiveTab(activeLink);
     document.querySelectorAll('.navbar .nav-link, .more-grid a').forEach(function (a) {
-      var href = (a.getAttribute('href') || '').split('/').pop();
-      var on = href === file || ((file === 'index.html' || file === '') && href === 'index.html') || (file === 'contact.html' && href === 'contat.html');
+      var linkKey = routeKeyFromHref(a.getAttribute('href'));
+      var on = !!(linkKey && linkKey === currentKey);
       a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
     });
   }
+  window.__hshsMarkActive = markActive;
   function rebuildMoreGrid() {
     var grid = document.querySelector('#moreSheet .more-grid');
     if (!grid) return;
@@ -536,7 +571,11 @@
     var boot = document.getElementById('hshs-boot');
     if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
     var sk = root.querySelector('.hshs-load-skel');
-    if (sk && sk.parentNode) { sk.classList.add('is-leaving'); setTimeout(function(){ if(sk && sk.parentNode) sk.parentNode.removeChild(sk); },150); }
+    if (sk && sk.parentNode) {
+      sk.classList.add('is-leaving');
+      sk.setAttribute('aria-hidden', 'true');
+      setTimeout(function () { if (sk && sk.parentNode) sk.parentNode.removeChild(sk); }, 160);
+    }
     root.classList.remove('hshs-skeleton-active');
     root.removeAttribute('aria-busy');
   }
@@ -557,7 +596,9 @@
     }
     await loadScript(jsBase() + 'pages/' + name + '.js?v=' + (name === 'gallery' ? '261203ui2' : VER), 'hshs-page-mod-' + name);
   }
+  var navSeq = 0;
   async function navigate(url, fromHistory) {
+    var seq = ++navSeq;
     var next;
     try { next = canonicalize(url); } catch (e) { location.href = url; return; }
     if (next.origin !== location.origin) { location.href = next.href; return; }
@@ -571,7 +612,8 @@
     } catch (e) { location.assign(next.href); return; }
     var tpl;
     try { tpl = await ensureTemplate(name); }
-    catch (e) { location.assign(next.href); return; }
+    catch (e) { if (seq === navSeq) location.assign(next.href); return; }
+    if (seq !== navSeq) return;
     if (!tpl) { location.assign(next.href); return; }
     if (!fromHistory) history.pushState({ url: next.href, page: name }, '', next.href);
     document.documentElement.setAttribute('data-hshs-page', name);
@@ -581,20 +623,23 @@
     window.__hshsRevealQueued = false;
     var css = PAGE_CSS[name] || [];
     try { await Promise.all(css.map(loadCss)); }
-    catch (e) { location.assign(next.href); return; }
+    catch (e) { if (seq === navSeq) location.assign(next.href); return; }
+    if (seq !== navSeq) return;
     try { await loadCss('hshs-world-redesign.css'); }
-    catch (e) { location.assign(next.href); return; }
+    catch (e) { if (seq === navSeq) location.assign(next.href); return; }
+    if (seq !== navSeq) return;
     try {
       if (window.HshsRender && window.HshsRender.mountHTML) window.HshsRender.mountHTML(root, tpl);
       else root.innerHTML = tpl;
-    } catch (e) { location.assign(next.href); return; }
+    } catch (e) { if (seq === navSeq) location.assign(next.href); return; }
     document.title = TITLES[name] || 'HSHS World';
     fixLinks(document);
     rebuildMoreGrid();
     markActive();
     window.scrollTo(0, 0);
     try { await ensurePageScript(name); }
-    catch (e) { location.assign(next.href); return; }
+    catch (e) { if (seq === navSeq) location.assign(next.href); return; }
+    if (seq !== navSeq) return;
     document.dispatchEvent(new CustomEvent('hshs:page', { detail: { page: name, url: next.href } }));
     // The page shell is revealed only after its page controller has loaded and received the route event.
     // Independently managed section/card skeletons remain in place until their own data or media settles.
@@ -649,8 +694,10 @@
   } else {
     boot();
   }
+  window.__hshsNavigate = navigate;
   window.addEventListener('popstate', function () {
     navigate(location.href, true).catch(function () { location.assign(location.href); });
   });
+  document.addEventListener('hshs:page', markActive);
 })();
 

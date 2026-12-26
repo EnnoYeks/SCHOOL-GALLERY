@@ -6,9 +6,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#0B0E17">
+  <meta name="description" content="Sign in to HSHS World, your school community.">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign in · YourAppName</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5">
+  <title>Sign in · HSHS World</title>
+  <script>(function(){try{var raw=sessionStorage.getItem('hshs.palette.v1');var id=raw&&JSON.parse(raw).id;document.documentElement.setAttribute('data-palette',id||'amethyst');}catch(e){document.documentElement.setAttribute('data-palette','amethyst');}})();</script>
 
   <!-- Google Fonts: Sora -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,6 +20,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap">
 
   <link rel="stylesheet" href="./styles.css">
+  <script>(function(){var r=document.documentElement;function lock(){var m=window.matchMedia('(max-width:1024px)').matches;r.classList.add('hshs-js-first');r.classList.toggle('hshs-device-mobile',m);r.classList.toggle('hshs-device-desktop',!m);var w=window.innerWidth||r.clientWidth||(m?390:1280);r.style.setProperty('--hshs-vw',w+'px');r.setAttribute('data-hshs-vp',m?'mobile':'desktop');}lock();var mq=window.matchMedia('(max-width:1024px)');if(mq.addEventListener)mq.addEventListener('change',lock);else if(mq.addListener)mq.addListener(lock);})();</script>
 </head>
 <body>
   <main class="page">
@@ -23,15 +28,11 @@
       <!-- Brand header -->
       <header class="brand">
         <div class="brand-logo" aria-hidden="true">
-          <!-- Geometric logo placeholder -->
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <rect x="3" y="3" width="8" height="8" rx="2.5" fill="currentColor" opacity="0.95"></rect>
-            <rect x="13" y="3" width="8" height="8" rx="2.5" fill="currentColor" opacity="0.55"></rect>
-            <rect x="3" y="13" width="8" height="8" rx="2.5" fill="currentColor" opacity="0.55"></rect>
-            <rect x="13" y="13" width="8" height="8" rx="2.5" fill="currentColor" opacity="0.95"></rect>
+          <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+            <path d="M16 14h10v14h12V14h10v36H38V36H26v14H16V14z" fill="currentColor"></path>
           </svg>
         </div>
-        <span class="brand-name">YourAppName</span>
+        <span class="brand-name">HSHS World</span>
       </header>
 
       <!-- Sign-in form view -->

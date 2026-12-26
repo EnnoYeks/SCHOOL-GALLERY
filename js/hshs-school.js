@@ -186,8 +186,22 @@
     if (form) form.addEventListener('submit', function(e){
       e.preventDefault();
       var target = (document.getElementById('hshsNomStudent') && document.getElementById('hshsNomStudent').value) || null;
-      var reason = (document.getElementById('hshsNomReason') && document.getElementById('hshsNomReason').value || '').trim();
-      if (!reason) { alert('Add a short reason for the nomination'); return; }
+      var reasonEl = document.getElementById('hshsNomReason');
+      var reason = (reasonEl && reasonEl.value || '').trim();
+      var errEl = document.getElementById('hshsNomError');
+      if (!reason) {
+        if (!errEl && reasonEl && reasonEl.parentNode) {
+          errEl = document.createElement('p');
+          errEl.id = 'hshsNomError';
+          errEl.setAttribute('role', 'alert');
+          errEl.style.cssText = 'margin:6px 0 0;color:#fca5a5;font-size:0.86rem;font-weight:600';
+          reasonEl.parentNode.appendChild(errEl);
+        }
+        if (errEl) errEl.textContent = 'Add a short reason for the nomination.';
+        if (reasonEl) reasonEl.focus();
+        return;
+      }
+      if (errEl) errEl.textContent = '';
       var t = (window.HshsStore && HshsStore.getUser) ? HshsStore.getUser(target) : null;
       s.nominations = s.nominations || [];
       s.nominations.unshift({ id: uid(), fromId: me && me.id || 'guest', targetId: target, targetName: t && t.name || 'Student', reason: reason, status: 'pending', createdAt: Date.now() });

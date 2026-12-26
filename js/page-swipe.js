@@ -4,7 +4,9 @@
 
   var ORDER = [
     'index.html', 'buzz.html', 'gallery.html', 'photos.html', 'videos.html',
-    'spotlight.html', 'trending.html', 'polls.html', 'memories.html', 'chat.html'
+    'trending.html', 'chat.html', 'spotlight.html', 'events.html', 'polls.html',
+    'memories.html', 'saved.html', 'search.html', 'about.html', 'contact.html',
+    'settings.html'
   ];
   var lastFile = fileOf();
   var pendingDir = 0;

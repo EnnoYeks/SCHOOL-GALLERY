@@ -29,21 +29,25 @@
 
   function loadScriptOnce(src, id) {
     return new Promise(function (resolve, reject) {
-      var timeout = setTimeout(resolve, 6000);
+      var settled = false;
+      function done() { if (settled) return; settled = true; clearTimeout(timeout); resolve(); }
+      function fail(err) { if (settled) return; settled = true; clearTimeout(timeout); reject(err); }
+      var timeout = setTimeout(done, 2500);
       var existing = id && document.getElementById(id);
       if (existing) {
-        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return resolve();
-        if (existing.dataset && existing.dataset.hshsLoadState === 'error') return reject(new Error('Failed to load ' + src));
-        existing.addEventListener('load', resolve, { once: true });
-        existing.addEventListener('error', function () { reject(new Error('Failed to load ' + src)); }, { once: true });
+        if (existing.dataset && existing.dataset.hshsLoadState === 'loaded') return done();
+        if (existing.dataset && existing.dataset.hshsLoadState === 'error') return fail(new Error('Failed to load ' + src));
+        if (id === 'hshs-media-cards' && global.HshsMediaCards) return done();
+        existing.addEventListener('load', done, { once: true });
+        existing.addEventListener('error', function () { fail(new Error('Failed to load ' + src)); }, { once: true });
         return;
       }
       var script = document.createElement('script');
       script.src = src;
       script.async = false;
       if (id) script.id = id;
-      script.onload = function () { if (script.dataset) script.dataset.hshsLoadState = 'loaded'; resolve(); };
-      script.onerror = function () { if (script.dataset) script.dataset.hshsLoadState = 'error'; reject(new Error('Failed to load ' + src)); };
+      script.onload = function () { if (script.dataset) script.dataset.hshsLoadState = 'loaded'; done(); };
+      script.onerror = function () { if (script.dataset) script.dataset.hshsLoadState = 'error'; fail(new Error('Failed to load ' + src)); };
       document.head.appendChild(script);
     });
   }
@@ -133,15 +137,68 @@
       esc(safeTitle(post) || '') + '</strong><em>' + formatCount(post.likes) + ' likes</em></span></a>';
   }
 
+  function safeEventCover(url) {
+    var s = String(url || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^\/(?!\/)/.test(s)) return s;
+    return '';
+  }
+
+  function parseHomeEventMeta(rawDesc) {
+    var lines = String(rawDesc || '').replace(/\r\n/g, '\n').split('\n');
+    var meta = { time: '', category: '', body: '' };
+    var body = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var tm = line.match(/^\s*Time:\s*(.+?)\s*$/i);
+      if (tm) { meta.time = tm[1].slice(0, 40); continue; }
+      var cm = line.match(/^\s*Category:\s*(.+?)\s*$/i);
+      if (cm) { meta.category = cm[1].slice(0, 40); continue; }
+      if (/^\s*Audience:\s*/i.test(line)) continue;
+      body.push(line);
+    }
+    meta.body = body.join(' ').replace(/\s+/g, ' ').trim();
+    return meta;
+  }
+
   function eventCard(ev) {
     if (!ev) return '<div class="home-empty"><i class="fas fa-calendar-days"></i><strong>No events yet</strong></div>';
-    var rawDate = ev.date || ev.starts_at || ev.startsAt || ev.start_date || ev.startDate || Date.now();
-    var d = typeof rawDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? new Date(rawDate + 'T00:00:00') : new Date(rawDate);
-    if (isNaN(d)) d = new Date();
-    return '<article class="home-event-card"><div class="home-event-date"><small>' +
-      esc(d.toLocaleString('en-US', { month: 'short' })) + '</small><strong>' + esc(String(d.getDate())) +
-      '</strong></div><div><h3>' + esc(ev.title || ev.name || 'School event') + '</h3><p>' +
-      esc(ev.location || ev.description || '') + '</p></div></article>';
+    var rawDate = ev.date || ev.starts_at || ev.startsAt || ev.start_date || ev.startDate || '';
+    var d = null;
+    if (typeof rawDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDate.trim())) {
+      var parts = rawDate.trim().split('-');
+      d = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+    } else if (rawDate) {
+      d = new Date(rawDate);
+    }
+    if (!d || isNaN(d)) d = new Date();
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var target = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var diff = Math.round((target - today) / 86400000);
+    var badge = diff === 0 ? 'Today' : (diff === 1 ? 'Tomorrow' : (diff > 1 && diff <= 14 ? 'In ' + diff + ' days' : ''));
+    var cover = safeEventCover(ev.cover_url || ev.coverUrl || ev.image_url || ev.imageUrl || '');
+    var meta = parseHomeEventMeta(ev.description);
+    var subBits = [];
+    if (meta.time) subBits.push(meta.time);
+    if (ev.location) subBits.push(ev.location);
+    var subtitle = subBits.join(' · ') || meta.body || '';
+    var href = ev.id ? '/events/?id=' + encodeURIComponent(String(ev.id)) : '/events/';
+    var tagsHtml = '';
+    if (meta.category || badge) {
+      tagsHtml = '<div class="home-event-tags">' +
+        (meta.category ? '<span class="home-event-tag">' + esc(meta.category) + '</span>' : '') +
+        (badge ? '<span class="home-event-badge' + (diff === 0 ? ' is-today' : '') + '">' + esc(badge) + '</span>' : '') +
+      '</div>';
+    }
+    return '<a class="home-event-card' + (cover ? ' has-cover' : '') + '" href="' + esc(href) + '">' +
+      (cover ? '<div class="home-event-cover"><img src="' + esc(cover) + '" alt="" loading="lazy"></div>' : '') +
+      '<div class="home-event-row">' +
+        '<div class="home-event-date"><small>' + esc(d.toLocaleString('en-US', { month: 'short' })) + '</small><strong>' + esc(String(d.getDate())) + '</strong></div>' +
+        '<div class="home-event-copy">' + tagsHtml + '<h3>' + esc(ev.title || ev.name || 'School event') + '</h3>' +
+          (subtitle ? '<p>' + esc(subtitle) + '</p>' : '') +
+        '</div>' +
+      '</div></a>';
   }
 
   function postsFromStore(store) {
@@ -642,44 +699,54 @@
     // The observer (or the no-observer path above) controls animation start; no loading timer is used.
   }
 
+  var homeMounting = false;
   async function mount() {
-    if (!isPage() || !global.HshsRender || global.__hshsHomeMounted) return;
-    if (global.HshsShell) global.HshsShell.ensureShell();
-    var root = document.getElementById('hshs-page');
-    if (!root) {
-      root = document.createElement('div');
-      root.id = 'hshs-page';
-      document.body.appendChild(root);
-    }
-    document.documentElement.setAttribute('data-hshs-page', 'home');
-    if (global.HshsPaint) global.HshsPaint.now();
-    Promise.all([
-      loadOnce('/css/home.css?v=261203ui2', 'hshs-home-css'),
-      loadOnce('/css/hshs-home-polish.css?v=261203ui2', 'hshs-home-polish-css'),
-      loadOnce('/css/hshs-vibe-home.css?v=261203ui2', 'hshs-vibe-home-css'),
-      loadOnce('/css/hshs-glass.css?v=261223mc1', 'hshs-glass-css'),
-      loadOnce('/css/hshs-media-cards.css?v=261223mc1', 'hshs-media-cards-css')
-    ]).catch(function (error) { console.warn('[HSHS] Optional home styles did not all load:', error); });
-    var tpl = global.HshsTemplates && global.HshsTemplates.home;
-    if (!tpl) {
-      showBootFallback();
+    if (!isPage() || !global.HshsRender || global.__hshsHomeMounted || homeMounting) return;
+    homeMounting = true;
+    try {
+      if (global.HshsShell) global.HshsShell.ensureShell();
+      var root = document.getElementById('hshs-page');
+      if (!root) {
+        root = document.createElement('div');
+        root.id = 'hshs-page';
+        document.body.appendChild(root);
+      }
+      document.documentElement.setAttribute('data-hshs-page', 'home');
+      if (global.HshsPaint && typeof global.HshsPaint.now === 'function') global.HshsPaint.now();
+      Promise.all([
+        loadOnce('/css/home.css?v=261203ui2', 'hshs-home-css'),
+        loadOnce('/css/hshs-home-polish.css?v=261225ev1', 'hshs-home-polish-css'),
+        loadOnce('/css/hshs-vibe-home.css?v=261203ui2', 'hshs-vibe-home-css'),
+        loadOnce('/css/hshs-glass.css?v=261223mc1', 'hshs-glass-css'),
+        loadOnce('/css/hshs-media-cards.css?v=261225mc2', 'hshs-media-cards-css')
+      ]).catch(function (error) { console.warn('[HSHS] Optional home styles did not all load:', error); });
+      var tpl = global.HshsTemplates && global.HshsTemplates.home;
+      if (!tpl) {
+        showBootFallback();
+        global.__hshsHomeMounted = true;
+        if (typeof window.__hshsRevealPage === "function") window.__hshsRevealPage();
+        document.dispatchEvent(new CustomEvent("hshs:page"));
+        return;
+      }
+      if (!root.querySelector('.home-page, .vibe-home')) {
+        if (global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl);
+        else root.innerHTML = tpl;
+      }
+      var grid = document.getElementById('featuredGrid');
+      if (grid && !grid.querySelector('.home-feature-card') && !grid.querySelector('.home-skeleton')) {
+        grid.innerHTML = '<div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div>';
+      }
+      if (!global.HshsMediaCards) {
+        await loadScriptOnce('/js/hshs-media-cards.js?v=261124mediafix1', 'hshs-media-cards');
+      }
+      renderData();
       global.__hshsHomeMounted = true;
-      if (typeof window.__hshsRevealPage === "function") window.__hshsRevealPage();
-      document.dispatchEvent(new CustomEvent("hshs:page"));
-      return;
+      if (global.HshsRoute && global.HshsRoute.reveal) global.HshsRoute.reveal();
+      else if (typeof window.__hshsRevealPage === 'function') window.__hshsRevealPage();
+      document.dispatchEvent(new CustomEvent('hshs:page'));
+    } finally {
+      homeMounting = false;
     }
-    if (global.HshsRender.mountHTML) global.HshsRender.mountHTML(root, tpl);
-    else root.innerHTML = tpl;
-    var grid = document.getElementById('featuredGrid');
-    if (grid && !grid.querySelector('.home-feature-card') && !grid.querySelector('.home-skeleton')) {
-      grid.innerHTML = '<div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div><div class="home-skeleton" aria-hidden="true"></div>';
-    }
-    await loadScriptOnce('/js/hshs-media-cards.js?v=261124mediafix1', 'hshs-media-cards');
-    renderData();
-    global.__hshsHomeMounted = true;
-    if (global.HshsRoute && global.HshsRoute.reveal) global.HshsRoute.reveal();
-    else if (typeof window.__hshsRevealPage === 'function') window.__hshsRevealPage();
-    document.dispatchEvent(new CustomEvent('hshs:page'));
   }
 
   function showBootFallback() {
@@ -725,6 +792,12 @@
     if (global.HshsApp && typeof global.HshsApp.whenReady === 'function') global.HshsApp.whenReady(go);
     else if (global.HshsApp && global.HshsApp.isReady && global.HshsApp.isReady()) go();
     else document.addEventListener('hshs:foundation-ready', go, { once: true });
+    document.addEventListener('hshs:page', function (e) {
+      if (!e || !e.detail || e.detail.page !== 'home') return;
+      if (!isPage()) return;
+      global.__hshsHomeMounted = false;
+      go();
+    });
     document.addEventListener('hshs:content-created', function () {
       if (isPage()) renderData();
     });

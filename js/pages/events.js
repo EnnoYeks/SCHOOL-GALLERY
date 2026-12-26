@@ -46,7 +46,8 @@
     list.hidden = false; detail.hidden = true;
     if (loadingEvents) {
       list.setAttribute('aria-busy', 'true');
-      list.innerHTML = g.HshsPaint && g.HshsPaint.markup ? g.HshsPaint.markup.feed(3) : '<div class="events-state" role="status">Loading events…</div>';
+      var evSk = '<article class="skel-ev-card" aria-hidden="true"><div class="skel-ev-cover"><span class="sk skel-ev-date-chip"></span></div><div class="skel-ev-body"><span class="sk sk-line" style="width:46%;height:9px"></span><span class="sk sk-line" style="width:78%;height:15px"></span><span class="sk sk-line" style="width:92%;height:10px"></span><span class="sk sk-line" style="width:62%;height:10px"></span></div></article>';
+      list.innerHTML = evSk + evSk + evSk;
       return;
     }
     list.removeAttribute('aria-busy');

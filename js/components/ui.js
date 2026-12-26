@@ -46,11 +46,12 @@
       subtitle ? R().el('p', { text: subtitle }) : null
     ]);
   }
+  var FALLBACK_MEDIA = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%23131826'/%3E%3Ccircle cx='200' cy='150' r='40' fill='%23232A42'/%3E%3Cpath d='M188 134h6v12h12v-12h6v32h-6v-14h-12v14h-6v-32z' fill='%237C5CFF'/%3E%3C/svg%3E";
   function mediaCard(item) {
     item = item || {};
     var media = item.type === 'video'
       ? R().el('video', { src: item.url || '', controls: true, className: 'media-thumb' })
-      : R().el('img', { src: item.url || item.thumb || 'https://via.placeholder.com/400x300', alt: item.caption || 'Post', className: 'media-thumb' });
+      : R().el('img', { src: item.url || item.thumb || FALLBACK_MEDIA, alt: item.caption || 'Post', className: 'media-thumb' });
     return R().el('article', { className: 'gallery-item post-card', dataset: { id: item.id || '' } }, [
       R().el('div', { className: 'post-media' }, [media]),
       R().el('div', { className: 'post-body' }, [
@@ -64,7 +65,7 @@
   function postCard(post) {
     post = post || {};
     var id = post.id || '';
-    var img = post.image || post.imageUrl || post.url || post.mediaUrl || post.thumbnail || 'https://via.placeholder.com/600x800';
+    var img = post.image || post.imageUrl || post.url || post.mediaUrl || post.thumbnail || FALLBACK_MEDIA;
     var title = post.title || post.caption || 'Untitled';
     var desc = post.description || post.caption || '';
     var author = post.author || post.userName || 'Student';
