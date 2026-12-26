@@ -30,6 +30,12 @@
             return id;
         } catch (e) { return null; }
     }
+    function socialType(post) {
+        var value = String((post && (post._table || post.table || post.type)) || "post").toLowerCase();
+        if (value === "video" || value === "videos") return "video";
+        if (value === "photo" || value === "photos") return "photo";
+        return "post";
+    }
     function postFor(card) {
         try {
             var s = store();
@@ -135,30 +141,49 @@
             var save = actions.querySelector('.save-action');
             if (like) {
                 like.removeAttribute('onclick');
+                var type = socialType(post);
+                var database = window.db;
                 like.onclick = function (e) {
                     e.preventDefault(); e.stopPropagation();
-                    try {
-                        if (!s.toggleLike) return;
-                        var result = s.toggleLike(post.id);
-                        if (!result || !result.ok) return;
+                    if (!database || !database.toggleLike) { toast('Like service is unavailable.'); return; }
+                    like.disabled = true;
+                    database.toggleLike(post.id, type).then(function (result) {
+                        if (!result || !result.ok) throw new Error('Could not update like.');
                         setAction(like, result.liked, 'fas fa-heart', 'far fa-heart', result.likes);
-                    } catch (err) { /* ignore */ }
+                    }).catch(function (err) {
+                        toast((err && err.message) || 'Sign in to like this post.');
+                    }).finally(function () { like.disabled = false; });
                 };
-                try { setAction(like, (s.isLiked && s.isLiked(post.id)) || false, 'fas fa-heart', 'far fa-heart', post.likes); } catch (e) { setAction(like, false, 'fas fa-heart', 'far fa-heart', post.likes); }
+                if (database && database.hasLiked) {
+                    database.hasLiked(post.id, type).then(function (value) {
+                        setAction(like, !!value, 'fas fa-heart', 'far fa-heart', post.likes);
+                    }).catch(function () { setAction(like, false, 'fas fa-heart', 'far fa-heart', post.likes); });
+                } else {
+                    setAction(like, false, 'fas fa-heart', 'far fa-heart', post.likes);
+                }
             }
             if (save) {
                 save.removeAttribute('onclick');
+                var database = window.db;
                 save.onclick = function (e) {
                     e.preventDefault(); e.stopPropagation();
-                    try {
-                        if (!s.toggleSave) return;
-                        var result = s.toggleSave(post.id);
-                        if (!result || !result.ok) return;
+                    if (!database || !database.toggleSave) { toast('Save service is unavailable.'); return; }
+                    save.disabled = true;
+                    database.toggleSave(post.id).then(function (result) {
+                        if (!result || !result.ok) throw new Error('Could not update saved posts.');
                         setAction(save, result.saved, 'fas fa-bookmark', 'far fa-bookmark');
                         save.setAttribute('aria-label', result.saved ? 'Remove from saved' : 'Save post');
-                    } catch (err) { /* ignore */ }
+                    }).catch(function (err) {
+                        toast((err && err.message) || 'Sign in to save this post.');
+                    }).finally(function () { save.disabled = false; });
                 };
-                try { setAction(save, (s.isSaved && s.isSaved(post.id)) || false, 'fas fa-bookmark', 'far fa-bookmark'); } catch (e) { setAction(save, false, 'fas fa-bookmark', 'far fa-bookmark'); }
+                if (database && database.isSaved) {
+                    database.isSaved(post.id).then(function (value) {
+                        setAction(save, !!value, 'fas fa-bookmark', 'far fa-bookmark');
+                    }).catch(function () { setAction(save, false, 'fas fa-bookmark', 'far fa-bookmark'); });
+                } else {
+                    setAction(save, false, 'fas fa-bookmark', 'far fa-bookmark');
+                }
             }
             var viewerUid = (window.hshsAuthUser && window.hshsAuthUser.uid) || '';
             var ownerId = String(post.authorId || post.author_id || '');
@@ -240,19 +265,8 @@
                             });
                             return;
                         }
-                        var s = store();
-                        if (!s || !s.toggleFollow) {
-                            toast('Sign in first');
-                            btn.disabled = false;
-                            return;
-                        }
-                        var result = s.toggleFollow(uid);
-                        if (!result || !result.ok) {
-                            toast((result && result.error) || 'Could not follow');
-                            btn.disabled = false;
-                            return;
-                        }
-                        paint(!!result.following);
+                        toast('Follow service is unavailable. Please sign in again.');
+                        btn.disabled = false;
                     };
                 } catch (e) { /* per-card ignore */ }
             });
