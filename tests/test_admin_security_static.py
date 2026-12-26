@@ -12,7 +12,8 @@ def test_admin_ui_requires_worker_verified_admin():
     assert "OPEN_ACCESS" not in source
     assert "openAccess" not in source
     assert "adminApi.me()" in source
-    assert "me.admin !== true" in source  # deny unless the server explicitly returns admin=true
+    assert "var me = await g.adminApi.me()" in source
+    assert "me && me.admin === true" in source  # deny unless the Worker explicitly confirms admin=true
     assert "Sign in required" in source
     assert "You do not have permission" in source
 
@@ -89,10 +90,11 @@ def test_studio_loader_uses_pinned_compose_and_local_dock_fix():
     storage = read("js/storage.js")
     db = read("js/db.js")
     assert '"/js/hshs-studio-core.js?v=261203up1"' in studio
-    assert "ce906cf3e27d744c35f26b2bbee33620a7814b21/js/hshs-studio.js" in studio
+    assert 'var coreLocal = "/js/hshs-studio-core.js?v=261203up1"' in studio
     assert "hshs-studio-dock-fix.js" in studio
     assert "loadCore(coreLocal)" in studio
-    assert "return loadCore(coreCdn)" in studio
+    assert "coreCdn" not in studio
+    assert "cdn.jsdelivr.net" not in studio
     assert "coreRaw" not in studio
     assert "Timed out loading " in studio
     assert "}, 8000);" in studio
@@ -141,8 +143,8 @@ def test_public_queries_filter_hidden_media_and_report_api_exists():
     api = read("js/admin-api.js")
     assert 'q.or("status.is.null,status.eq.published")' in db
     assert "async createContentReport" in db
-    assert "adminReportsPanel" in admin
-    assert "handleReportAction" in admin
+    assert "reportsList" in admin
+    assert "bindReportsControls" in admin
     assert "async listReports()" in api
     assert "async updateReport(id, status)" in api
 
@@ -162,7 +164,8 @@ def test_home_hero_customization_is_admin_gated_and_public_read_only():
     assert "is-custom-hero" in read("css/hshs-vibe-home.css")
     assert "hshs_home_hero_settings" in worker
     assert "async getHomeHero()" in api and "async saveHomeHero(slides)" in api
-    assert "loadHomeHero()" in admin and "uploadHomeHero()" in admin
+    assert "loadHeroSlides()" in admin and "bindHeroSlides()" in admin
+    assert "HshsStorage.uploadAdmin(file)" in admin
     assert "homeHeroSlides" in admin and "homeHeroSave" in admin
     assert "applyCustomHero()" in home and "/home/hero" in home
     assert "revoke all on public.hshs_home_hero_settings from anon, authenticated" in migration
