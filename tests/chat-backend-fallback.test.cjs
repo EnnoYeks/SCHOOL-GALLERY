@@ -1,10 +1,18 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
-const db = fs.readFileSync("js/db.js", "utf8");
-const live = fs.readFileSync("js/hshs-chat-live.js", "utf8");
+const chat = fs.readFileSync("js/hshs-chat.js", "utf8");
+const liveAdapter = fs.readFileSync("js/hshs-chat-live.js", "utf8");
+const config = fs.readFileSync("js/config.js", "utf8");
 
-assert.match(db, /watchChats\(uid, callback\)/);
-assert.match(db, /watchMessages\(chatId, callback\)/);
-assert.match(db, /Chat backend is not configured/);
-assert.match(live, /Chat is on this device until the chat service is connected/);
+assert.match(config, /initializeFirestore|\bgetFirestore\b/, "Firebase Firestore must be initialized");
+assert.match(chat, /collection\(firestore, 'chats', cid, 'messages'\)/, "messages must use the canonical Firestore chat thread");
+assert.match(chat, /onSnapshot\(q, function \(snap\)/, "chat thread must subscribe to live message updates");
+assert.match(chat, /addDoc\(collection\(firestore, 'chats', cid, 'messages'\), payload\)/, "messages must be persisted to Firestore");
+assert.match(chat, /setDoc\(doc\(firestore, 'chats', id\)/, "chat documents must be created or updated before sending");
+assert.match(chat, /function probeLive\(\)/, "chat must probe Firestore connectivity");
+assert.match(chat, /state\.live = false/, "chat must mark itself offline when Firestore is unavailable");
+assert.match(liveAdapter, /Chat is on this device until the chat service is connected/, "secondary adapter must explain its local fallback");
+assert.match(liveAdapter, /goLocal\(/, "secondary adapter must fail safely to local mode");
+
+console.log("Canonical Firestore chat and offline fallback checks passed.");
