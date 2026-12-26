@@ -254,7 +254,7 @@ import {
         var id = chatIdFor(me().id, peer.id);
         var names = {}; names[me().id] = me().name; names[peer.id] = peer.name;
         await setDoc(doc(firestore, 'chats', id), {
-            members: [me().id, peer.id], memberNames: names, updatedAt: serverTimestamp()
+            members: [me().id, peer.id], memberIds: [me().id, peer.id], memberNames: names, updatedAt: serverTimestamp()
         }, { merge: true });
         return id;
     }
