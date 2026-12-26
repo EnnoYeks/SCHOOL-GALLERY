@@ -643,9 +643,14 @@ class Database {
         const handle = String(username || "").trim().replace(/^@/, "").toLowerCase();
         if (!handle) return null;
         const index = await getDoc(doc(firestore, "userIndex", "username_" + handle));
-        if (!index.exists()) return null;
-        const uid = String(index.data().uid || "");
-        return uid ? this.getUser(uid) : null;
+        if (index.exists()) {
+            const uid = String(index.data().uid || "");
+            if (uid) return this.getUser(uid);
+        }
+        const matches = await getDocs(query(collection(firestore, "users"), where("username", "==", handle), limit(1)));
+        if (matches.empty) return null;
+        const item = matches.docs[0];
+        return this.mapPublicProfile({ uid: item.id, ...(item.data() || {}) });
     }
 
     async startDirectChat(peer) {
