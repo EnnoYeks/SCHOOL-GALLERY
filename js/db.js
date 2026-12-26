@@ -234,6 +234,31 @@ class Database {
         }
     }
 
+    async getMediaByIds(itemIds) {
+        const ids = Array.from(new Set((Array.isArray(itemIds) ? itemIds : []).map(id => String(id || "").trim())))
+            .filter(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))
+            .slice(0, 100);
+        if (!ids.length) return [];
+        const tables = ["posts", "photos", "videos"];
+        const results = await Promise.all(tables.map(async table => {
+            let query = supabase.from(table).select("*").in("id", ids);
+            if (table === "posts") query = query.or("status.eq.published,and(is_official.eq.true,status.is.null)");
+            else query = query.or("status.is.null,status.eq.published");
+            const { data, error } = await query;
+            if (error) throw error;
+            return (data || []).map(row => ({
+                ...this.normalizeItem(row),
+                type: table === "videos" ? "video" : (table === "photos" ? "photo" : (row.type || "post")),
+                _table: table,
+                table
+            }));
+        }));
+        return results.flat().sort((a, b) => {
+            const time = value => value && typeof value.toMillis === "function" ? value.toMillis() : new Date(value || 0).getTime();
+            return time(b.createdAt || b.created_at) - time(a.createdAt || a.created_at);
+        });
+    }
+
     async mediaByAuthor(uid, limitCount = 60) {
         const authorId = String(uid || "").trim();
         if (!authorId) return [];
