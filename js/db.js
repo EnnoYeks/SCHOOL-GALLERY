@@ -234,6 +234,21 @@ class Database {
         }
     }
 
+    async mediaByAuthor(uid, limitCount = 60) {
+        const authorId = String(uid || "").trim();
+        if (!authorId) return [];
+        const take = Math.min(100, Math.max(1, Number(limitCount) || 60));
+        const results = await Promise.all([
+            this.queryTable("posts", take, 0, { eq: { author_id: authorId } }),
+            this.queryTable("photos", take, 0, { eq: { author_id: authorId } }),
+            this.queryTable("videos", take, 0, { eq: { author_id: authorId } })
+        ]);
+        return results.flat().sort((a, b) => {
+            const time = value => value && typeof value.toMillis === "function" ? value.toMillis() : Number(value || 0);
+            return time(b.createdAt || b.created_at) - time(a.createdAt || a.created_at);
+        }).slice(0, take);
+    }
+
     async getUpcomingEvents(limitCount = 2) {
         try {
             // Use the visitor's local calendar date; UTC can shift the cutoff near midnight.
