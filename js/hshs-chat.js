@@ -254,7 +254,7 @@ import {
         var id = chatIdFor(me().id, peer.id);
         var names = {}; names[me().id] = me().name; names[peer.id] = peer.name;
         await setDoc(doc(firestore, 'chats', id), {
-            members: [me().id, peer.id], memberNames: names, updatedAt: serverTimestamp()
+            members: [me().id, peer.id], memberIds: [me().id, peer.id], memberNames: names, updatedAt: serverTimestamp()
         }, { merge: true });
         return id;
     }
@@ -485,7 +485,16 @@ import {
                 if (state.recTimer) { clearInterval(state.recTimer); state.recTimer = null; }
                 setRecUi(false);
                 if (cancelled || !state.chunks.length) return;
-                var blob = new Blob(state.chunks, { type: rec.mimeType || 'audio/webm' });
+                var mime = String(rec.mimeType || 'audio/webm').split(';')[0].toLowerCase();
+                if (!['audio/webm', 'audio/mp4', 'audio/ogg'].includes(mime)) {
+                    setStatus('This browser audio format is not supported for voice notes.', true);
+                    return;
+                }
+                var blob = new Blob(state.chunks, { type: mime });
+                if (blob.size > 500000) {
+                    setStatus('Voice note is too large. Record a shorter message.', true);
+                    return;
+                }
                 var reader = new FileReader();
                 reader.onload = function () { sendPayload({ text: '', audioUrl: String(reader.result) }); };
                 reader.readAsDataURL(blob);

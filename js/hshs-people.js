@@ -113,40 +113,20 @@
     });
   }
 
-  var FOLLOW_KEY = 'hshsLocalFollows';
-  function localFollows() {
-    try { return JSON.parse(localStorage.getItem(FOLLOW_KEY) || '{}') || {}; } catch (e) { return {}; }
-  }
-  function setLocalFollow(uid, on) {
-    var map = localFollows();
-    if (on) map[uid] = Date.now();
-    else delete map[uid];
-    try { localStorage.setItem(FOLLOW_KEY, JSON.stringify(map)); } catch (e) {}
-    return !!map[uid];
-  }
   function signedEnough() {
-    if (realUser()) return true;
-    var p = localProfile();
-    return !!(p && p.uid);
+    return realUser();
   }
   async function toggleFollow(uid) {
     if (!uid) return { ok: false, error: 'Missing person.', following: false };
     if (!signedEnough()) return { ok: false, error: 'Sign in first.', following: false };
     var self = me();
     if (self && self.uid === uid) return { ok: false, error: 'You cannot follow yourself.', following: false };
-    if (db() && db().toggleFollow && realUser()) {
-      try {
-        var res = await db().toggleFollow(uid);
-        if (res && res.ok) {
-          setLocalFollow(uid, !!res.following);
-          return res;
-        }
-        if (res && res.error) return res;
-      } catch (e) {}
+    if (!(db() && db().toggleFollow)) return { ok: false, error: 'Follow service is unavailable.', following: false };
+    try {
+      return await db().toggleFollow(uid);
+    } catch (e) {
+      return { ok: false, error: (e && e.message) || 'Could not update follow status.', following: false };
     }
-    var on = !localFollows()[uid];
-    setLocalFollow(uid, on);
-    return { ok: true, following: on, local: true };
   }
 
   function profileUrl(user) {
@@ -171,12 +151,10 @@
     getByUsername: getByUsername,
     search: search,
     toggleFollow: toggleFollow,
-    followingLocal: function (uid) { return !!localFollows()[uid]; },
+    followingLocal: function () { return false; },
     isFollowing: function (uid) {
-      if (db() && db().isFollowing && realUser()) {
-        return db().isFollowing(uid).then(function (v) { return !!v || !!localFollows()[uid]; }).catch(function () { return !!localFollows()[uid]; });
-      }
-      return Promise.resolve(!!localFollows()[uid]);
+      if (!(db() && db().isFollowing && realUser())) return Promise.resolve(false);
+      return db().isFollowing(uid).then(function (v) { return !!v; });
     },
     followCounts: function (uid) { return db() && db().followCounts ? db().followCounts(uid) : Promise.resolve({ followers: 0, following: 0 }); },
     listFollowers: function (uid) {

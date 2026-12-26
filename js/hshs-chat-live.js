@@ -261,7 +261,11 @@ import { db } from "./db.js";
   async function heartbeat(online) {
     if (!state.uid || !db.setPresence) return;
     if (!state.live && !state.connecting) return;
-    await db.setPresence(state.uid, { name: state.name, page: "chat", online: online !== false });
+    try {
+      await db.setPresence(state.uid, { name: state.name, page: "chat", online: online !== false });
+    } catch (error) {
+      console.warn("Chat presence update unavailable:", error && error.message || error);
+    }
   }
 
   function startPresence() {

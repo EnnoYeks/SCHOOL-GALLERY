@@ -4,7 +4,8 @@
 // Firebase Auth + Cloudflare R2; publishing writes are Worker-only
 // ============================================
 
-import { supabase, supabaseSocial, auth } from "./config.js";
+import { supabase, supabaseSocial, auth, firestore } from "./config.js";
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 
 const HSHS_R2_PUBLIC_BASE = "https://pub-cf880c90c5ff4ca697baac59284a6024.r2.dev";
 
@@ -170,21 +171,18 @@ class Database {
         if (kind === "all" || kind === "users" || kind === "user") {
             tasks.push((async () => {
                 try {
-                    const [nameResult, usernameResult] = await Promise.all([
-                        supabase.from("public_profiles").select("id,firebase_uid,full_name,username,photo_url").ilike("full_name", pattern).limit(20),
-                        supabase.from("public_profiles").select("id,firebase_uid,full_name,username,photo_url").ilike("username", pattern).limit(20)
-                    ]);
-                    if (nameResult.error) throw nameResult.error;
-                    if (usernameResult.error) throw usernameResult.error;
-                    const profiles = new Map();
-                    [...(nameResult.data || []), ...(usernameResult.data || [])].forEach(row => { if (row && row.id != null) profiles.set(String(row.id), row); });
-                    return Array.from(profiles.values()).map(row => ({
-                        kind: "user", title: row.full_name || row.username || "Student",
-                        username: row.username || "", uid: row.firebase_uid || row.id || "",
-                        category: "account", image: row.photo_url || "", id: row.id
+                    const people = await this.searchUsers(raw, 20);
+                    return people.map(row => ({
+                        kind: "user",
+                        title: row.fullName || row.name || row.username || "Student",
+                        username: row.username || "",
+                        uid: row.uid || "",
+                        category: "account",
+                        image: row.photoURL || "",
+                        id: row.uid || ""
                     }));
                 } catch (e) {
-                    console.warn("[HSHS] public_profiles search unavailable:", e && e.message || e);
+                    console.warn("[HSHS] Firestore people search unavailable:", e && e.message || e);
                     return [];
                 }
             })());
@@ -236,6 +234,46 @@ class Database {
         }
     }
 
+    async getMediaByIds(itemIds) {
+        const ids = Array.from(new Set((Array.isArray(itemIds) ? itemIds : []).map(id => String(id || "").trim())))
+            .filter(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))
+            .slice(0, 100);
+        if (!ids.length) return [];
+        const tables = ["posts", "photos", "videos"];
+        const results = await Promise.all(tables.map(async table => {
+            let query = supabase.from(table).select("*").in("id", ids);
+            if (table === "posts") query = query.or("status.eq.published,and(is_official.eq.true,status.is.null)");
+            else query = query.or("status.is.null,status.eq.published");
+            const { data, error } = await query;
+            if (error) throw error;
+            return (data || []).map(row => ({
+                ...this.normalizeItem(row),
+                type: table === "videos" ? "video" : (table === "photos" ? "photo" : (row.type || "post")),
+                _table: table,
+                table
+            }));
+        }));
+        return results.flat().sort((a, b) => {
+            const time = value => value && typeof value.toMillis === "function" ? value.toMillis() : new Date(value || 0).getTime();
+            return time(b.createdAt || b.created_at) - time(a.createdAt || a.created_at);
+        });
+    }
+
+    async mediaByAuthor(uid, limitCount = 60) {
+        const authorId = String(uid || "").trim();
+        if (!authorId) return [];
+        const take = Math.min(100, Math.max(1, Number(limitCount) || 60));
+        const results = await Promise.all([
+            this.queryTable("posts", take, 0, { eq: { author_id: authorId } }),
+            this.queryTable("photos", take, 0, { eq: { author_id: authorId } }),
+            this.queryTable("videos", take, 0, { eq: { author_id: authorId } })
+        ]);
+        return results.flat().sort((a, b) => {
+            const time = value => value && typeof value.toMillis === "function" ? value.toMillis() : Number(value || 0);
+            return time(b.createdAt || b.created_at) - time(a.createdAt || a.created_at);
+        }).slice(0, take);
+    }
+
     async getUpcomingEvents(limitCount = 2) {
         try {
             // Use the visitor's local calendar date; UTC can shift the cutoff near midnight.
@@ -267,6 +305,33 @@ class Database {
         if (provider !== "cloudflare-r2" || !key) {
             throw new Error("Refusing to save until Cloudflare R2 accepts the file.");
         }
+    }
+
+    async createContentReport(table, itemId, reason, note) {
+        const user = auth?.currentUser;
+        if (!user || user.isAnonymous) throw new Error("Sign in with your HSHS account before reporting content.");
+        const allowedTables = ["posts", "photos", "videos"];
+        const allowedReasons = ["inappropriate", "bullying", "private_info", "spam", "other"];
+        if (!allowedTables.includes(String(table))) throw new Error("Invalid content type.");
+        if (!allowedReasons.includes(String(reason))) throw new Error("Choose a valid report reason.");
+        const detail = String(note == null ? "" : note).trim();
+        if (detail.length > 300) throw new Error("Report notes can be up to 300 characters.");
+        const configured = window.__R2 || (window.CONFIG && window.CONFIG.r2) || {};
+        const base = String(configured.signUrl || "").replace(/\/sign\/?$/i, "").replace(/\/$/, "");
+        if (!base) throw new Error("HSHS reporting service is not configured.");
+        const token = await user.getIdToken();
+        const response = await fetch(base + "/reports", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({ table, id: String(itemId || ""), reason, note: detail })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            const error = new Error(result.error || "Could not send your report (" + response.status + ").");
+            if (result.code === "23505") error.code = "23505";
+            throw error;
+        }
+        return result;
     }
 
     async insertContent(target, payload) {
@@ -528,6 +593,480 @@ class Database {
             console.warn("[HSHS] Analytics query unavailable:", error);
             return { ok: false, totalPosts: null, totalPhotos: null, totalVideos: null, totalLikes: null, totalStudents: null };
         }
+    }
+
+    requireSignedInUser() {
+        const user = auth?.currentUser;
+        if (!user || user.isAnonymous) throw new Error("Sign in with your HSHS account to continue.");
+        if (!firestore) throw new Error("Firebase service is not configured.");
+        return user;
+    }
+
+    requireChatUser() {
+        return this.requireSignedInUser();
+    }
+
+    mapPublicProfile(row) {
+        if (!row) return null;
+        const uid = row.uid || row.firebase_uid || row.id || "";
+        const name = row.fullName || row.full_name || row.name || row.username || "HSHS Student";
+        const photo = row.photoURL || row.photo_url || row.avatar || "";
+        return {
+            uid,
+            id: uid,
+            name,
+            fullName: row.fullName || row.full_name || name,
+            username: row.username || "",
+            photoURL: photo,
+            avatar: photo,
+            classYear: row.classYear || row.class_year || "Campus",
+            house: row.house || "",
+            role: row.role || "student"
+        };
+    }
+
+    async listUsers(limitCount = 12) {
+        this.requireChatUser();
+        const take = Math.min(200, Math.max(1, Number(limitCount) || 12));
+        const snap = await getDocs(query(collection(firestore, "users"), orderBy("fullName", "asc"), limit(take)));
+        return snap.docs.map(item => this.mapPublicProfile({ uid: item.id, ...(item.data() || {}) })).filter(Boolean);
+    }
+
+    async searchUsers(queryText, limitCount = 20) {
+        this.requireChatUser();
+        const term = String(queryText || "").trim();
+        if (term.length < 2) return [];
+        const take = Math.min(50, Math.max(1, Number(limitCount) || 20));
+        const lower = term.toLowerCase();
+        const title = lower.charAt(0).toUpperCase() + lower.slice(1);
+        const searches = [
+            query(collection(firestore, "users"), orderBy("username"), startAt(lower), endAt(lower + "\uf8ff"), limit(take)),
+            query(collection(firestore, "users"), orderBy("fullName"), startAt(lower), endAt(lower + "\uf8ff"), limit(take))
+        ];
+        if (title !== lower) searches.push(
+            query(collection(firestore, "users"), orderBy("fullName"), startAt(title), endAt(title + "\uf8ff"), limit(take))
+        );
+        const results = await Promise.all(searches.map(item => getDocs(item)));
+        const unique = new Map();
+        results.forEach(snap => snap.docs.forEach(item => {
+            const user = this.mapPublicProfile({ uid: item.id, ...(item.data() || {}) });
+            if (user && user.uid) unique.set(user.uid, user);
+        }));
+        return Array.from(unique.values()).slice(0, take);
+    }
+
+    async getUser(uid) {
+        this.requireChatUser();
+        const id = String(uid || "").trim();
+        if (!id) return null;
+        const snap = await getDoc(doc(firestore, "users", id));
+        return snap.exists() ? this.mapPublicProfile({ uid: snap.id, ...(snap.data() || {}) }) : null;
+    }
+
+    async getUserByUsername(username) {
+        this.requireChatUser();
+        const handle = String(username || "").trim().replace(/^@/, "").toLowerCase();
+        if (!handle) return null;
+        const index = await getDoc(doc(firestore, "userIndex", "username_" + handle));
+        if (index.exists()) {
+            const uid = String(index.data().uid || "");
+            if (uid) return this.getUser(uid);
+        }
+        const matches = await getDocs(query(collection(firestore, "users"), where("username", "==", handle), limit(1)));
+        if (matches.empty) return null;
+        const item = matches.docs[0];
+        return this.mapPublicProfile({ uid: item.id, ...(item.data() || {}) });
+    }
+
+    async startDirectChat(peer) {
+        const user = this.requireChatUser();
+        const peerId = String(peer && (peer.uid || peer.id) || "");
+        if (!peerId || peerId === user.uid) return { ok: false, error: "Choose another HSHS account." };
+        const memberIds = [user.uid, peerId].sort();
+        const chatId = memberIds.join("__");
+        const chatRef = doc(firestore, "chats", chatId);
+        try {
+            const existing = await getDoc(chatRef);
+            if (existing.exists()) {
+                const current = existing.data() || {};
+                const members = Array.isArray(current.memberIds) ? current.memberIds : (Array.isArray(current.members) ? current.members : []);
+                if (!members.includes(user.uid) || !members.includes(peerId)) {
+                    return { ok: false, error: "This conversation is not available." };
+                }
+                if (!Array.isArray(current.memberIds)) {
+                    await updateDoc(chatRef, { memberIds: members });
+                }
+                return { ok: true, chatId };
+            }
+        } catch (readError) {
+            // A missing Firestore document may be unreadable under member-only rules.
+            // The create below remains protected by the Firestore create policy.
+        }
+        const memberNames = {};
+        const memberUsernames = {};
+        const memberAvatars = {};
+        const profile = typeof window !== "undefined" ? (window.hshsProfile || {}) : {};
+        memberNames[user.uid] = profile.fullName || user.displayName || "HSHS Student";
+        memberNames[peerId] = peer.name || peer.fullName || "HSHS Student";
+        memberUsernames[user.uid] = profile.username || "";
+        memberUsernames[peerId] = peer.username || "";
+        memberAvatars[user.uid] = profile.photoURL || user.photoURL || "";
+        memberAvatars[peerId] = peer.photoURL || peer.avatar || "";
+        try {
+            await setDoc(chatRef, {
+                memberIds,
+                members: memberIds,
+                memberNames,
+                memberUsernames,
+                memberAvatars,
+                group: false,
+                name: peer.name || peer.fullName || "HSHS Student",
+                updatedAt: serverTimestamp(),
+                lastMessage: ""
+            });
+            return { ok: true, chatId };
+        } catch (error) {
+            return { ok: false, error: error && error.message || "Could not start this conversation." };
+        }
+    }
+
+    async joinCampusGroup(room) {
+        const user = this.requireChatUser();
+        const allowed = ["campus_sports", "campus_choir", "campus_s4", "campus_prefects", "campus_announce"];
+        const roomId = String(room && room.id || "");
+        if (!allowed.includes(roomId)) return { ok: false, error: "That campus room is not available." };
+        const ref = doc(firestore, "chats", roomId);
+        try {
+            let snapshot;
+            try { snapshot = await getDoc(ref); } catch (e) { snapshot = null; }
+            if (!snapshot || !snapshot.exists()) {
+                await setDoc(ref, {
+                    name: String(room.name || "Campus room").slice(0, 80),
+                    group: true,
+                    campus: true,
+                    campusKey: roomId,
+                    memberIds: [user.uid],
+                    members: [user.uid],
+                    memberNames: { [user.uid]: user.displayName || "HSHS Student" },
+                    updatedAt: serverTimestamp(),
+                    lastMessage: ""
+                });
+                return { ok: true, chatId: roomId };
+            }
+            const data = snapshot.data() || {};
+            if (data.campus !== true || data.campusKey !== roomId) return { ok: false, error: "That campus room is not available." };
+            const members = Array.isArray(data.memberIds) ? data.memberIds : (Array.isArray(data.members) ? data.members : []);
+            if (!members.includes(user.uid)) {
+                await updateDoc(ref, { memberIds: [...members, user.uid], updatedAt: serverTimestamp() });
+            } else if (!Array.isArray(data.memberIds)) {
+                await updateDoc(ref, { memberIds: members });
+            }
+            return { ok: true, chatId: roomId };
+        } catch (error) {
+            return { ok: false, error: error && error.message || "Could not join this campus room." };
+        }
+    }
+
+    watchChats(uid, callback) {
+        const user = this.requireChatUser();
+        if (String(uid) !== user.uid) throw new Error("Chat account mismatch.");
+        const primary = new Map();
+        const legacy = new Map();
+        let failed = false;
+        const publish = () => {
+            const merged = new Map([...legacy, ...primary]);
+            const rows = Array.from(merged.values()).map(entry => {
+                const row = entry.data;
+                const memberIds = Array.isArray(row.memberIds) ? row.memberIds : (Array.isArray(row.members) ? row.members : []);
+                const peerId = memberIds.find(id => id && id !== user.uid) || "";
+                const names = row.memberNames || {};
+                return {
+                    ...row,
+                    id: entry.id,
+                    memberIds,
+                    peerId,
+                    name: row.group ? (row.name || "Campus group") : (names[peerId] || row.name || row.peerName || "HSHS Student"),
+                    user: (row.memberUsernames && row.memberUsernames[peerId]) || row.user || row.peerUsername || "student",
+                    avatar: (row.memberAvatars && row.memberAvatars[peerId]) || row.avatar || "",
+                    preview: row.preview || row.lastMessage || "",
+                    updatedAt: row.updatedAt || null
+                };
+            }).sort((a, b) => {
+                const at = a.updatedAt && typeof a.updatedAt.toMillis === "function" ? a.updatedAt.toMillis() : 0;
+                const bt = b.updatedAt && typeof b.updatedAt.toMillis === "function" ? b.updatedAt.toMillis() : 0;
+                return bt - at;
+            });
+            callback(rows);
+        };
+        const onError = error => {
+            if (failed) return;
+            failed = true;
+            callback([], error);
+        };
+        const stopPrimary = onSnapshot(
+            query(collection(firestore, "chats"), where("memberIds", "array-contains", user.uid), orderBy("updatedAt", "desc"), limit(100)),
+            snap => { primary.clear(); snap.docs.forEach(item => primary.set(item.id, { id: item.id, data: item.data() || {} })); publish(); },
+            onError
+        );
+        const stopLegacy = onSnapshot(
+            query(collection(firestore, "chats"), where("members", "array-contains", user.uid), orderBy("updatedAt", "desc"), limit(100)),
+            snap => { legacy.clear(); snap.docs.forEach(item => legacy.set(item.id, { id: item.id, data: item.data() || {} })); publish(); },
+            onError
+        );
+        return () => { stopPrimary(); stopLegacy(); };
+    }
+
+    watchMessages(chatId, callback) {
+        const user = this.requireChatUser();
+        const id = String(chatId || "");
+        if (!id) throw new Error("Choose a conversation first.");
+        return onSnapshot(
+            query(collection(firestore, "chats", id, "messages"), orderBy("createdAt", "desc"), limit(150)),
+            snap => callback(snap.docs.slice().reverse().map(item => ({ id: item.id, ...(item.data() || {}) }))),
+            error => callback([], error)
+        );
+    }
+
+    async sendMessage(chatId, payload) {
+        const user = this.requireChatUser();
+        const id = String(chatId || "");
+        const text = String(payload && payload.text || "").trim().slice(0, 2000);
+        if (!id || !text) throw new Error("Write a message before sending.");
+        const chatRef = doc(firestore, "chats", id);
+        const snapshot = await getDoc(chatRef);
+        if (!snapshot.exists()) throw new Error("This conversation no longer exists.");
+        const chat = snapshot.data() || {};
+        const members = Array.isArray(chat.memberIds) ? chat.memberIds : (Array.isArray(chat.members) ? chat.members : []);
+        if (!members.includes(user.uid)) throw new Error("You are not a member of this conversation.");
+        const clientId = String(payload && payload.clientId || ("c" + Date.now())).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 100);
+        if (!clientId) throw new Error("Message ID is invalid.");
+        const messageRef = doc(firestore, "chats", id, "messages", clientId);
+        const existingMessage = await getDoc(messageRef);
+        if (!existingMessage.exists()) {
+            await setDoc(messageRef, {
+                text,
+                senderId: user.uid,
+                senderName: String(payload.senderName || user.displayName || "HSHS Student").slice(0, 80),
+                status: "sent",
+                kind: "text",
+                clientId,
+                createdAt: serverTimestamp()
+            });
+        }
+        const update = {
+            lastMessage: text.slice(0, 120),
+            lastSenderId: user.uid,
+            updatedAt: serverTimestamp()
+        };
+        if (!existingMessage.exists()) {
+            members.filter(member => member && member !== user.uid).forEach(member => {
+                update["unread." + member] = increment(1);
+            });
+        }
+        await updateDoc(chatRef, update);
+        return true;
+    }
+
+    async updateMessage(chatId, messageId, patch) {
+        const user = this.requireChatUser();
+        const id = String(chatId || "");
+        const mid = String(messageId || "");
+        if (!id || !mid || !patch || typeof patch !== "object") return false;
+        const safe = {};
+        Object.entries(patch).forEach(([key, value]) => {
+            if (key === "reacts." + user.uid && typeof value === "string" && value.length <= 12) safe[key] = value;
+        });
+        if (!Object.keys(safe).length) return false;
+        await updateDoc(doc(firestore, "chats", id, "messages", mid), safe);
+        return true;
+    }
+
+    async upsertChat(chatId, patch) {
+        const user = this.requireChatUser();
+        const id = String(chatId || "");
+        if (!id || !patch || typeof patch !== "object") return false;
+        const safe = {};
+        Object.entries(patch).forEach(([key, value]) => {
+            if (key === "unread." + user.uid && Number(value) === 0) safe[key] = 0;
+        });
+        if (!Object.keys(safe).length) return false;
+        await updateDoc(doc(firestore, "chats", id), safe);
+        return true;
+    }
+
+    async setPresence(uid, presence) {
+        const user = this.requireChatUser();
+        if (String(uid) !== user.uid) throw new Error("Presence account mismatch.");
+        await setDoc(doc(firestore, "presence", user.uid), {
+            name: String(presence && presence.name || user.displayName || "HSHS Student").slice(0, 80),
+            page: String(presence && presence.page || "chat").slice(0, 24),
+            online: presence && presence.online !== false,
+            lastSeen: serverTimestamp()
+        }, { merge: true });
+        return true;
+    }
+
+    watchPresence(callback) {
+        this.requireChatUser();
+        return onSnapshot(
+            query(collection(firestore, "presence"), where("online", "==", true), limit(200)),
+            snap => {
+                const map = {};
+                snap.docs.forEach(item => { map[item.id] = item.data() || {}; });
+                callback(map);
+            },
+            error => callback({}, error)
+        );
+    }
+
+    socialItemType(value) {
+        const type = String(value || "post").toLowerCase();
+        if (type === "posts") return "post";
+        if (type === "photos") return "photo";
+        if (type === "videos") return "video";
+        if (!["post", "photo", "video"].includes(type)) throw new Error("Invalid content type.");
+        return type;
+    }
+
+    socialDocId(uid, type, itemId) {
+        return String(uid) + "__" + String(type) + "__" + encodeURIComponent(String(itemId));
+    }
+
+    async hasLiked(itemId, itemType = "post") {
+        const user = this.requireSignedInUser();
+        const id = String(itemId || "").trim();
+        if (!id) return false;
+        const type = this.socialItemType(itemType);
+        const snap = await getDoc(doc(firestore, "likes", this.socialDocId(user.uid, type, id)));
+        return snap.exists() && snap.data().userId === user.uid;
+    }
+
+    async isLiked(itemId, itemType = "post") {
+        return this.hasLiked(itemId, itemType);
+    }
+
+    async addLike(itemId, itemType = "post") {
+        const user = this.requireSignedInUser();
+        const id = String(itemId || "").trim();
+        if (!id || id.length > 180) throw new Error("Invalid content item.");
+        const type = this.socialItemType(itemType);
+        await setDoc(doc(firestore, "likes", this.socialDocId(user.uid, type, id)), {
+            userId: user.uid,
+            itemId: id,
+            type,
+            createdAt: serverTimestamp()
+        });
+        return true;
+    }
+
+    async removeLike(itemId, itemType = "post") {
+        const user = this.requireSignedInUser();
+        const id = String(itemId || "").trim();
+        if (!id) return false;
+        const type = this.socialItemType(itemType);
+        const ref = doc(firestore, "likes", this.socialDocId(user.uid, type, id));
+        const snap = await getDoc(ref);
+        if (!snap.exists() || snap.data().userId !== user.uid) return false;
+        await deleteDoc(ref);
+        return true;
+    }
+
+    async toggleLike(itemId, itemType = "post") {
+        const liked = await this.hasLiked(itemId, itemType);
+        if (liked) await this.removeLike(itemId, itemType);
+        else await this.addLike(itemId, itemType);
+        const id = String(itemId || "").trim();
+        const type = this.socialItemType(itemType);
+        const snap = await getDocs(query(collection(firestore, "likes"), where("itemId", "==", id)));
+        const likes = snap.docs.filter(item => (item.data() || {}).type === type).length;
+        return { ok: true, liked: !liked, likes };
+    }
+
+    async isSaved(itemId) {
+        const user = this.requireSignedInUser();
+        const id = String(itemId || "").trim();
+        if (!id) return false;
+        const ref = doc(firestore, "saves", this.socialDocId(user.uid, "item", id));
+        const snap = await getDoc(ref);
+        return snap.exists() && snap.data().userId === user.uid;
+    }
+
+    async toggleSave(itemId) {
+        const user = this.requireSignedInUser();
+        const id = String(itemId || "").trim();
+        if (!id || id.length > 180) throw new Error("Invalid content item.");
+        const ref = doc(firestore, "saves", this.socialDocId(user.uid, "item", id));
+        const snap = await getDoc(ref);
+        if (snap.exists() && snap.data().userId === user.uid) {
+            await deleteDoc(ref);
+            return { ok: true, saved: false };
+        }
+        await setDoc(ref, { userId: user.uid, itemId: id, createdAt: serverTimestamp() });
+        return { ok: true, saved: true };
+    }
+
+    async listSaved() {
+        const user = this.requireSignedInUser();
+        const snap = await getDocs(query(collection(firestore, "saves"), where("userId", "==", user.uid)));
+        return snap.docs.map(item => item.data().itemId).filter(Boolean);
+    }
+
+    async listLikes() {
+        const user = this.requireSignedInUser();
+        const snap = await getDocs(query(collection(firestore, "likes"), where("userId", "==", user.uid)));
+        return snap.docs.map(item => item.data().itemId).filter(Boolean);
+    }
+
+    async isFollowing(targetId) {
+        const user = this.requireSignedInUser();
+        const target = String(targetId || "").trim();
+        if (!target || target === user.uid) return false;
+        const ref = doc(firestore, "follows", user.uid + "_" + target);
+        const snap = await getDoc(ref);
+        return snap.exists() && snap.data().followerId === user.uid;
+    }
+
+    async toggleFollow(targetId) {
+        const user = this.requireSignedInUser();
+        const target = String(targetId || "").trim();
+        if (!target || target === user.uid) return { ok: false, error: "Choose another HSHS account.", following: false };
+        const ref = doc(firestore, "follows", user.uid + "_" + target);
+        const snap = await getDoc(ref);
+        if (snap.exists() && snap.data().followerId === user.uid) {
+            await deleteDoc(ref);
+            return { ok: true, following: false };
+        }
+        await setDoc(ref, { followerId: user.uid, followingId: target, createdAt: serverTimestamp() });
+        return { ok: true, following: true };
+    }
+
+    async followCounts(uid) {
+        const target = String(uid || "").trim();
+        if (!target) return { followers: 0, following: 0 };
+        this.requireSignedInUser();
+        const [followers, following] = await Promise.all([
+            getDocs(query(collection(firestore, "follows"), where("followingId", "==", target))),
+            getDocs(query(collection(firestore, "follows"), where("followerId", "==", target)))
+        ]);
+        return { followers: followers.size, following: following.size };
+    }
+
+    async listFollowers(uid) {
+        const target = String(uid || "").trim();
+        if (!target) return [];
+        this.requireSignedInUser();
+        const snap = await getDocs(query(collection(firestore, "follows"), where("followingId", "==", target)));
+        const ids = snap.docs.map(item => item.data().followerId).filter(Boolean);
+        return (await Promise.all(ids.map(id => this.getUser(id)))).filter(Boolean);
+    }
+
+    async listFollowing(uid) {
+        const target = String(uid || "").trim();
+        if (!target) return [];
+        this.requireSignedInUser();
+        const snap = await getDocs(query(collection(firestore, "follows"), where("followerId", "==", target)));
+        const ids = snap.docs.map(item => item.data().followingId).filter(Boolean);
+        return (await Promise.all(ids.map(id => this.getUser(id)))).filter(Boolean);
     }
 
     async getAuthenticatedUid() {

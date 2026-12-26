@@ -153,7 +153,7 @@
       try {
         if (g.HshsPeople && g.HshsPeople.search) people = await g.HshsPeople.search(q);
         else if (g.db && g.db.searchUsers) people = await g.db.searchUsers(q, 24);
-        if ((!people || !people.length) && g.HshsLocalSocial) people = g.HshsLocalSocial.search(q);
+        // No local/demo-account fallback: only Firebase-authenticated directory results are shown.
       } catch (e) { people = []; }
     }
     if (q.length >= 2 && g.db && typeof g.db.search === 'function') {

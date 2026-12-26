@@ -48,60 +48,29 @@
         );
     }
     function me() {
-        var user = store() && store().currentUser ? store().currentUser() : null;
-        var p = {};
-        try { p = JSON.parse(localStorage.getItem('userProfile') || 'null') || {}; } catch (e) {}
+        var user = window.hshsAuthUser && !window.hshsAuthUser.isAnonymous ? window.hshsAuthUser : null;
+        var p = window.hshsProfile || {};
+        if (user && (!p.uid || p.uid !== user.uid)) {
+            try {
+                var cached = JSON.parse(localStorage.getItem('userProfile') || 'null');
+                if (cached && cached.uid === user.uid) p = cached;
+            } catch (e) {}
+        }
         return {
-            name: (user && user.name) || p.fullName || 'Guest student',
-            email: p.email || ((user && user.username) ? user.username + '@hshs.ac.ug' : 'student@hshs.ac.ug'),
-            role: (user && user.role) || p.role || 'HSHS Student',
-            photo: (user && user.avatar) || p.profilePhoto || guestPic()
+            name: user ? (p.fullName || p.name || user.displayName || 'HSHS Student') : 'Guest student',
+            email: user ? (user.email || p.email || '') : '',
+            role: user ? (p.role || 'HSHS Student') : 'Guest',
+            photo: user ? (p.photoURL || p.avatar || user.photoURL || guestPic()) : guestPic()
         };
     }
-    function saveKey() {
-        var uid = store() && store().currentUser && store().currentUser() ? store().currentUser().id : 'guest';
-        return 'hshsWorldSaves:' + uid;
-    }
-    function readSaves() {
-        try { return JSON.parse(localStorage.getItem(saveKey()) || '[]'); } catch (e) { return []; }
-    }
-    function writeSaves(ids) {
-        localStorage.setItem(saveKey(), JSON.stringify(ids));
+    function allMedia(ids) {
+        var db = window.db;
+        if (!db || !db.getMediaByIds) return Promise.resolve([]);
+        return db.getMediaByIds(ids || []);
     }
     function toggleSave(postId) {
-        var ids = readSaves();
-        var i = ids.indexOf(postId);
-        if (i >= 0) ids.splice(i, 1);
-        else ids.unshift(postId);
-        writeSaves(ids);
-        return i < 0;
-    }
-    function postsByIds(ids) {
-        var s = store();
-        var all = s && s.listPosts ? s.listPosts() : [];
-        return ids.map(function (id) {
-            return all.find(function (p) { return p.id === id; });
-        }).filter(Boolean);
-    }
-    function interactedPosts() {
-        var s = store();
-        if (!s) return [];
-        var st = s.getState();
-        var uid = st.sessionUserId || 'guest';
-        var liked = (st.likes || []).filter(function (k) { return k.indexOf(uid + ':') === 0; })
-            .map(function (k) { return k.split(':')[1]; });
-        var commented = (st.comments || []).filter(function (c) {
-            var author = (s.currentUser() || {}).name;
-            return author && c.author === author;
-        }).map(function (c) { return c.postId; });
-        var ids = [];
-        liked.concat(commented).forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); });
-        return postsByIds(ids).map(function (p) {
-            var likedThis = liked.indexOf(p.id) !== -1;
-            var commentedThis = commented.indexOf(p.id) !== -1;
-            p._action = likedThis && commentedThis ? 'You liked and commented' : (commentedThis ? 'You commented' : 'You liked');
-            return p;
-        });
+        if (!window.db || !window.db.toggleSave) return Promise.resolve({ ok: false, error: 'Save service is unavailable.' });
+        return window.db.toggleSave(postId);
     }
     function postCard(p, extra) {
         return (
@@ -165,18 +134,36 @@
     function renderSaved() {
         var box = document.getElementById('hshsSavedList');
         if (!box) return;
-        var posts = postsByIds(readSaves());
-        box.innerHTML = posts.length
-            ? posts.map(function (p) { return postCard(p, 'Saved'); }).join('')
-            : emptyBox('No saved posts yet', 'Star a school post and it will land here.');
+        if (!window.db || !window.db.listSaved) {
+            box.innerHTML = emptyBox('Sign in to view saved posts', 'Your saved posts are linked to your HSHS account.');
+            return;
+        }
+        window.db.listSaved().then(function (ids) {
+            return allMedia(ids);
+        }).then(function (selected) {
+            box.innerHTML = selected.length
+                ? selected.map(function (p) { return postCard(p, 'Saved'); }).join('')
+                : emptyBox('No saved posts yet', 'Save a school post and it will land here.');
+        }).catch(function () {
+            box.innerHTML = emptyBox('Could not load saved posts', 'Please try again in a moment.');
+        });
     }
     function renderInteracted() {
         var box = document.getElementById('hshsInteractedList');
         if (!box) return;
-        var posts = interactedPosts();
-        box.innerHTML = posts.length
-            ? posts.map(function (p) { return postCard(p, p._action); }).join('')
-            : emptyBox('No interactions yet', 'Likes and comments you make will show here.');
+        if (!window.db || !window.db.listLikes) {
+            box.innerHTML = emptyBox('Sign in to view your activity', 'Your likes are linked to your HSHS account.');
+            return;
+        }
+        window.db.listLikes().then(function (ids) {
+            return allMedia(ids);
+        }).then(function (posts) {
+            box.innerHTML = posts.length
+                ? posts.map(function (p) { return postCard(p, 'Liked'); }).join('')
+                : emptyBox('No interactions yet', 'Posts you like will appear here.');
+        }).catch(function () {
+            box.innerHTML = emptyBox('Could not load activity', 'Please try again in a moment.');
+        });
     }
     function notifIcon(type) {
         if (type === 'friend_request' || type === 'friend_accept') return 'fa-user-group';
@@ -383,7 +370,7 @@
     function addProfileExtras() {
         var root = document.getElementById('hshsProfileRoot');
         if (!root || root.querySelector('.hshs-profile-more')) return;
-        var meUser = store() && store().currentUser ? store().currentUser() : null;
+        var meUser = window.hshsAuthUser && !window.hshsAuthUser.isAnonymous ? window.hshsAuthUser : null;
         var params = new URLSearchParams(location.search);
         var key = params.get('u') || params.get('id');
         var lookingAtSelf = !key || (meUser && (key === meUser.id || key === meUser.username));
@@ -461,7 +448,10 @@
     }
 
     window.__hshsToggleSave = toggleSave;
-    window.__hshsIsSaved = function (id) { return readSaves().indexOf(id) !== -1; };
+    window.__hshsIsSaved = function (id) {
+        if (!window.db || !window.db.isSaved) return Promise.resolve(false);
+        return window.db.isSaved(id);
+    };
     window.__hshsSetHeroSlides = function (urls) {
         localStorage.setItem(HERO_KEY, JSON.stringify(urls || []));
         dressHero();

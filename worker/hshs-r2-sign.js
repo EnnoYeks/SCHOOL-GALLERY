@@ -247,6 +247,53 @@ export default {
       return reply(data, 201, false);
     }
 
+    // Student content reports are submitted through the Worker so the browser never
+    // receives direct write access to the private content_reports table.
+    if (url.pathname === "/reports" && request.method === "POST") {
+      const verified = await verifyFirebaseToken(request);
+      if (!verified.ok) return reply({ error: verified.error }, verified.status, false);
+      if (verified.emailVerified !== true) return reply({ error: "Verify your email before reporting content." }, 403, false);
+      let rawBody = "";
+      try { rawBody = await request.text(); } catch (e) { return reply({ error: "Invalid request body" }, 400, false); }
+      if (rawBody.length > 8192) return reply({ error: "Report request is too large." }, 413, false);
+      let body = {};
+      try { body = JSON.parse(rawBody); } catch (e) { return reply({ error: "Invalid JSON" }, 400, false); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return reply({ error: "Invalid report request" }, 400, false);
+      const table = String(body.table || body.item_table || "");
+      const itemId = String(body.id || body.item_id || "").toLowerCase();
+      const reason = String(body.reason || "");
+      const note = String(body.note || "").trim();
+      if (!ALLOWED.has(table)) return reply({ error: "Invalid content type" }, 400, false);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(itemId)) return reply({ error: "Invalid content ID" }, 400, false);
+      if (!["inappropriate", "bullying", "private_info", "spam", "other"].includes(reason)) return reply({ error: "Choose a valid report reason." }, 400, false);
+      if (note.length > 300) return reply({ error: "Report notes can be up to 300 characters." }, 400, false);
+      try {
+        const filters = { select: "id,author_id", id: "eq." + itemId, limit: "1" };
+        filters.or = table === "posts" ? "(status.eq.published,and(is_official.eq.true,status.is.null))" : "(status.is.null,status.eq.published)";
+        const items = await intelligenceRequest(env, table, filters);
+        if (!Array.isArray(items) || !items.length) return reply({ error: "That content is not available to report." }, 404, false);
+        if (String(items[0].author_id || "") === verified.uid) return reply({ error: "You cannot report your own content." }, 403, false);
+        const response = await fetch(supabaseRestUrl(env, "content_reports", {}), {
+          method: "POST",
+          headers: {
+            apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+            Authorization: "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY,
+            "Content-Type": "application/json",
+            Prefer: "return=representation"
+          },
+          body: JSON.stringify({ item_table: table, item_id: itemId, reporter_id: verified.uid, reason, note: note || null })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          if (result && result.code === "23505") return reply({ error: "You have already reported this content.", code: "23505" }, 409, false);
+          return reply({ error: "Your report could not be saved. Please try again." }, 503, false);
+        }
+        return reply({ ok: true, report: Array.isArray(result) ? result[0] : result }, 201, false);
+      } catch (e) {
+        return reply({ error: "Reporting is temporarily unavailable." }, 503, false);
+      }
+    }
+
     // Admin routes
     if (isAdminRoute) {
       const verified = await verifyFirebaseToken(request);

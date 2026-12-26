@@ -175,9 +175,14 @@
     await this.waitForAdminApi();
     if (g.adminApi && typeof g.adminApi.me === 'function') {
       try {
-        await g.adminApi.me();
-        verifiedAdmin = true;
-        this.workerOnline = true;
+        var me = await g.adminApi.me();
+        if (me && me.admin === true) {
+          verifiedAdmin = true;
+          this.workerOnline = true;
+        } else {
+          hardDenied = true;
+          denialMessage = 'The Admin Worker did not confirm administrator access.';
+        }
       } catch (err) {
         if (err && (err.status === 401 || err.status === 403)) {
           hardDenied = true;

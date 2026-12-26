@@ -1,39 +1,50 @@
 (function (g) {
   if (g.HshsLocalSocial) return;
-  function store() { return g.HshsStore || null; }
-  function me() {
-    var s = store();
-    return s && s.currentUser ? s.currentUser() : null;
-  }
-  var api = {
-    profile: function () { return me(); },
+
+  function database() { return g.db || null; }
+  function people() { return g.HshsPeople || null; }
+  function signedIn() { return !!(g.hshsAuthUser && !g.hshsAuthUser.isAnonymous); }
+
+  g.HshsLocalSocial = {
+    profile: function () { return signedIn() ? (g.hshsProfile || g.hshsAuthUser) : null; },
     saveProfile: function (patch) {
-      var s = store();
-      if (!s || !s.updateProfile) return { ok: false, error: 'Sign in first.' };
-      return s.updateProfile(patch || {});
+      if (!signedIn() || !g.HshsAuthApi || !g.HshsAuthApi.saveProfile) {
+        return Promise.resolve({ ok: false, error: 'Sign in to update your profile.' });
+      }
+      return g.HshsAuthApi.saveProfile(g.hshsAuthUser, patch || {});
     },
     posts: function (uid) {
-      var s = store();
-      if (!s || !s.postsByUser) return [];
-      return s.postsByUser(uid || (me() && me().id)) || [];
+      var db = database();
+      return db && db.mediaByAuthor ? db.mediaByAuthor(uid || (g.hshsAuthUser && g.hshsAuthUser.uid)) : Promise.resolve([]);
     },
-    search: function (q) {
-      var s = store();
-      return s && s.searchPeople ? s.searchPeople(q) : [];
+    search: function (query) {
+      var api = people();
+      if (api && api.search) return api.search(query);
+      var db = database();
+      return db && db.searchUsers ? db.searchUsers(query, 24) : Promise.resolve([]);
     },
-    follow: function (id) { var s = store(); return s && s.toggleFollow ? s.toggleFollow(id) : { ok: false }; },
-    requestFriend: function (id) { var s = store(); return s && s.requestFriend ? s.requestFriend(id) : { ok: false }; },
-    requests: function () { var s = store(); return s && s.incomingRequests ? s.incomingRequests() : []; },
-    like: function (id) { var s = store(); return s && s.toggleLike ? s.toggleLike(id) : { ok: false }; },
-    save: function (id) { var s = store(); return s && s.toggleSave ? s.toggleSave(id) : { ok: false }; },
-    comment: function (id, text) { var s = store(); return s && s.addComment ? s.addComment(id, text) : { ok: false }; },
-    activity: function (uid) {
-      var s = store();
-      if (!s || !s.getState) return [];
-      var state = s.getState();
-      var id = uid || (me() && me().id);
-      return (state.notifications || []).filter(function (n) { return !id || n.userId === id; }).slice(0, 20);
+    follow: function (id) {
+      var api = people();
+      return api && api.toggleFollow ? api.toggleFollow(id) : Promise.resolve({ ok: false, error: 'Follow service is unavailable.' });
+    },
+    requestFriend: function () {
+      return Promise.resolve({ ok: false, error: 'Friend requests are not available.' });
+    },
+    requests: function () { return Promise.resolve([]); },
+    like: function (id, type) {
+      var db = database();
+      return db && db.toggleLike ? db.toggleLike(id, type || 'post') : Promise.resolve({ ok: false, error: 'Like service is unavailable.' });
+    },
+    save: function (id) {
+      var db = database();
+      return db && db.toggleSave ? db.toggleSave(id) : Promise.resolve({ ok: false, error: 'Save service is unavailable.' });
+    },
+    comment: function () {
+      return Promise.resolve({ ok: false, error: 'Use the published-content comments panel.' });
+    },
+    activity: function () {
+      var db = database();
+      return db && db.listLikes ? db.listLikes() : Promise.resolve([]);
     }
   };
-  g.HshsLocalSocial = api;
 })(typeof window !== 'undefined' ? window : this);

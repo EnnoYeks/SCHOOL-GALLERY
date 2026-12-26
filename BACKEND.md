@@ -5,10 +5,11 @@ The app talks to Firebase project **`school-gallery-62032`** for auth and metada
 | Layer | Status | Notes |
 |-------|--------|--------|
 | **Auth** | Live | Email/password + Google. Firebase UID is the account identity. |
-| **Firestore** | Metadata only | posts, photos, videos, comments, likes, chats, messages, presence, users, follows. **No media blobs.** |
+| **Firestore** | Metadata only | users, username index, likes, saves, follows, chats, messages, presence. **No media blobs.** |
+| **Comments** | Supabase | `public.comments` via the Firebase-token Supabase client; secure RLS migration still requires Firebase Third-Party Auth verification. |
 | **Media files** | Live on R2 | `js/storage.js` → Worker `hshs-r2-sign` → bucket `hshs-world-media`. Public base: `https://pub-cf880c90c5ff4ca697baac59284a6024.r2.dev` |
-| **Chat** | Live | `js/hshs-chat-live.js` + `db.js`. Inbox is live classmates only. |
-| **People** | Live | Search, follow, profile, start chat |
+| **Chat** | Prepared, deployment pending | `js/hshs-chat-live.js` + `db.js`; Firestore rules/indexes must be deployed before live chat is verified. |
+| **People** | Prepared, deployment pending | Search, follow, profile, start chat; Firestore rules/indexes must be deployed before live use is verified. |
 | **Local store** | Fallback only | Empty seed. No demo accounts. |
 
 Before the final school move, deploy rules and indexes:
@@ -109,8 +110,9 @@ firebase deploy --only firestore
 | `posts/{id}` | Gallery / For You feed (stores R2 public URL) |
 | `photos/{id}` | Photo library (stores R2 public URL) |
 | `videos/{id}` | Studio / long videos (stores R2 public URL) |
-| `comments/{id}` | Comments |
+| `public.comments` (Supabase) | Comments |
 | `likes/{id}` | Like events |
+| `saves/{id}` | Private saved-item records (owner-only read/write) |
 | `follows/{id}` | Follow graph (`{me}_{them}`) |
 | `chats/{id}` | Campus threads |
 | `chats/{id}/messages/{msgId}` | Live messages |
@@ -129,7 +131,8 @@ All admin writes to posts/photos/videos/events must go through Worker `/admin/*`
 `firestore.rules` uses `request.auth.uid` as identity.
 
 - A user may create/update only `users/{uid}` for their own UID.
-- Posts, photos, videos, comments, and likes must use that same UID as `authorId`.
+- Posts, photos, videos, and comments must use that same UID as `authorId`.
+- Likes, saves, and follows are restricted to the signed-in Firebase UID.
 - Chat list and messages are limited to signed-in members of that thread.
 - Unauthenticated users can read public content but cannot write authenticated collections.
 - Anonymous provider is **not** treated as a signed-in author.

@@ -17,7 +17,7 @@ def test_events_page_is_registered_without_homepage_template_changes():
     more = read("js/core/templates/more.js")
 
     assert "'events'" in bootstrap
-    assert "events:['hshs-events.css','hshs-youth.css']" in bootstrap
+    assert "events:['hshs-events.css','hshs-media-cards.css']" in bootstrap
     assert "path: '/events'" in registry
     assert "path: '/events'" in router
     assert "HshsTemplates.events" in template
@@ -44,9 +44,10 @@ def test_event_admin_crud_cover_and_upload_association_are_admin_worker_backed()
     assert "updateEvent" in api
     assert "PATCH" in worker and "/admin/events/" in worker
     assert "cover_url" in worker and "description" in worker
-    assert "uploadAdmin(coverFile)" in admin
-    assert "data-action=\"edit\"" in admin
-    assert "data-action=\"delete\"" in admin
+    assert "HshsStorage.uploadAdmin(file)" in admin
+    assert "evCoverFile" in admin
+    assert "data-ev-edit" in admin
+    assert "data-ev-del" in admin
     assert "event_id:" in admin
     assert "event_id" in worker
     assert "add column if not exists description" in migration
