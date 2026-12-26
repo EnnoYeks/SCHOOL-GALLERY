@@ -61,6 +61,7 @@ test("likes, saves and follows use authenticated Firebase identity", () => {
   assert.match(db, /async toggleFollow\(targetId\)/);
   assert.match(db, /async followCounts\(uid\)/);
   assert.match(db, /async mediaByAuthor\(uid, limitCount = 60\)/);
+  assert.match(db, /async getMediaByIds\(itemIds\)/);
   assert.match(account, /window\.db\.listSaved/);
   assert.match(account, /window\.db\.listLikes/);
   assert.match(savedPage, /realSaved\(\).*g\.db\.listSaved/);
@@ -71,6 +72,7 @@ test("likes, saves and follows use authenticated Firebase identity", () => {
   assert.ok(socialActions.includes("canonicalVideoId"), "video cards must preserve their canonical content IDs");
   assert.ok(socialActions.includes("canonicalPhotoId"), "photo cards must preserve their canonical content IDs");
   assert.ok(socialActions.includes("data-report-table"), "report actions must identify the correct content table");
+  assert.doesNotMatch(socialActions, /legacy-post-|legacy-video-/, "social actions must not invent IDs for non-canonical cards");
   assert.match(firestoreRules, /match \/saves\/\{id\}/);
   assert.match(firestoreRules, /request\.resource\.data\.userId == request\.auth\.uid/);
   assert.match(firestoreRules, /request\.resource\.data\.type in \['post', 'photo', 'video'\]/);
