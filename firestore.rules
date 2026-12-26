@@ -270,6 +270,10 @@ service cloud.firestore {
         && request.auth.uid in request.resource.data.memberIds
         && request.resource.data.memberIds.size() > 0
         && request.resource.data.memberIds.size() <= 50
+        && (
+          request.resource.data.campus == true
+          || request.resource.data.memberIds.size() == 2
+        )
         && optionalString('name', 80)
         && optionalBool('group')
         && optionalBool('campus')
