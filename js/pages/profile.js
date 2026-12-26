@@ -380,12 +380,7 @@
             house: (document.getElementById('pfEditHouse') || {}).value || '',
             classYear: (document.getElementById('pfEditClass') || {}).value || ''
           }).then(function () { document.getElementById('pfEdit').hidden = true; refresh(); });
-          if (g.HshsLocalSocial) g.HshsLocalSocial.saveProfile({
-            name: document.getElementById('pfEditName').value.trim(),
-            username: document.getElementById('pfEditUser').value.trim(),
-            bio: document.getElementById('pfEditBio').value.trim(),
-            classYear: (document.getElementById('pfEditClass') || {}).value || ''
-          });
+          // Firebase profile persistence is handled by HshsAuthApi.saveProfile.
         } else {
           document.getElementById('pfEdit').hidden = true;
         }
