@@ -239,6 +239,22 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    match /saves/{id} {
+      allow get: if signedIn() && (
+        !exists(/databases/$(database)/documents/saves/$(id))
+        || resource.data.userId == request.auth.uid
+      );
+      allow list: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.itemId is string
+        && request.resource.data.itemId.size() > 0
+        && request.resource.data.itemId.size() <= 180
+        && request.resource.data.createdAt is timestamp;
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow update: if false;
+    }
+
     match /chats/{chatId} {
       allow read: if isChatMember()
         || (
