@@ -269,6 +269,33 @@ class Database {
         }
     }
 
+    async createContentReport(table, itemId, reason, note) {
+        const user = auth?.currentUser;
+        if (!user || user.isAnonymous) throw new Error("Sign in with your HSHS account before reporting content.");
+        const allowedTables = ["posts", "photos", "videos"];
+        const allowedReasons = ["inappropriate", "bullying", "private_info", "spam", "other"];
+        if (!allowedTables.includes(String(table))) throw new Error("Invalid content type.");
+        if (!allowedReasons.includes(String(reason))) throw new Error("Choose a valid report reason.");
+        const detail = String(note == null ? "" : note).trim();
+        if (detail.length > 300) throw new Error("Report notes can be up to 300 characters.");
+        const configured = window.__R2 || (window.CONFIG && window.CONFIG.r2) || {};
+        const base = String(configured.signUrl || "").replace(/\\/sign\\/?$/i, "").replace(/\\/$/, "");
+        if (!base) throw new Error("HSHS reporting service is not configured.");
+        const token = await user.getIdToken();
+        const response = await fetch(base + "/reports", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({ table, id: String(itemId || ""), reason, note: detail })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            const error = new Error(result.error || "Could not send your report (" + response.status + ").");
+            if (result.code === "23505") error.code = "23505";
+            throw error;
+        }
+        return result;
+    }
+
     async insertContent(target, payload) {
         const user = auth?.currentUser;
         if (!user || user.isAnonymous) throw new Error("Sign in with your HSHS account before publishing.");
