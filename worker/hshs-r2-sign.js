@@ -253,10 +253,12 @@ export default {
       const verified = await verifyFirebaseToken(request);
       if (!verified.ok) return reply({ error: verified.error }, verified.status, false);
       if (verified.emailVerified !== true) return reply({ error: "Verify your email before reporting content." }, 403, false);
-      const contentLength = Number(request.headers.get("Content-Length") || 0);
-      if (contentLength > 8192) return reply({ error: "Report request is too large." }, 413, false);
+      let rawBody = "";
+      try { rawBody = await request.text(); } catch (e) { return reply({ error: "Invalid request body" }, 400, false); }
+      if (rawBody.length > 8192) return reply({ error: "Report request is too large." }, 413, false);
       let body = {};
-      try { body = await request.json(); } catch (e) { return reply({ error: "Invalid JSON" }, 400, false); }
+      try { body = JSON.parse(rawBody); } catch (e) { return reply({ error: "Invalid JSON" }, 400, false); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return reply({ error: "Invalid report request" }, 400, false);
       const table = String(body.table || body.item_table || "");
       const itemId = String(body.id || body.item_id || "").toLowerCase();
       const reason = String(body.reason || "");
