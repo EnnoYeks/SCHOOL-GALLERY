@@ -7,6 +7,7 @@ const db = fs.readFileSync("js/db.js", "utf8");
 const migration = fs.readFileSync("supabase/migrations/20261210000000_security_hardening_rls_and_public_profiles.sql", "utf8");
 const commentsMigration = fs.readFileSync("supabase/migrations/20261210010000_unified_comments_security.sql", "utf8");
 const firestoreRules = fs.readFileSync("firestore.rules", "utf8");
+const socialActions = fs.readFileSync("js/hshs-social-actions.js", "utf8");
 
 test("student publishing is authenticated and server-owned", () => {
   assert.match(worker, /url\.pathname === "\/content" && request\.method === "POST"/);
@@ -55,6 +56,9 @@ test("likes, saves and follows use authenticated Firebase identity", () => {
   assert.match(db, /async listLikes\(\)/);
   assert.match(db, /async toggleFollow\(targetId\)/);
   assert.match(db, /async followCounts\(uid\)/);
+  assert.ok(socialActions.includes("canonicalVideoId"), "video cards must preserve their canonical content IDs");
+  assert.ok(socialActions.includes("canonicalPhotoId"), "photo cards must preserve their canonical content IDs");
+  assert.ok(socialActions.includes("data-report-table"), "report actions must identify the correct content table");
   assert.match(firestoreRules, /match \/saves\/\{id\}/);
   assert.match(firestoreRules, /request\.resource\.data\.userId == request\.auth\.uid/);
   assert.match(firestoreRules, /request\.resource\.data\.type in \['post', 'photo', 'video'\]/);
