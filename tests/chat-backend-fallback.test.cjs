@@ -6,6 +6,7 @@ const live = fs.readFileSync("js/hshs-chat-live.js", "utf8");
 const page = fs.readFileSync("chat/index.html", "utf8");
 const rules = fs.readFileSync("firestore.rules", "utf8");
 const config = fs.readFileSync("js/config.js", "utf8");
+const indexes = fs.readFileSync("firestore.indexes.json", "utf8");
 
 assert.match(config, /initializeFirestore|\bgetFirestore\b/, "Firebase Firestore must be initialized");
 assert.match(page, /hshs-chat-live\.js/, "chat page must load the live adapter");
