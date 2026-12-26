@@ -171,21 +171,18 @@ class Database {
         if (kind === "all" || kind === "users" || kind === "user") {
             tasks.push((async () => {
                 try {
-                    const [nameResult, usernameResult] = await Promise.all([
-                        supabase.from("public_profiles").select("id,firebase_uid,full_name,username,photo_url").ilike("full_name", pattern).limit(20),
-                        supabase.from("public_profiles").select("id,firebase_uid,full_name,username,photo_url").ilike("username", pattern).limit(20)
-                    ]);
-                    if (nameResult.error) throw nameResult.error;
-                    if (usernameResult.error) throw usernameResult.error;
-                    const profiles = new Map();
-                    [...(nameResult.data || []), ...(usernameResult.data || [])].forEach(row => { if (row && row.id != null) profiles.set(String(row.id), row); });
-                    return Array.from(profiles.values()).map(row => ({
-                        kind: "user", title: row.full_name || row.username || "Student",
-                        username: row.username || "", uid: row.firebase_uid || row.id || "",
-                        category: "account", image: row.photo_url || "", id: row.id
+                    const people = await this.searchUsers(raw, 20);
+                    return people.map(row => ({
+                        kind: "user",
+                        title: row.fullName || row.name || row.username || "Student",
+                        username: row.username || "",
+                        uid: row.uid || "",
+                        category: "account",
+                        image: row.photoURL || "",
+                        id: row.uid || ""
                     }));
                 } catch (e) {
-                    console.warn("[HSHS] public_profiles search unavailable:", e && e.message || e);
+                    console.warn("[HSHS] Firestore people search unavailable:", e && e.message || e);
                     return [];
                 }
             })());
