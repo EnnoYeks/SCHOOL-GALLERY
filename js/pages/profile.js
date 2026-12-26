@@ -87,6 +87,7 @@
     var uid = params.get('uid');
     var user = params.get('u');
     var api = people();
+    if (!api || !api.realUser || !api.realUser()) return me();
     if (uid && api && api.getUser) {
       var byId = await api.getUser(uid);
       if (byId) return byId;
