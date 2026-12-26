@@ -263,10 +263,11 @@ export default {
       if (!["inappropriate", "bullying", "private_info", "spam", "other"].includes(reason)) return reply({ error: "Choose a valid report reason." }, 400, false);
       if (note.length > 300) return reply({ error: "Report notes can be up to 300 characters." }, 400, false);
       try {
-        const filters = { select: "id", id: "eq." + itemId, limit: "1" };
+        const filters = { select: "id,author_id", id: "eq." + itemId, limit: "1" };
         filters.or = table === "posts" ? "(status.eq.published,and(is_official.eq.true,status.is.null))" : "(status.is.null,status.eq.published)";
         const items = await intelligenceRequest(env, table, filters);
         if (!Array.isArray(items) || !items.length) return reply({ error: "That content is not available to report." }, 404, false);
+        if (String(items[0].author_id || "") === verified.uid) return reply({ error: "You cannot report your own content." }, 403, false);
         const response = await fetch(supabaseRestUrl(env, "content_reports", {}), {
           method: "POST",
           headers: {
