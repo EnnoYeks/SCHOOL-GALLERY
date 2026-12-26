@@ -8,6 +8,10 @@ const migration = fs.readFileSync("supabase/migrations/20261210000000_security_h
 const commentsMigration = fs.readFileSync("supabase/migrations/20261210010000_unified_comments_security.sql", "utf8");
 const firestoreRules = fs.readFileSync("firestore.rules", "utf8");
 const socialActions = fs.readFileSync("js/hshs-social-actions.js", "utf8");
+const account = fs.readFileSync("js/hshs-account.js", "utf8");
+const savedPage = fs.readFileSync("js/pages/saved.js", "utf8");
+const profilePage = fs.readFileSync("js/pages/profile.js", "utf8");
+const people = fs.readFileSync("js/hshs-people.js", "utf8");
 
 test("student publishing is authenticated and server-owned", () => {
   assert.match(worker, /url\.pathname === "\/content" && request\.method === "POST"/);
@@ -56,6 +60,14 @@ test("likes, saves and follows use authenticated Firebase identity", () => {
   assert.match(db, /async listLikes\(\)/);
   assert.match(db, /async toggleFollow\(targetId\)/);
   assert.match(db, /async followCounts\(uid\)/);
+  assert.match(db, /async mediaByAuthor\(uid, limitCount = 60\)/);
+  assert.match(account, /window\.db\.listSaved/);
+  assert.match(account, /window\.db\.listLikes/);
+  assert.match(savedPage, /realSaved\(\).*g\.db\.listSaved/);
+  assert.match(savedPage, /realLikes\(\).*g\.db\.listLikes/);
+  assert.match(profilePage, /g\.db\.listSaved/);
+  assert.match(profilePage, /g\.db\.listLikes/);
+  assert.doesNotMatch(people, /setLocalFollow\(uid/);
   assert.ok(socialActions.includes("canonicalVideoId"), "video cards must preserve their canonical content IDs");
   assert.ok(socialActions.includes("canonicalPhotoId"), "photo cards must preserve their canonical content IDs");
   assert.ok(socialActions.includes("data-report-table"), "report actions must identify the correct content table");
