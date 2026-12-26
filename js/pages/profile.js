@@ -2,7 +2,7 @@
   'use strict';
   if (g.__hshsProfilePageModule) return;
   g.__hshsProfilePageModule = true;
-  var PAGE = 'profile', tab = 'posts', viewCache = null, mediaCache = [], followingThem = false;
+  var PAGE = 'profile', tab = 'posts', viewCache = null, mediaCache = [], followingThem = false, savedIdsCache = [], likedIdsCache = [];
 
   function isPage() {
     try {
@@ -146,9 +146,7 @@
     }).join('');
   }
   function savedIds() {
-    var self = me();
-    var key = 'hshsWorldSaves:' + ((self && self.uid) || 'guest');
-    try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; }
+    return savedIdsCache.slice();
   }
   function paintGrid(u) {
     var grid = document.getElementById('pfGrid');
@@ -170,7 +168,7 @@
     var list = mediaCache.slice();
     if (tab === 'photos') list = list.filter(function (p) { return !isVideo(p); });
     if (tab === 'videos') list = list.filter(isVideo);
-    if (tab === 'likes') list = [];
+    if (tab === 'likes') list = list.filter(function (p) { return likedIdsCache.indexOf(p.id) !== -1; });
     if (tab === 'saved') {
       var ids = savedIds();
       list = list.filter(function (p) { return ids.indexOf(p.id) !== -1; });
@@ -254,6 +252,19 @@
     if (!u) return;
     var api = people();
     try { if (api && api.mediaByAuthor) mediaCache = await api.mediaByAuthor(u.uid); } catch (e) { mediaCache = []; }
+    try {
+      if (g.db && g.db.listSaved && g.db.listLikes && me() && isOwn(u)) {
+        var socialLists = await Promise.all([g.db.listSaved(), g.db.listLikes()]);
+        savedIdsCache = socialLists[0] || [];
+        likedIdsCache = socialLists[1] || [];
+      } else {
+        savedIdsCache = [];
+        likedIdsCache = [];
+      }
+    } catch (e) {
+      savedIdsCache = [];
+      likedIdsCache = [];
+    }
     var counts = { followers: 0, following: 0 };
     try { if (api && api.followCounts) counts = await api.followCounts(u.uid); } catch (e) {}
     setTxt('pfPosts', abbr(mediaCache.length));
