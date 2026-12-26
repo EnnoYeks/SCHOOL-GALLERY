@@ -12,7 +12,8 @@ def test_student_reports_use_verified_worker_endpoint():
     assert 'url.pathname === "/reports" && request.method === "POST"' in worker
     assert "verifyFirebaseToken(request)" in worker
     assert "verified.emailVerified !== true" in worker
-    assert "contentLength > 8192" in worker
+    assert "rawBody.length > 8192" in worker
+    assert "Array.isArray(body)" in worker
     assert 'reporter_id: verified.uid' in worker
     assert "You cannot report your own content." in worker
     assert 'result.code === "23505"' in worker
