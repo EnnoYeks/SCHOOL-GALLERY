@@ -69,8 +69,9 @@ test("likes, saves and follows use authenticated Firebase identity", () => {
   assert.match(profilePage, /g\.db\.listSaved/);
   assert.match(profilePage, /g\.db\.listLikes/);
   assert.doesNotMatch(people, /setLocalFollow\(uid/);
-  assert.ok(socialActions.includes("canonicalVideoId"), "video cards must preserve their canonical content IDs");
-  assert.ok(socialActions.includes("canonicalPhotoId"), "photo cards must preserve their canonical content IDs");
+  assert.ok(socialActions.includes("data-video-id"), "video cards must preserve their canonical content IDs");
+  assert.ok(socialActions.includes("data-photo-id"), "photo cards must preserve their canonical content IDs");
+  assert.match(socialActions, /0-9a-f\]\{8\}/i);
   assert.ok(socialActions.includes("data-report-table"), "report actions must identify the correct content table");
   assert.doesNotMatch(socialActions, /legacy-post-|legacy-video-/, "social actions must not invent IDs for non-canonical cards");
   assert.match(firestoreRules, /match \/saves\/\{id\}/);
