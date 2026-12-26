@@ -5,7 +5,7 @@
 // ============================================
 
 import { supabase, supabaseSocial, auth, firestore } from "./config.js";
-import { collection, doc, getDoc, setDoc, updateDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+import { collection, doc, getDoc, setDoc, updateDoc, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 
 const HSHS_R2_PUBLIC_BASE = "https://pub-cf880c90c5ff4ca697baac59284a6024.r2.dev";
 
@@ -579,53 +579,51 @@ class Database {
     }
 
     async listUsers(limitCount = 12) {
-        const { data, error } = await supabase.from("public_profiles")
-            .select("firebase_uid,full_name,username,photo_url")
-            .order("full_name", { ascending: true })
-            .limit(Math.min(50, Math.max(1, Number(limitCount) || 12)));
-        if (error) throw error;
-        return (data || []).map(row => this.mapPublicProfile(row)).filter(Boolean);
+        this.requireChatUser();
+        const take = Math.min(200, Math.max(1, Number(limitCount) || 12));
+        const snap = await getDocs(query(collection(firestore, "users"), orderBy("fullName", "asc"), limit(take)));
+        return snap.docs.map(item => this.mapPublicProfile({ uid: item.id, ...(item.data() || {}) })).filter(Boolean);
     }
 
     async searchUsers(queryText, limitCount = 20) {
+        this.requireChatUser();
         const term = String(queryText || "").trim();
         if (term.length < 2) return [];
-        const pattern = "%" + term + "%";
         const take = Math.min(50, Math.max(1, Number(limitCount) || 20));
-        const [names, handles] = await Promise.all([
-            supabase.from("public_profiles").select("firebase_uid,full_name,username,photo_url").ilike("full_name", pattern).limit(take),
-            supabase.from("public_profiles").select("firebase_uid,full_name,username,photo_url").ilike("username", pattern).limit(take)
-        ]);
-        if (names.error) throw names.error;
-        if (handles.error) throw handles.error;
+        const lower = term.toLowerCase();
+        const title = lower.charAt(0).toUpperCase() + lower.slice(1);
+        const searches = [
+            query(collection(firestore, "users"), orderBy("username"), startAt(lower), endAt(lower + "\uf8ff"), limit(take)),
+            query(collection(firestore, "users"), orderBy("fullName"), startAt(lower), endAt(lower + "\uf8ff"), limit(take))
+        ];
+        if (title !== lower) searches.push(
+            query(collection(firestore, "users"), orderBy("fullName"), startAt(title), endAt(title + "\uf8ff"), limit(take))
+        );
+        const results = await Promise.all(searches.map(item => getDocs(item)));
         const unique = new Map();
-        [...(names.data || []), ...(handles.data || [])].forEach(row => {
-            const user = this.mapPublicProfile(row);
+        results.forEach(snap => snap.docs.forEach(item => {
+            const user = this.mapPublicProfile({ uid: item.id, ...(item.data() || {}) });
             if (user && user.uid) unique.set(user.uid, user);
-        });
+        }));
         return Array.from(unique.values()).slice(0, take);
     }
 
     async getUser(uid) {
+        this.requireChatUser();
         const id = String(uid || "").trim();
         if (!id) return null;
-        const { data, error } = await supabase.from("public_profiles")
-            .select("firebase_uid,full_name,username,photo_url")
-            .eq("firebase_uid", id)
-            .maybeSingle();
-        if (error) throw error;
-        return this.mapPublicProfile(data);
+        const snap = await getDoc(doc(firestore, "users", id));
+        return snap.exists() ? this.mapPublicProfile({ uid: snap.id, ...(snap.data() || {}) }) : null;
     }
 
     async getUserByUsername(username) {
-        const handle = String(username || "").trim().replace(/^@/, "");
+        this.requireChatUser();
+        const handle = String(username || "").trim().replace(/^@/, "").toLowerCase();
         if (!handle) return null;
-        const { data, error } = await supabase.from("public_profiles")
-            .select("firebase_uid,full_name,username,photo_url")
-            .eq("username", handle)
-            .maybeSingle();
-        if (error) throw error;
-        return this.mapPublicProfile(data);
+        const index = await getDoc(doc(firestore, "userIndex", "username_" + handle));
+        if (!index.exists()) return null;
+        const uid = String(index.data().uid || "");
+        return uid ? this.getUser(uid) : null;
     }
 
     async startDirectChat(peer) {
