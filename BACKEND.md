@@ -111,6 +111,7 @@ firebase deploy --only firestore
 | `videos/{id}` | Studio / long videos (stores R2 public URL) |
 | `comments/{id}` | Comments |
 | `likes/{id}` | Like events |
+| `saves/{id}` | Private saved-item records (owner-only read/write) |
 | `follows/{id}` | Follow graph (`{me}_{them}`) |
 | `chats/{id}` | Campus threads |
 | `chats/{id}/messages/{msgId}` | Live messages |
