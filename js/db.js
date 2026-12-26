@@ -567,14 +567,20 @@ class Database {
 
     mapPublicProfile(row) {
         if (!row) return null;
+        const uid = row.uid || row.firebase_uid || row.id || "";
+        const name = row.fullName || row.full_name || row.name || row.username || "HSHS Student";
+        const photo = row.photoURL || row.photo_url || row.avatar || "";
         return {
-            uid: row.firebase_uid || row.id,
-            id: row.firebase_uid || row.id,
-            name: row.full_name || row.username || "HSHS Student",
-            fullName: row.full_name || "",
+            uid,
+            id: uid,
+            name,
+            fullName: row.fullName || row.full_name || name,
             username: row.username || "",
-            photoURL: row.photo_url || "",
-            avatar: row.photo_url || ""
+            photoURL: photo,
+            avatar: photo,
+            classYear: row.classYear || row.class_year || "Campus",
+            house: row.house || "",
+            role: row.role || "student"
         };
     }
 
