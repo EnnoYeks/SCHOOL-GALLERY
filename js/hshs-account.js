@@ -63,11 +63,10 @@
             photo: user ? (p.photoURL || p.avatar || user.photoURL || guestPic()) : guestPic()
         };
     }
-    function allMedia() {
+    function allMedia(ids) {
         var db = window.db;
-        if (!db || !db.getPosts || !db.getPhotos || !db.getVideos) return Promise.resolve([]);
-        return Promise.all([db.getPosts(100, 0), db.getPhotos(100, 0), db.getVideos(100, 0)])
-            .then(function (rows) { return rows.flat(); });
+        if (!db || !db.getMediaByIds) return Promise.resolve([]);
+        return db.getMediaByIds(ids || []);
     }
     function toggleSave(postId) {
         if (!window.db || !window.db.toggleSave) return Promise.resolve({ ok: false, error: 'Save service is unavailable.' });
@@ -139,10 +138,9 @@
             box.innerHTML = emptyBox('Sign in to view saved posts', 'Your saved posts are linked to your HSHS account.');
             return;
         }
-        Promise.all([window.db.listSaved(), allMedia()]).then(function (results) {
-            var ids = results[0] || [];
-            var posts = results[1] || [];
-            var selected = posts.filter(function (p) { return ids.indexOf(p.id) !== -1; });
+        window.db.listSaved().then(function (ids) {
+            return allMedia(ids);
+        }).then(function (selected) {
             box.innerHTML = selected.length
                 ? selected.map(function (p) { return postCard(p, 'Saved'); }).join('')
                 : emptyBox('No saved posts yet', 'Save a school post and it will land here.');
@@ -157,9 +155,9 @@
             box.innerHTML = emptyBox('Sign in to view your activity', 'Your likes are linked to your HSHS account.');
             return;
         }
-        Promise.all([window.db.listLikes(), allMedia()]).then(function (results) {
-            var ids = results[0] || [];
-            var posts = (results[1] || []).filter(function (p) { return ids.indexOf(p.id) !== -1; });
+        window.db.listLikes().then(function (ids) {
+            return allMedia(ids);
+        }).then(function (posts) {
             box.innerHTML = posts.length
                 ? posts.map(function (p) { return postCard(p, 'Liked'); }).join('')
                 : emptyBox('No interactions yet', 'Posts you like will appear here.');
