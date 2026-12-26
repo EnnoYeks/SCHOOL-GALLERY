@@ -38,8 +38,11 @@ test("browser publishing no longer inserts directly into Supabase", () => {
 
 test("search binds user text through ilike instead of interpolating into or filters", () => {
   assert.match(db, /\.ilike\(column, pattern\)/);
-  assert.match(db, /\.ilike\("full_name", pattern\)/);
-  assert.match(db, /\.ilike\("username", pattern\)/);
+  assert.match(db, /orderBy\("fullName"\)/);
+  assert.match(db, /orderBy\("username"\)/);
+  assert.match(db, /startAt\(lower\)/);
+  assert.match(db, /endAt\(lower \+ "\\uf8ff"\)/);
+  assert.match(db, /doc\(firestore, "userIndex", "username_" \+ handle\)/);
   assert.doesNotMatch(db, /\.or\(\x60title\.ilike\.\$\{pattern\}/);
 });
 
