@@ -279,7 +279,7 @@ class Database {
         const detail = String(note == null ? "" : note).trim();
         if (detail.length > 300) throw new Error("Report notes can be up to 300 characters.");
         const configured = window.__R2 || (window.CONFIG && window.CONFIG.r2) || {};
-        const base = String(configured.signUrl || "").replace(/\\/sign\\/?$/i, "").replace(/\\/$/, "");
+        const base = String(configured.signUrl || "").replace(/\/sign\/?$/i, "").replace(/\/$/, "");
         if (!base) throw new Error("HSHS reporting service is not configured.");
         const token = await user.getIdToken();
         const response = await fetch(base + "/reports", {
