@@ -118,14 +118,15 @@ def test_studio_migrations_add_only_requested_columns():
     assert sql.count("add column if not exists event_id uuid references public.events(id) on delete set null") == 3
 
 
-def test_content_reports_are_firebase_bound_and_private():
-    sql = read("supabase-migration-content-reports.sql")
+def test_content_reports_are_worker_only_and_private():
+    sql = read("supabase/migrations/20261226140000_worker_only_content_reports.sql")
+    legacy = read("supabase-migration-content-reports.sql")
     assert "create table if not exists public.content_reports" in sql
     assert "unique (item_table, item_id, reporter_id)" in sql
-    assert "reporter_id = public.hshs_firebase_uid()" in sql
-    assert "grant insert on public.content_reports to authenticated" in sql
-    assert "revoke all on public.content_reports from anon, authenticated" in sql
-    assert "status is null or status = 'published'" in sql
+    assert "revoke all on public.content_reports from public, anon, authenticated" in sql
+    assert "grant all on public.content_reports to service_role" in sql
+    assert "grant insert on public.content_reports to authenticated" not in sql
+    assert "DEPRECATED: DO NOT APPLY" in legacy
 
 
 def test_worker_admin_reports_and_video_schema_safety():
