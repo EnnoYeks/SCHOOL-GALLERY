@@ -168,7 +168,7 @@ def test_home_hero_customization_is_admin_gated_and_public_read_only():
     assert "async getHomeHero()" in api and "async saveHomeHero(slides)" in api
     assert "loadHeroSlides()" in admin and "bindHeroSlides()" in admin
     assert "HshsStorage.uploadAdmin(file)" in admin
-    assert "homeHeroSlides" in admin and "homeHeroSave" in admin
+    assert "heroSlidesList" in admin and "heroSlidesSaveBtn" in admin
     assert "applyCustomHero()" in home and "/home/hero" in home
     assert "revoke all on public.hshs_home_hero_settings from anon, authenticated" in migration
     assert "grant all on public.hshs_home_hero_settings to service_role" in migration
