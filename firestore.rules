@@ -225,11 +225,12 @@ service cloud.firestore {
     match /likes/{id} {
       allow read: if true;
       allow create: if signedIn()
-        && (
-          (request.resource.data.userId == request.auth.uid)
-          || (request.resource.data.user == request.auth.uid)
-          || (request.resource.data.authorId == request.auth.uid)
-        );
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.itemId is string
+        && request.resource.data.itemId.size() > 0
+        && request.resource.data.itemId.size() <= 180
+        && request.resource.data.type in ['post', 'photo', 'video']
+        && request.resource.data.createdAt is timestamp;
       allow delete: if signedIn()
         && (
           (resource.data.userId == request.auth.uid)
