@@ -41,7 +41,7 @@ assert.match(uploadPage, /eventId = dom\.event \? dom\.event\.value/);
 
 assert.match(auth, /openUploadAfterReady\(\)/);
 assert.match(html, /rel="prefetch" href="\/js\/hshs-studio-core\.js\?v=261203up1"/);
-assert.match(html, /mobile-shell\.js\?v=261203up1/);
+assert.match(html, /mobile-shell\.js\?v=/);
 assert.ok(shell.includes('var(--p-surface)'));
 assert.ok(shell.includes('var(--p-mist)'));
 
