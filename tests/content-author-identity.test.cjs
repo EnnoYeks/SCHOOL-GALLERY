@@ -1,10 +1,17 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
-const source = fs.readFileSync("js/db.js", "utf8");
-assert.match(source, /const user = auth\?\.currentUser;/);
-assert.match(source, /!user \|\| user\.isAnonymous/);
-assert.match(source, /return \{ authorId: user\.uid, author: name \};/);
-assert.doesNotMatch(source, /author_id: data\.authorId/);
-assert.doesNotMatch(source, /author_id: videoData\.authorId/);
-assert.equal((source.match(/supabaseSocial\.from\("(posts|photos|videos)"\)\.insert\(payload\)/g) || []).length, 3);
+const database = fs.readFileSync("js/db.js", "utf8");
+const worker = fs.readFileSync("worker/hshs-r2-sign.js", "utf8");
+
+assert.match(database, /const user = auth\?\.currentUser;/);
+assert.match(database, /!user \|\| user\.isAnonymous/);
+assert.match(database, /return \{ authorId: user\.uid, author: name \};/);
+assert.match(database, /async insertContent\(target, payload\)/);
+assert.match(database, /fetch\(base \+ "\/content"/);
+assert.doesNotMatch(database, /supabaseSocial\.from\("(posts|photos|videos)"\)\.insert/);
+assert.match(worker, /author_id: uid/);
+assert.match(worker, /studentContentPayload\(body, target, verified\.uid, displayName\)/);
+assert.match(worker, /if \(!verified\.ok\)[\s\S]*emailVerified/);
+
+console.log("Worker-owned content author identity checks passed.");
