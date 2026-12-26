@@ -654,13 +654,22 @@ class Database {
             // The create below remains protected by the Firestore create policy.
         }
         const memberNames = {};
-        memberNames[user.uid] = user.displayName || "HSHS Student";
+        const memberUsernames = {};
+        const memberAvatars = {};
+        const profile = typeof window !== "undefined" ? (window.hshsProfile || {}) : {};
+        memberNames[user.uid] = profile.fullName || user.displayName || "HSHS Student";
         memberNames[peerId] = peer.name || peer.fullName || "HSHS Student";
+        memberUsernames[user.uid] = profile.username || "";
+        memberUsernames[peerId] = peer.username || "";
+        memberAvatars[user.uid] = profile.photoURL || user.photoURL || "";
+        memberAvatars[peerId] = peer.photoURL || peer.avatar || "";
         try {
             await setDoc(chatRef, {
                 memberIds,
                 members: memberIds,
                 memberNames,
+                memberUsernames,
+                memberAvatars,
                 group: false,
                 name: peer.name || peer.fullName || "HSHS Student",
                 updatedAt: serverTimestamp(),
@@ -728,6 +737,8 @@ class Database {
                     memberIds,
                     peerId,
                     name: row.group ? (row.name || "Campus group") : (names[peerId] || row.name || row.peerName || "HSHS Student"),
+                    user: (row.memberUsernames && row.memberUsernames[peerId]) || row.user || row.peerUsername || "student",
+                    avatar: (row.memberAvatars && row.memberAvatars[peerId]) || row.avatar || "",
                     preview: row.preview || row.lastMessage || "",
                     updatedAt: row.updatedAt || null
                 };
