@@ -113,17 +113,6 @@
     });
   }
 
-  var FOLLOW_KEY = 'hshsLocalFollows';
-  function localFollows() {
-    try { return JSON.parse(localStorage.getItem(FOLLOW_KEY) || '{}') || {}; } catch (e) { return {}; }
-  }
-  function setLocalFollow(uid, on) {
-    var map = localFollows();
-    if (on) map[uid] = Date.now();
-    else delete map[uid];
-    try { localStorage.setItem(FOLLOW_KEY, JSON.stringify(map)); } catch (e) {}
-    return !!map[uid];
-  }
   function signedEnough() {
     return realUser();
   }
