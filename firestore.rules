@@ -174,9 +174,13 @@ service cloud.firestore {
     }
 
     match /userIndex/{id} {
-      allow read: if signedIn();
+      // Username index entries are directory data. Legacy email index entries
+      // are private and may only be read by the account that owns them.
+      allow read: if signedIn()
+        && (resource.data.field == 'username' || resource.data.uid == request.auth.uid);
 
       allow create: if signedIn()
+        && id == 'username_' + request.resource.data.value
         && request.resource.data.uid == request.auth.uid
         && !('email' in request.resource.data)
         && request.resource.data.field == 'username'
@@ -185,10 +189,14 @@ service cloud.firestore {
         && request.resource.data.value.size() <= 24;
 
       allow update: if signedIn()
+        && id == 'username_' + request.resource.data.value
         && resource.data.uid == request.auth.uid
         && request.resource.data.uid == request.auth.uid
         && !('email' in request.resource.data)
-        && request.resource.data.field == 'username';
+        && request.resource.data.field == 'username'
+        && request.resource.data.value is string
+        && request.resource.data.value.size() >= 3
+        && request.resource.data.value.size() <= 24;
 
       allow delete: if signedIn()
         && resource.data.uid == request.auth.uid;
