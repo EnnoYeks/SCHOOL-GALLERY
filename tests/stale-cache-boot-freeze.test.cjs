@@ -1,16 +1,20 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const vercel = fs.readFileSync('vercel.json', 'utf8');
+const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
 const shell = fs.readFileSync('js/mobile-shell.js', 'utf8');
 const render = fs.readFileSync('js/core/render.js', 'utf8');
 const route = fs.readFileSync('js/hshs-route.js', 'utf8');
 
-// vercel.json must not mark /js or /css as immutable
-assert.doesNotMatch(vercel, /\/js\/\(\.\*\).*immutable/, 'js cache must not be immutable');
-assert.doesNotMatch(vercel, /\/css\/\(\.\*\).*immutable/, 'css cache must not be immutable');
-assert.match(vercel, /\/js\/\(\.\*\).*max-age=0, must-revalidate/, 'js should revalidate');
-assert.match(vercel, /\/css\/\(\.\*\).*max-age=0, must-revalidate/, 'css should revalidate');
+// vercel.json must not mark /js or /css as immutable.
+const jsHeaders = (vercel.headers || []).find(rule => rule.source === '/js/(.*)');
+const cssHeaders = (vercel.headers || []).find(rule => rule.source === '/css/(.*)');
+assert.ok(jsHeaders, 'js cache headers must be configured');
+assert.ok(cssHeaders, 'css cache headers must be configured');
+assert.ok(!(jsHeaders.headers || []).some(header => /immutable/.test(header.value || '')), 'js cache must not be immutable');
+assert.ok(!(cssHeaders.headers || []).some(header => /immutable/.test(header.value || '')), 'css cache must not be immutable');
+assert.ok((jsHeaders.headers || []).some(header => header.key === 'Cache-Control' && header.value === 'public, max-age=0, must-revalidate'), 'js should revalidate');
+assert.ok((cssHeaders.headers || []).some(header => header.key === 'Cache-Control' && header.value === 'public, max-age=0, must-revalidate'), 'css should revalidate');
 
 // Navigation asset readiness is event-driven; no timer may complete a load.
 const scriptLoader = shell.match(/function loadScript\([\s\S]*?\n  function loadCss/);
