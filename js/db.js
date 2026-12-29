@@ -628,7 +628,7 @@ class Database {
     async listUsers(limitCount = 12) {
         this.requireChatUser();
         const take = Math.min(200, Math.max(1, Number(limitCount) || 12));
-        const snap = await getDocs(query(collection(firestore, "users"), orderBy("fullName", "asc"), limit(take)));
+        const snap = await getDocs(query(collection(firestore, "publicProfiles"), orderBy("fullName", "asc"), limit(take)));
         return snap.docs.map(item => this.mapPublicProfile({ uid: item.id, ...(item.data() || {}) })).filter(Boolean);
     }
 
@@ -640,11 +640,11 @@ class Database {
         const lower = term.toLowerCase();
         const title = lower.charAt(0).toUpperCase() + lower.slice(1);
         const searches = [
-            query(collection(firestore, "users"), orderBy("username"), startAt(lower), endAt(lower + "\uf8ff"), limit(take)),
-            query(collection(firestore, "users"), orderBy("fullName"), startAt(lower), endAt(lower + "\uf8ff"), limit(take))
+            query(collection(firestore, "publicProfiles"), orderBy("username"), startAt(lower), endAt(lower + "\uf8ff"), limit(take)),
+            query(collection(firestore, "publicProfiles"), orderBy("fullName"), startAt(lower), endAt(lower + "\uf8ff"), limit(take))
         ];
         if (title !== lower) searches.push(
-            query(collection(firestore, "users"), orderBy("fullName"), startAt(title), endAt(title + "\uf8ff"), limit(take))
+            query(collection(firestore, "publicProfiles"), orderBy("fullName"), startAt(title), endAt(title + "\uf8ff"), limit(take))
         );
         const results = await Promise.all(searches.map(item => getDocs(item)));
         const unique = new Map();
@@ -659,7 +659,7 @@ class Database {
         this.requireChatUser();
         const id = String(uid || "").trim();
         if (!id) return null;
-        const snap = await getDoc(doc(firestore, "users", id));
+        const snap = await getDoc(doc(firestore, "publicProfiles", id));
         return snap.exists() ? this.mapPublicProfile({ uid: snap.id, ...(snap.data() || {}) }) : null;
     }
 
@@ -672,7 +672,7 @@ class Database {
             const uid = String(index.data().uid || "");
             if (uid) return this.getUser(uid);
         }
-        const matches = await getDocs(query(collection(firestore, "users"), where("username", "==", handle), limit(1)));
+        const matches = await getDocs(query(collection(firestore, "publicProfiles"), where("username", "==", handle), limit(1)));
         if (matches.empty) return null;
         const item = matches.docs[0];
         return this.mapPublicProfile({ uid: item.id, ...(item.data() || {}) });
