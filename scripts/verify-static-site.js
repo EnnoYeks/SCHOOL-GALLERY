@@ -5,9 +5,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = process.cwd();
+let failed = false;
 const fail = (message) => {
   console.error("[HSHS build] " + message);
-  process.exitCode = 1;
+  failed = true;
 };
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
 
@@ -42,21 +43,26 @@ for (const route of routes) {
 }
 
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const metaTags = html.match(/<meta\b[^>]*>/gi) || [];
 function metaValue(attribute, key) {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const tag = html.match(new RegExp("<meta\\b(?=[^>]*\\b" + attribute + "=[\"']" + escaped + "[\"'])[^>]*>", "i"));
+  const marker = attribute.toLowerCase() + '="' + key.toLowerCase() + '"';
+  const tag = metaTags.find((item) => item.toLowerCase().includes(marker));
   if (!tag) return "";
-  const content = tag[0].match(/\\bcontent=["']([^"']*)["']/i);
-  return content ? content[1].trim() : "";
+  const contentMarker = 'content="';
+  const start = tag.toLowerCase().indexOf(contentMarker);
+  if (start < 0) return "";
+  const valueStart = start + contentMarker.length;
+  const end = tag.indexOf('"', valueStart);
+  return end < 0 ? "" : tag.slice(valueStart, end).trim();
 }
 const ogImage = metaValue("property", "og:image");
 const twitterImage = metaValue("name", "twitter:image");
-if (!ogImage || !/^https:\\/\\//i.test(ogImage)) fail("Missing valid absolute HTTPS og:image metadata.");
+if (!ogImage.startsWith("https://")) fail("Missing absolute HTTPS og:image metadata.");
 if (twitterImage !== ogImage) fail("twitter:image must match og:image.");
 if (metaValue("property", "og:image:type") !== "image/jpeg") fail("og:image:type must match the uploaded JPEG.");
 if (metaValue("name", "twitter:card") !== "summary_large_image") fail("twitter:card must use summary_large_image.");
 if (!metaValue("property", "og:title")) fail("Missing og:title.");
 if (!metaValue("property", "og:description")) fail("Missing og:description.");
 
-if (process.exitCode) process.exit(process.exitCode);
+if (failed) process.exit(1);
 console.log("[HSHS build] Static routes and social metadata verified.");
