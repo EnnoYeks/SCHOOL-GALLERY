@@ -75,11 +75,21 @@ def process_video(source, base, temp_dir):
     duration = float(info["format"].get("duration", 0))
     poster = temp_dir / "poster.jpg"
     preview = temp_dir / "preview.mp4"
-    run("ffmpeg", "-y", "-ss", str(min(1.0, duration / 2)), "-i", str(source),
-        "-frames:v", "1", "-vf", "scale=1280:-2", "-q:v", "3", str(poster))
+
+    # Poster: accurate seek (ss after -i) + high-quality lanczos scaling
+    seek = min(1.0, max(0.0, duration / 2))
+    run("ffmpeg", "-y", "-i", str(source), "-ss", str(seek),
+        "-frames:v", "1",
+        "-vf", "scale=1280:-2:flags=lanczos,format=yuvj420p",
+        "-q:v", "2", str(poster))
+
+    # Preview: short silent clip with lanczos scaling for better quality at small size
     run("ffmpeg", "-y", "-i", str(source), "-t", "3", "-an",
-        "-vf", "scale=480:-2", "-c:v", "libx264", "-crf", "28",
-        "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(preview))
+        "-vf", "scale=480:-2:flags=lanczos,format=yuv420p",
+        "-c:v", "libx264", "-crf", "26",
+        "-preset", "fast", "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart", str(preview))
+
     poster_key, preview_key = base + "-poster.jpg", base + "-preview.mp4"
     put(poster_key, poster.read_bytes(), "image/jpeg")
     put(preview_key, preview.read_bytes(), "video/mp4")
