@@ -22,14 +22,19 @@ for (const header of config.headers[0].headers) {
     "Netlify must apply the same security header: " + header.key
   );
 }
-for (const header of ["X-Content-Type-Options: nosniff", "Referrer-Policy: strict-origin-when-cross-origin", "X-Frame-Options: SAMEORIGIN", "Content-Security-Policy:"]) {
+for (const header of [
+  "X-Content-Type-Options: nosniff",
+  "Referrer-Policy: strict-origin-when-cross-origin",
+  "X-Frame-Options: SAMEORIGIN",
+  "Content-Security-Policy:"
+]) {
   assert.ok(netlifyHeaders.includes(header), "Netlify security header missing: " + header);
 }
+
 const netlifyRedirects = fs.readFileSync("_redirects", "utf8")
-  .split(/\\r?
-/)
+  .split(/\r?\n/)
   .filter(Boolean)
-  .map(line => line.trim().split(/\\s+/));
+  .map(line => line.trim().split(/\s+/));
 for (const rule of config.redirects || []) {
   assert.ok(
     netlifyRedirects.some(parts =>
@@ -48,4 +53,5 @@ for (const rule of (config.rewrites || []).filter(rule =>
     "Netlify is missing Vercel rewrite alias: " + rule.source
   );
 }
-\nconsole.log("Vercel and Netlify static output, headers, and route parity checks passed.");
+
+console.log("Vercel and Netlify static output, headers, and route parity checks passed.");
