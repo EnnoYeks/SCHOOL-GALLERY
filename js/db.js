@@ -4,7 +4,22 @@
 // Firebase Auth + Cloudflare R2; publishing writes are Worker-only
 // ============================================
 
-import { supabase, supabaseSocial, auth } from "./config.js";
+import { supabase, supabaseSocial, auth, firestore } from "./config.js";
+import {
+    addDoc,
+    collection,
+    doc,
+    getDoc,
+    increment,
+    limit,
+    onSnapshot,
+    orderBy,
+    query,
+    serverTimestamp,
+    setDoc,
+    updateDoc,
+    where
+} from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 
 const HSHS_R2_PUBLIC_BASE = "https://pub-cf880c90c5ff4ca697baac59284a6024.r2.dev";
 
@@ -309,14 +324,11 @@ class Database {
                 sound_id: data.soundId || null,
                 filter: data.filter || null,
                 author: meta.author,
-                author_id: meta.authorId,
                 likes: 0,
                 views: 0,
                 comments: 0,
                 shares: 0,
                 status: "published"
-                // author_id, author_role, is_official, featured are forced server-side.
-                // Do not set them from the browser.
             };
             if (data.altText || data.alt_text) payload.alt_text = String(data.altText || data.alt_text).slice(0, 150);
             if (data.eventId || data.event_id) payload.event_id = data.eventId || data.event_id;
@@ -346,7 +358,6 @@ class Database {
                 width: Number.isInteger(data.width) && data.width > 0 ? data.width : null,
                 height: Number.isInteger(data.height) && data.height > 0 ? data.height : null,
                 author: meta.author,
-                author_id: meta.authorId,
                 likes: 0,
                 views: 0,
                 comments: 0
@@ -380,7 +391,6 @@ class Database {
                 height: Number.isInteger(videoData.height) && videoData.height > 0 ? videoData.height : null,
                 duration: videoData.duration || "",
                 author: meta.author,
-                author_id: meta.authorId,
                 likes: 0,
                 views: 0,
                 comments: 0,
@@ -528,6 +538,308 @@ class Database {
             console.warn("[HSHS] Analytics query unavailable:", error);
             return { ok: false, totalPosts: null, totalPhotos: null, totalVideos: null, totalLikes: null, totalStudents: null };
         }
+    }
+
+    async createContentReport(itemTable, itemId, reason, note = "") {
+        const uid = await this.getAuthenticatedUid();
+        if (!uid) throw new Error("Sign in to report content.");
+        if (!["posts", "photos", "videos"].includes(itemTable)) throw new Error("Invalid content type.");
+        const id = String(itemId || "");
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+            throw new Error("Invalid content item.");
+        }
+        if (!["inappropriate", "bullying", "private_info", "spam", "other"].includes(reason)) {
+            throw new Error("Choose a report reason.");
+        }
+        const payload = {
+            item_table: itemTable,
+            item_id: id,
+            reporter_id: uid,
+            reason,
+            note: String(note || "").trim().slice(0, 300) || null
+        };
+        const { error } = await supabaseSocial.from("content_reports").insert(payload);
+        if (error && error.code === "23505") return { ok: true, duplicate: true };
+        if (error) throw error;
+        return { ok: true, duplicate: false };
+    }
+
+    requireChatUser() {
+        const user = auth?.currentUser;
+        if (!user || user.isAnonymous) throw new Error("Sign in with your HSHS account to use chat.");
+        if (!firestore) throw new Error("Chat service is not configured.");
+        return user;
+    }
+
+    mapPublicProfile(row) {
+        if (!row) return null;
+        return {
+            uid: row.firebase_uid || row.id,
+            id: row.firebase_uid || row.id,
+            name: row.full_name || row.username || "HSHS Student",
+            fullName: row.full_name || "",
+            username: row.username || "",
+            photoURL: row.photo_url || "",
+            avatar: row.photo_url || ""
+        };
+    }
+
+    async listUsers(limitCount = 12) {
+        const take = Math.min(50, Math.max(1, Number(limitCount) || 12));
+        const { data, error } = await supabase.from("public_profiles")
+            .select("firebase_uid,full_name,username,photo_url")
+            .order("full_name", { ascending: true })
+            .limit(take);
+        if (error) throw error;
+        return (data || []).map(row => this.mapPublicProfile(row)).filter(Boolean);
+    }
+
+    async searchUsers(queryText, limitCount = 20) {
+        const term = String(queryText || "").trim();
+        if (term.length < 2) return [];
+        const pattern = "%" + term + "%";
+        const take = Math.min(50, Math.max(1, Number(limitCount) || 20));
+        const [names, handles] = await Promise.all([
+            supabase.from("public_profiles").select("firebase_uid,full_name,username,photo_url").ilike("full_name", pattern).limit(take),
+            supabase.from("public_profiles").select("firebase_uid,full_name,username,photo_url").ilike("username", pattern).limit(take)
+        ]);
+        if (names.error) throw names.error;
+        if (handles.error) throw handles.error;
+        const unique = new Map();
+        [...(names.data || []), ...(handles.data || [])].forEach(row => {
+            const profile = this.mapPublicProfile(row);
+            if (profile && profile.uid) unique.set(profile.uid, profile);
+        });
+        return Array.from(unique.values()).slice(0, take);
+    }
+
+    async getUser(uid) {
+        const id = String(uid || "").trim();
+        if (!id) return null;
+        const { data, error } = await supabase.from("public_profiles")
+            .select("firebase_uid,full_name,username,photo_url")
+            .eq("firebase_uid", id)
+            .maybeSingle();
+        if (error) throw error;
+        return this.mapPublicProfile(data);
+    }
+
+    async getUserByUsername(username) {
+        const handle = String(username || "").trim().replace(/^@/, "");
+        if (!handle) return null;
+        const { data, error } = await supabase.from("public_profiles")
+            .select("firebase_uid,full_name,username,photo_url")
+            .eq("username", handle)
+            .maybeSingle();
+        if (error) throw error;
+        return this.mapPublicProfile(data);
+    }
+
+    async startDirectChat(peer) {
+        const user = this.requireChatUser();
+        const peerId = String(peer && (peer.uid || peer.id) || "");
+        if (!peerId || peerId === user.uid) return { ok: false, error: "Choose another HSHS account." };
+        const memberIds = [user.uid, peerId].sort();
+        const chatId = memberIds.join("__");
+        const chatRef = doc(firestore, "chats", chatId);
+        try {
+            const existing = await getDoc(chatRef);
+            if (existing.exists()) {
+                const current = existing.data() || {};
+                const members = Array.isArray(current.memberIds) ? current.memberIds : [];
+                if (!members.includes(user.uid) || !members.includes(peerId)) {
+                    return { ok: false, error: "This conversation is not available." };
+                }
+                return { ok: true, chatId };
+            }
+        } catch {
+            // Creating a missing deterministic conversation remains subject to Firestore rules.
+        }
+        const memberNames = {
+            [user.uid]: user.displayName || "HSHS Student",
+            [peerId]: peer.name || peer.fullName || "HSHS Student"
+        };
+        try {
+            await setDoc(chatRef, {
+                memberIds,
+                members: memberIds,
+                memberNames,
+                group: false,
+                name: peer.name || peer.fullName || "HSHS Student",
+                updatedAt: serverTimestamp(),
+                lastMessage: ""
+            });
+            return { ok: true, chatId };
+        } catch (error) {
+            return { ok: false, error: error && error.message || "Could not start this conversation." };
+        }
+    }
+
+    async joinCampusGroup(room) {
+        const user = this.requireChatUser();
+        const allowed = ["campus_sports", "campus_choir", "campus_s4", "campus_prefects", "campus_announce"];
+        const roomId = String(room && room.id || "");
+        if (!allowed.includes(roomId)) return { ok: false, error: "That campus room is not available." };
+        const ref = doc(firestore, "chats", roomId);
+        try {
+            let snapshot;
+            try {
+                snapshot = await getDoc(ref);
+            } catch {
+                snapshot = null;
+            }
+            if (!snapshot || !snapshot.exists()) {
+                await setDoc(ref, {
+                    name: String(room.name || "Campus room").slice(0, 80),
+                    group: true,
+                    campus: true,
+                    campusKey: roomId,
+                    memberIds: [user.uid],
+                    members: [user.uid],
+                    memberNames: { [user.uid]: user.displayName || "HSHS Student" },
+                    updatedAt: serverTimestamp(),
+                    lastMessage: ""
+                });
+                return { ok: true, chatId: roomId };
+            }
+            const data = snapshot.data() || {};
+            if (data.campus !== true || data.campusKey !== roomId) {
+                return { ok: false, error: "That campus room is not available." };
+            }
+            const members = Array.isArray(data.memberIds) ? data.memberIds : [];
+            if (!members.includes(user.uid)) {
+                await updateDoc(ref, { memberIds: [...members, user.uid], updatedAt: serverTimestamp() });
+            }
+            return { ok: true, chatId: roomId };
+        } catch (error) {
+            return { ok: false, error: error && error.message || "Could not join this campus room." };
+        }
+    }
+
+    watchChats(uid, callback) {
+        const user = this.requireChatUser();
+        if (String(uid) !== user.uid) throw new Error("Chat account mismatch.");
+        return onSnapshot(
+            query(collection(firestore, "chats"), where("memberIds", "array-contains", user.uid), limit(100)),
+            snapshot => {
+                const rows = snapshot.docs.map(item => {
+                    const row = item.data() || {};
+                    const memberIds = Array.isArray(row.memberIds) ? row.memberIds : [];
+                    const peerId = memberIds.find(id => id && id !== user.uid) || "";
+                    const names = row.memberNames || {};
+                    return {
+                        ...row,
+                        id: item.id,
+                        memberIds,
+                        peerId,
+                        name: row.group ? (row.name || "Campus group") : (names[peerId] || row.name || row.peerName || "HSHS Student"),
+                        preview: row.preview || row.lastMessage || "",
+                        updatedAt: row.updatedAt || null
+                    };
+                }).sort((a, b) => {
+                    const at = a.updatedAt && typeof a.updatedAt.toMillis === "function" ? a.updatedAt.toMillis() : 0;
+                    const bt = b.updatedAt && typeof b.updatedAt.toMillis === "function" ? b.updatedAt.toMillis() : 0;
+                    return bt - at;
+                });
+                callback(rows);
+            },
+            error => callback([], error)
+        );
+    }
+
+    watchMessages(chatId, callback) {
+        this.requireChatUser();
+        const id = String(chatId || "");
+        if (!id) throw new Error("Choose a conversation first.");
+        return onSnapshot(
+            query(collection(firestore, "chats", id, "messages"), orderBy("createdAt", "asc"), limit(150)),
+            snapshot => callback(snapshot.docs.map(item => ({ id: item.id, ...(item.data() || {}) }))),
+            error => callback([], error)
+        );
+    }
+
+    async sendMessage(chatId, payload) {
+        const user = this.requireChatUser();
+        payload = payload || {};
+        const id = String(chatId || "");
+        const text = String(payload && payload.text || "").trim().slice(0, 2000);
+        if (!id || !text) throw new Error("Write a message before sending.");
+        const chatRef = doc(firestore, "chats", id);
+        const snapshot = await getDoc(chatRef);
+        if (!snapshot.exists()) throw new Error("This conversation no longer exists.");
+        const chat = snapshot.data() || {};
+        const members = Array.isArray(chat.memberIds) ? chat.memberIds : [];
+        if (!members.includes(user.uid)) throw new Error("You are not a member of this conversation.");
+        await addDoc(collection(firestore, "chats", id, "messages"), {
+            text,
+            senderId: user.uid,
+            senderName: String(payload.senderName || user.displayName || "HSHS Student").slice(0, 80),
+            status: "sent",
+            kind: "text",
+            clientId: String(payload.clientId || ("c" + Date.now())).slice(0, 100),
+            createdAt: serverTimestamp()
+        });
+        const update = {
+            lastMessage: text.slice(0, 120),
+            updatedAt: serverTimestamp()
+        };
+        members.filter(member => member && member !== user.uid).forEach(member => {
+            update["unread." + member] = increment(1);
+        });
+        await updateDoc(chatRef, update);
+        return true;
+    }
+
+    async updateMessage(chatId, messageId, patch) {
+        const user = this.requireChatUser();
+        const id = String(chatId || "");
+        const mid = String(messageId || "");
+        if (!id || !mid || !patch || typeof patch !== "object") return false;
+        const safe = {};
+        Object.entries(patch).forEach(([key, value]) => {
+            if (key === "reacts." + user.uid && typeof value === "string" && value.length <= 12) safe[key] = value;
+        });
+        if (!Object.keys(safe).length) return false;
+        await updateDoc(doc(firestore, "chats", id, "messages", mid), safe);
+        return true;
+    }
+
+    async upsertChat(chatId, patch) {
+        const user = this.requireChatUser();
+        const id = String(chatId || "");
+        if (!id || !patch || typeof patch !== "object") return false;
+        const safe = {};
+        Object.entries(patch).forEach(([key, value]) => {
+            if (key === "unread." + user.uid && Number(value) === 0) safe[key] = 0;
+        });
+        if (!Object.keys(safe).length) return false;
+        await updateDoc(doc(firestore, "chats", id), safe);
+        return true;
+    }
+
+    async setPresence(uid, presence) {
+        const user = this.requireChatUser();
+        if (String(uid) !== user.uid) throw new Error("Presence account mismatch.");
+        await setDoc(doc(firestore, "presence", user.uid), {
+            name: String(presence && presence.name || user.displayName || "HSHS Student").slice(0, 80),
+            page: String(presence && presence.page || "chat").slice(0, 24),
+            online: presence && presence.online !== false,
+            lastSeen: serverTimestamp()
+        }, { merge: true });
+        return true;
+    }
+
+    watchPresence(callback) {
+        this.requireChatUser();
+        return onSnapshot(
+            query(collection(firestore, "presence"), where("online", "==", true), limit(200)),
+            snapshot => {
+                const map = {};
+                snapshot.docs.forEach(item => { map[item.id] = item.data() || {}; });
+                callback(map);
+            },
+            error => callback({}, error)
+        );
     }
 
     async getAuthenticatedUid() {

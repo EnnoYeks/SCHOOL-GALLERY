@@ -20,14 +20,33 @@ async function requireAdmin(req, res) {
     return null;
   }
 
+  const allowedEmails = String(process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+  if (!allowedEmails.length || !process.env.FIREBASE_SERVICE_ACCOUNT) {
+    res.status(503).json({ error: "Admin authentication is not configured" });
+    return null;
+  }
+
+  let auth;
   try {
-    const decoded = await firebaseAuth().verifyIdToken(token, true);
-    if (decoded.admin !== true) {
-      res.status(403).json({ error: "Not admin" });
-      return null;
-    }
+    auth = firebaseAuth();
+  } catch (error) {
+    console.error("[api/admin auth] Firebase initialization failed:", error.message);
+    res.status(503).json({ error: "Admin authentication is not configured" });
+    return null;
+  }
+
+  try {
+    const decoded = await auth.verifyIdToken(token, true);
     if (decoded.email_verified !== true) {
       res.status(403).json({ error: "Email not verified" });
+      return null;
+    }
+    const email = String(decoded.email || "").trim().toLowerCase();
+    if (!email || !allowedEmails.includes(email)) {
+      res.status(403).json({ error: "Not admin" });
       return null;
     }
     return decoded;

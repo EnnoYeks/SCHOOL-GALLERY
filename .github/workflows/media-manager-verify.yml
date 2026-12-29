@@ -15,6 +15,7 @@ on:
       - "index.html"
       - "**/index.html"
       - "tests/upload-recovery-static.test.cjs"
+      - "tests/**"
       - "js/hshs-chat.js"
       - "js/comments.js"
       - "js/gallery.js"
@@ -112,17 +113,7 @@ jobs:
           node --check js/profile-controller.js
           node --check js/hshs-profile-cloud.js
           node --input-type=module --check < js/hshs-chat.js
-      - name: Test anniversary date validation
-        run: |
-          node tests/home-loading-timeout.test.cjs
-          node tests/upload-recovery-static.test.cjs
-          node tests/stale-cache-boot-freeze.test.cjs
-          node tests/spotlight-date-validation.test.cjs
-          node tests/profile-media-storage.test.cjs
-          node tests/worker-supabase-client.test.cjs
-          node tests/media-no-class-tags.test.cjs
-          node tests/chat-no-fake-preview.test.cjs
-          node tests/chat-backend-fallback.test.cjs
-          node tests/content-author-identity.test.cjs
+      - name: Run JavaScript regression tests
+        run: node --test tests/*.test.cjs
       - name: Validate package manifest
         run: node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"

@@ -303,10 +303,19 @@ service cloud.firestore {
           );
 
         allow update: if signedIn()
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds is list
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds
           && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['reacts']);
+              .hasOnly(['reacts'])
+          && request.resource.data.reacts is map
+          && request.resource.data.reacts.diff(resource.data.get('reacts', {})).affectedKeys()
+              .hasOnly([request.auth.uid])
+          && request.resource.data.reacts.get(request.auth.uid, '') is string
+          && request.resource.data.reacts.get(request.auth.uid, '').size() <= 12;
 
         allow delete: if signedIn()
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds is list
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.memberIds
           && resource.data.senderId == request.auth.uid;
       }
     }

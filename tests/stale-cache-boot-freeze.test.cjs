@@ -31,7 +31,10 @@ assert.match(render, /clearPageContent/, 'template mounting must preserve the ro
 assert.match(render, /observeMedia/, 'template mounts should register dynamic media tracking');
 assert.match(render, /Keep the page skeleton over the template/, 'renderer should defer skeleton removal until route reveal');
 assert.match(route, /hshs:page/, 'route controller should reveal after the destination page event');
-assert.match(shell, /var VER = '261203ui2'/, 'mobile navigation should use the new cache version');
+const navigationVersion = shell.match(/var VER = '([^']+)'/);
+assert.ok(navigationVersion, 'mobile navigation should define an asset cache version');
+assert.match(navigationVersion[1], /^\d{6}[a-z0-9]+$/, 'mobile navigation cache version should use the project version format');
+assert.match(shell, /'v=' \+ VER/, 'mobile navigation should apply its cache version to dynamically loaded assets');
 ['photos','polls','notifications','saved','profile','settings','chat','spotlight','trending','videos','about','contact','more'].forEach(function (page) {
   const source = fs.readFileSync('js/pages/' + page + '.js', 'utf8');
   assert.doesNotMatch(source, /setTimeout|setInterval/, page + ' should not poll for page readiness');

@@ -192,16 +192,6 @@
       notes.push('Admin Worker client unavailable');
     }
 
-    // Fallback check against signed Firebase custom claim if Worker is unreachable (never overrides an explicit 401/403).
-    if (!verifiedAdmin && !hardDenied && user.getIdTokenResult) {
-      try {
-        var tokenResult = await user.getIdTokenResult(false);
-        if (tokenResult && tokenResult.claims && tokenResult.claims.admin === true && tokenResult.claims.email_verified !== false) {
-          verifiedAdmin = true;
-        }
-      } catch (e) {}
-    }
-
     if (hardDenied) {
       this.isAdmin = false;
       this.showLock('Administrator access required', denialMessage, false);

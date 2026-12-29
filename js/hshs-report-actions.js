@@ -83,7 +83,12 @@
       submit.disabled = true;
       feedback.textContent = 'Sending…';
       try {
-        await global.db.createContentReport(table, id, select.value, note.value);
+        var result = await global.db.createContentReport(table, id, select.value, note.value);
+        if (result && result.duplicate) {
+          feedback.textContent = 'You have already reported this post.';
+          submit.textContent = 'Already sent';
+          return;
+        }
         feedback.textContent = 'Thanks, we will review this.';
         submit.textContent = 'Sent';
         setTimeout(close, 1300);
