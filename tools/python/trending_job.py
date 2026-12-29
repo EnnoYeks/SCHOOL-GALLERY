@@ -18,13 +18,32 @@ def score(row, now):
     return points / ((hours + 2) ** 1.5)
 
 
+PAGE_SIZE = 1000
+
+
 def main():
     now = datetime.now(timezone.utc)
     for table in ("photos", "videos"):
-        rows = sb.table(table).select("id,created_at,likes,views").limit(5000).execute().data or []
-        for row in rows:
-            sb.table(table).update({"trending_score": round(score(row, now), 4)}).eq("id", row["id"]).execute()
-        print(table, "scored", len(rows), "rows")
+        offset = 0
+        processed = 0
+        while True:
+            result = (
+                sb.table(table)
+                .select("id,created_at,likes,views")
+                .order("id")
+                .range(offset, offset + PAGE_SIZE - 1)
+                .execute()
+            )
+            rows = result.data or []
+            for row in rows:
+                sb.table(table).update(
+                    {"trending_score": round(score(row, now), 4)}
+                ).eq("id", row["id"]).execute()
+            processed += len(rows)
+            if len(rows) < PAGE_SIZE:
+                break
+            offset += len(rows)
+        print(table, "scored", processed, "rows")
 
 
 if __name__ == "__main__":
