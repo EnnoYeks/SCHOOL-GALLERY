@@ -29,6 +29,4 @@ jobs:
 
       - name: Run site_check (dry, expect exit 1 if issues)
         run: |
-          python tools/site_check.py --base-url https://hshsgallery.vercel.app --max-pages 5 || true
-          # Note: site_check exits 1 on any findings; we log but do not fail the build hard
-          # so that known issues do not block unrelated PRs. Adjust as the site stabilizes.
+          python tools/site_check.py --base-url https://hshsgallery.vercel.app --max-pages 5
