@@ -17,6 +17,9 @@ assert.doesNotMatch(privateUserRules, /allow read: if signedIn\(\)\s*\|\|\s*isSe
 const publicRules = rules.slice(publicStart, indexStart);
 assert.match(publicRules, /allow read: if signedIn\(\);/);
 assert.match(publicRules, /keys\(\)\.hasOnly/);
+const indexRules = rules.slice(indexStart, rules.indexOf("match /posts/{id}"));
+assert.match(indexRules, /resource\.data\.field == 'username' \|\| resource\.data\.uid == request\.auth\.uid/);
+assert.match(indexRules, /id == 'username_' \+ request\.resource\.data\.value/);
 for (const privateField of ["email", "phone", "whatsapp", "studentId", "location"]) {
   assert.ok(!publicRules.includes("'" + privateField + "'"), "public profile rules must exclude " + privateField);
 }
