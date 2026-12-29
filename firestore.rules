@@ -92,7 +92,9 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if signedIn() || isSelf(uid);
+      // User documents may contain legacy or nested account settings. Keep the whole
+      // document private; public directory data is served through public_profiles.
+      allow read: if isSelf(uid);
 
       allow create, update: if isSelf(uid)
         && request.resource.data.uid == uid
