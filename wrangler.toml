@@ -1,0 +1,16 @@
+name = "hshs-r2-sign"
+main = "worker/hshs-r2-sign.js"
+compatibility_date = "2026-10-20"
+workers_dev = true
+preview_urls = false
+
+[vars]
+SUPABASE_URL = "https://hhlogdqpgjiajeufwnop.supabase.co"
+ALLOWED_ORIGINS = "https://hshsgallery.vercel.app"
+
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "hshs-world-media"
+
+[ai]
+binding = "AI"
