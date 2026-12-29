@@ -102,7 +102,8 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if signedIn() || isSelf(uid);
+      // Private account document: may contain nested settings and contact data.
+      allow read: if isSelf(uid);
 
       allow create, update: if isSelf(uid)
         && request.resource.data.uid == uid
@@ -147,6 +148,29 @@ service cloud.firestore {
         allow read, create, update: if isSelf(uid) && docId == 'contact';
         allow delete: if isSelf(uid);
       }
+    }
+
+    match /publicProfiles/{uid} {
+      allow read: if signedIn();
+
+      allow create, update: if isSelf(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'fullName', 'username', 'photoURL', 'classYear',
+          'house', 'bio', 'coverURL', 'role', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll(['uid', 'fullName', 'username', 'photoURL'])
+        && optionalString('fullName', 80)
+        && optionalString('username', 24)
+        && optionalString('photoURL', 200000)
+        && optionalString('classYear', 40)
+        && optionalString('house', 40)
+        && optionalString('bio', 160)
+        && optionalString('coverURL', 200000)
+        && optionalString('role', 40)
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+
+      allow delete: if false;
     }
 
     match /userIndex/{id} {
