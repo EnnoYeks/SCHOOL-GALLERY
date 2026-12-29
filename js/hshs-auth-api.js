@@ -98,6 +98,23 @@ function normalizeProfile(raw, user) {
   };
 }
 
+async function syncPublicProfile(uid, profile) {
+  profile = profile || {};
+  var publicProfile = {
+    uid: uid,
+    fullName: String(profile.fullName || profile.name || "HSHS Student").slice(0, 80),
+    username: cleanUsername(profile.username),
+    photoURL: String(profile.photoURL || profile.avatar || "").slice(0, 200000),
+    classYear: String(profile.classYear || "Campus").slice(0, 40),
+    house: String(profile.house || "").slice(0, 40),
+    bio: String(profile.bio || "").slice(0, 160),
+    coverURL: String(profile.coverURL || profile.cover || "").slice(0, 200000),
+    role: String(profile.role || "student").slice(0, 40),
+    updatedAt: serverTimestamp()
+  };
+  await setDoc(doc(db(), "publicProfiles", uid), publicProfile, { merge: true });
+}
+
 async function lookupUserField(field, value) {
   var v = String(value || "").trim();
   if (!v) return null;
@@ -110,14 +127,15 @@ async function lookupUserField(field, value) {
       return { uid: data.uid, email: data.email, field: data.field, value: data.value };
     }
   } catch (e) {}
+  if (field !== "username") return null;
   try {
-    var q = query(collection(db(), "users"), where(field, "==", v), limit(1));
+    var q = query(collection(db(), "publicProfiles"), where("username", "==", v), limit(1));
     var snap = await getDocs(q);
     if (snap.empty) return null;
     var d = snap.docs[0];
-    return Object.assign({ uid: d.id }, d.data());
+    return { uid: d.id, field: "username", value: v };
   } catch (e) {
-    console.warn("[auth] lookup", field, e);
+    console.warn("[auth] public username lookup", e);
     return null;
   }
 }
@@ -147,8 +165,7 @@ async function claimUsername(uid, username) {
     }, { merge: true });
   } catch (e) {
     if (e && e.code === "permission-denied") {
-      console.warn("[auth] username index write blocked by rules", e);
-      return;
+      throw new Error("Your username could not be reserved. Please try again after the account rules are updated.");
     }
     throw e;
   }
@@ -205,6 +222,11 @@ async function saveProfile(user, data) {
       location: String(data.location || "").slice(0, 80),
       updatedAt: serverTimestamp()
     }, { merge: true });
+    try {
+      await syncPublicProfile(uid, profile);
+    } catch (publicProfileError) {
+      console.warn("[auth] public profile sync will retry on next sign-in", publicProfileError);
+    }
   } catch (e) {
     persistProfileLocal(normalizeProfile(Object.assign({}, existing, profile, { createdAt: Date.now(), updatedAt: Date.now() }), user));
     if (e && e.code === "permission-denied") {
@@ -252,6 +274,11 @@ async function loadOrCreateProfile(user, extra) {
         console.warn("[auth] private contact data unavailable", contactError);
       }
       data.email = (user.email || "").toLowerCase();
+      try {
+        await syncPublicProfile(user.uid, data);
+      } catch (publicProfileError) {
+        console.warn("[auth] public profile backfill unavailable", publicProfileError);
+      }
       persistProfileLocal(data);
       return data;
     }
