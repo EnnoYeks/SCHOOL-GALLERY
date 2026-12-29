@@ -42,6 +42,11 @@ on:
       - "js/admin-media-page.js"
       - "admin/media/**"
       - "package.json"
+      - "vercel.json"
+      - "scripts/verify-static-site.js"
+      - "tests/vercel-static-output.test.cjs"
+      - "firestore.rules"
+      - "tests/firestore-private-profiles.test.cjs"
       - "scripts/set-admin.js"
       - ".github/workflows/media-manager-verify.yml"
 
@@ -124,5 +129,11 @@ jobs:
           node tests/chat-no-fake-preview.test.cjs
           node tests/chat-backend-fallback.test.cjs
           node tests/content-author-identity.test.cjs
+          node tests/vercel-static-output.test.cjs
+          node tests/firestore-private-profiles.test.cjs
       - name: Validate package manifest
         run: node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
+      - name: Run the actual static-site build verification
+        run: |
+          node --check scripts/verify-static-site.js
+          npm run build
