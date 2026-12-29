@@ -11,12 +11,13 @@ const indexes = fs.readFileSync("firestore.indexes.json", "utf8");
 assert.match(config, /initializeFirestore|\bgetFirestore\b/, "Firebase Firestore must be initialized");
 assert.match(page, /hshs-chat-live\.js/, "chat page must load the live adapter");
 
-assert.ok(database.includes('collection(firestore, "users")'), "people directory must use the documented Firestore profile store");
+assert.ok(database.includes('collection(firestore, "publicProfiles")'), "people directory must use the privacy-safe public Firestore profile store");
 assert.ok(database.includes('doc(firestore, "userIndex", "username_" + handle)'), "username lookup must use the Firebase username index");
 const directoryStart = database.indexOf("async listUsers");
 const directoryEnd = database.indexOf("async startDirectChat", directoryStart);
 const directory = database.slice(directoryStart, directoryEnd);
 assert.ok(!directory.includes('from("public_profiles")'), "chat people lookup must not depend on the legacy Supabase profile view");
+assert.ok(!directory.includes('collection(firestore, "users")'), "directory lookups must never read private account documents");
 [
   "watchChats(uid, callback)",
   "watchMessages(chatId, callback)",
