@@ -26,7 +26,8 @@ for (const header of ["X-Content-Type-Options: nosniff", "Referrer-Policy: stric
   assert.ok(netlifyHeaders.includes(header), "Netlify security header missing: " + header);
 }
 const netlifyRedirects = fs.readFileSync("_redirects", "utf8")
-  .split(/\\r?\\n/)
+  .split(/\\r?
+/)
   .filter(Boolean)
   .map(line => line.trim().split(/\\s+/));
 for (const rule of config.redirects || []) {
