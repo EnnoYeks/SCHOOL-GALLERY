@@ -21,6 +21,9 @@ WIDTHS = (320, 640, 960, 1440)
 CACHE_CONTROL = "public, max-age=31536000, immutable"
 IMAGE_EXTS = {"jpg", "jpeg", "png", "webp"}
 VIDEO_EXTS = {"mp4", "mov", "webm", "m4v"}
+# Lanczos plus accurate rounding and full chroma interpolation.
+# Caps width so small sources are never upscaled, and -2 keeps height even.
+SCALE_FLAGS = "flags=lanczos+accurate_rnd+full_chroma_int"
 
 s3 = boto3.client(
     "s3", endpoint_url=os.environ["R2_ENDPOINT"],
@@ -68,27 +71,29 @@ def process_image(source, base):
     }
 
 
+def scale_filter(max_width, extra=""):
+    vf = f"scale=w='min({max_width},iw)':h=-2:{SCALE_FLAGS}"
+    return vf + extra
+
+
 def process_video(source, base, temp_dir):
     info = json.loads(run("ffprobe", "-v", "error", "-print_format", "json",
                           "-show_format", "-show_streams", str(source)))
     stream = next(s for s in info["streams"] if s.get("codec_type") == "video")
-    duration = float(info["format"].get("duration", 0))
+    duration = float(info["format"].get("duration") or 0)
     poster = temp_dir / "poster.jpg"
     preview = temp_dir / "preview.mp4"
+    # Stay inside the file, and never seek past 1s (input seek stays cheap).
+    seek = min(1.0, duration / 2) if duration > 0 else 0.0
 
-    # Poster: accurate seek (ss after -i) + high-quality lanczos scaling
-    seek = min(1.0, max(0.0, duration / 2))
-    run("ffmpeg", "-y", "-i", str(source), "-ss", str(seek),
+    run("ffmpeg", "-y", "-ss", f"{seek:.3f}", "-i", str(source),
         "-frames:v", "1",
-        "-vf", "scale=1280:-2:flags=lanczos,format=yuvj420p",
-        "-q:v", "2", str(poster))
-
-    # Preview: short silent clip with lanczos scaling for better quality at small size
+        "-vf", scale_filter(1280),
+        "-q:v", "2", "-update", "1", str(poster))
     run("ffmpeg", "-y", "-i", str(source), "-t", "3", "-an",
-        "-vf", "scale=480:-2:flags=lanczos,format=yuv420p",
-        "-c:v", "libx264", "-crf", "26",
-        "-preset", "fast", "-pix_fmt", "yuv420p",
-        "-movflags", "+faststart", str(preview))
+        "-vf", scale_filter(480, ",format=yuv420p"),
+        "-c:v", "libx264", "-crf", "28", "-preset", "veryfast",
+        "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(preview))
 
     poster_key, preview_key = base + "-poster.jpg", base + "-preview.mp4"
     put(poster_key, poster.read_bytes(), "image/jpeg")
